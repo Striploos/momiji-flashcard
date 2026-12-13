@@ -2,7 +2,17 @@
 <html lang="fr" class="antialiased">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="NojiFlow : flashcards gratuites et répétition espacée (SRS) avec synchro cloud, import CSV, génération IA et apps Web, iOS, Android, Linux, macOS, Windows." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://striploos.github.io/nojiflow/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:title" content="NojiFlow — Flashcards & Répétition Espacée multi-appareils" />
+  <meta property="og:description" content="Créez, importez et révisez vos flashcards par répétition espacée sur Web, iOS, Android, Linux, macOS et Windows." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="NojiFlow — Flashcards & Répétition Espacée" />
+  <meta name="twitter:description" content="Flashcards intelligentes, répétition espacée SRS, import CSV et synchronisation multi-appareils." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="NojiFlow" />
@@ -12,7 +22,20 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
-  <title>NojiFlow — Flashcards & Répétition Espacée</title>
+  <title>NojiFlow — Flashcards &amp; Répétition Espacée (Web, Mobile &amp; Desktop)</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "NojiFlow",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Web, iOS, iPadOS, Android, Linux, macOS, Windows",
+    "inLanguage": "fr",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+    "description": "Application de flashcards et répétition espacée (SRS) avec synchronisation cloud temps réel, import CSV et génération IA.",
+    "url": "https://striploos.github.io/nojiflow/"
+  }
+  </script>
 
   <!-- Polices Google Fonts : Inter pour l'interface, JetBrains Mono pour le code inline -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,7 +45,7 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Configuration Tailwind personnalisée pour les palettes Clair (Beige/Blanc) et Sombre (Noir/Violet) -->
+  <!-- Configuration Tailwind personnalisée pour les palettes Clair et Sombre -->
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -140,21 +163,170 @@
       animation: fadeSlideUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Révélation par masque (clip-path) pour les modales et entrées majeures */
+    /* Révélation par masque (clip-path) + origine dynamique scale(0.95) pour modales & pop-overs */
     @keyframes nfMaskReveal {
       from {
         opacity: 0;
-        clip-path: inset(0 0 10% 0 round 16px);
-        transform: translateY(6px);
+        clip-path: inset(0 0 8% 0 round var(--nf-modal-r, 20px));
+        transform: scale(0.95) translateY(6px);
       }
       to {
         opacity: 1;
-        clip-path: inset(0 0 0 0 round 16px);
-        transform: translateY(0);
+        clip-path: inset(0 0 0 0 round var(--nf-modal-r, 20px));
+        transform: scale(1) translateY(0);
       }
     }
+    @keyframes nfMaskExit {
+      from { opacity: 1; transform: scale(1) translateY(0); }
+      to { opacity: 0; transform: scale(0.95) translateY(4px); }
+    }
     .nf-mask-reveal {
-      animation: nfMaskReveal 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: nfMaskReveal 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .nf-mask-exit {
+      animation: nfMaskExit 0.175s ease-in forwards;
+    }
+
+    /* Menus déroulants (190 ms entrée ease-out, 150 ms sortie soit -20 %) */
+    @keyframes nfPopoverIn {
+      from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes nfPopoverOut {
+      from { opacity: 1; transform: scale(1) translateY(0); }
+      to { opacity: 0; transform: scale(0.95) translateY(-3px); }
+    }
+    .nf-popover-in {
+      transform-origin: top right;
+      animation: nfPopoverIn 0.19s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .nf-popover-out {
+      transform-origin: top right;
+      animation: nfPopoverOut 0.15s ease-in forwards;
+    }
+
+    /* Stagger 30 ms par élément de liste (plafonné pour rester sous 400 ms) */
+    @keyframes nfStaggerIn {
+      from { opacity: 0; transform: translate(4px, 8px); }
+      to { opacity: 1; transform: translate(0, 0); }
+    }
+    .nf-stagger {
+      animation: nfStaggerIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(min(var(--stagger-i, 0), 9) * 30ms);
+    }
+
+    /* Rayons concentriques : R_interne = max(R_externe / 2, R_externe - bordure - padding) */
+    .nf-concentric-outer {
+      border-radius: var(--r-out, 20px);
+    }
+    .nf-concentric-inner {
+      border-radius: max(calc(var(--r-out, 20px) / 2), calc(var(--r-out, 20px) - var(--r-pad, 12px) - var(--r-b, 1px)));
+    }
+
+    /* Barre de progression au scroll (Modern Web Guidance : scroll-timeline + fallback) */
+    #scroll-progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      z-index: 60;
+      background: rgb(var(--l-accent));
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      pointer-events: none;
+    }
+    .dark #scroll-progress-bar {
+      background: rgb(var(--d-accent));
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: scroll()) {
+        @keyframes nfGrowScroll {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+        #scroll-progress-bar {
+          animation: nfGrowScroll auto linear;
+          animation-timeline: scroll(root);
+        }
+      }
+    }
+
+    /* Accordéon FAQ natif accessible (Modern Web Guidance : details + ::details-content) */
+    .nf-faq details {
+      border-bottom: 1px solid rgb(var(--l-border) / 0.8);
+    }
+    .dark .nf-faq details {
+      border-bottom-color: rgb(var(--d-border) / 0.8);
+    }
+    .nf-faq summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.95rem 0.25rem;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9375rem;
+      min-height: 44px;
+    }
+    .nf-faq summary::-webkit-details-marker { display: none; }
+    .nf-faq summary::before {
+      content: "";
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(-45deg) scale(0.72);
+      opacity: 0.65;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .nf-faq details[open] > summary::before {
+      transform: rotate(45deg) scale(0.72);
+      opacity: 1;
+    }
+    .nf-faq details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+    .nf-faq details:not([open])::details-content { block-size: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      .nf-faq details::details-content {
+        transition: block-size 0.22s ease-out, content-visibility 0.22s allow-discrete;
+      }
+    }
+
+    /* Trajectoire courbe + léger étirement ~12 % sur l'entrée rapide des toasts */
+    @keyframes toastIn {
+      0% {
+        opacity: 0;
+        transform: translate(10px, 14px) scale(0.94, 1.12);
+      }
+      55% {
+        opacity: 1;
+        transform: translate(2px, 3px) scale(1.02, 0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1, 1);
+      }
+    }
+    .animate-toast {
+      animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Feuille de style d'impression propre (@media print) */
+    @media print {
+      header, footer, #scroll-progress-bar, #toast-container, #modal-backdrop,
+      #desktop-download-banner, #floating-actions, #faq-section, button, .nf-no-print {
+        display: none !important;
+      }
+      body { background: #ffffff !important; color: #000000 !important; }
+      #app-main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .nf-spread { display: block !important; box-shadow: none !important; border: 1px solid #ccc; page-break-inside: avoid; }
+      .nf-pg { padding: 16px !important; box-shadow: none !important; }
     }
 
     /* Transition d'icônes en flou fondu (blur-fade) */
@@ -222,19 +394,7 @@
       overflow: hidden;
     }
 
-    @keyframes toastIn {
-      from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.97);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-    .animate-toast {
-      animation: toastIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
+    /* Suppression de l'ancien bloc toastIn dupliqué (géré plus haut en courbe + étirement) */
 
     /* Personnalisation discrète de la barre de défilement */
     ::-webkit-scrollbar {
@@ -269,6 +429,7 @@
            padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
     #app-main { transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
     button, summary, [role="button"], [role="tab"], select { touch-action: manipulation; }
+    button:active:not(:disabled) { transform: scale(0.97); }
     #app-main { min-height: calc(100dvh - 4rem) !important; }
     #modal-backdrop { padding-top: max(1rem, env(safe-area-inset-top)) !important; padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important; }
     @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
@@ -390,6 +551,12 @@
 </head>
 
 <body class="min-h-screen bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text transition-colors duration-300 selection:bg-light-accent/20 dark:selection:bg-dark-accent/35">
+  <!-- Accessibilité : lien Aller au contenu (Skip to content) -->
+  <a href="#app-main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-light-accent focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg">
+    Aller au contenu principal
+  </a>
+  <!-- Barre de progression de lecture au scroll -->
+  <div id="scroll-progress-bar" aria-hidden="true"></div>
   <!-- ===================================================================== -->
   <!-- EN-TÊTE PRINCIPAL (NAVIGATION, STATS, SYNCHRO, COMPTE & THÈME)        -->
   <!-- ===================================================================== -->
@@ -480,8 +647,6 @@
             class="nf-press inline-flex items-center gap-2 h-11 px-3.5 rounded-full bg-light-card dark:bg-dark-card hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors text-sm font-medium max-w-[180px] sm:max-w-[230px]"
             title="Compte & Synchronisation multi-appareils"
           >
-            <!-- Pastille de statut de synchronisation -->
-            <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-neutral-400 shrink-0"></span>
             <span id="header-avatar" class="hidden w-5 h-5 rounded-full items-center justify-center text-[11px] shrink-0"></span>
             <span id="header-account-label" class="truncate">Connexion</span>
             <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0 hidden sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -489,10 +654,11 @@
             </svg>
           </button>
 
-          <!-- Dropdown du menu utilisateur -->
+          <!-- Dropdown du menu utilisateur (rayons concentriques 18px -> 10px) -->
           <div
             id="account-dropdown"
-            class="hidden absolute right-0 mt-2 max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-14 max-sm:w-auto w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-[18px] bg-light-bg dark:bg-dark-card border-[0.5px] border-black/15 dark:border-white/15 shadow-2xl p-3 z-40 animate-fade-slide"
+            style="--r-out: 18px; --r-pad: 12px; --r-b: 1px;"
+            class="hidden absolute right-0 mt-2 max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-14 max-sm:w-auto w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto nf-concentric-outer bg-light-bg dark:bg-dark-card border-[0.5px] border-black/15 dark:border-white/15 shadow-2xl p-3 z-40"
           >
             <!-- Rempli dynamiquement par JavaScript -->
           </div>
@@ -568,14 +734,63 @@
     </div>
   </main>
 
-  <!-- Pied de page discret (Conformité RGPD & mentions légales) -->
-  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-4 border-t border-light-border/60 dark:border-dark-border/60 flex flex-wrap items-center justify-between gap-3 text-xs text-light-muted dark:text-dark-muted">
-    <span>NojiFlow — Flashcards &amp; répétition espacée</span>
-    <nav class="flex flex-wrap items-center gap-4" aria-label="Informations légales">
+  <!-- Section FAQ interactive (accordéon natif accessible) -->
+  <section id="faq-section" class="nf-faq max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-8 border-t border-light-border/60 dark:border-dark-border/60" aria-labelledby="faq-heading">
+    <h2 id="faq-heading" class="text-lg font-bold tracking-tight mb-2">Questions fréquentes</h2>
+    <details>
+      <summary>Comment fonctionne la répétition espacée dans NojiFlow ?</summary>
+      <p class="pb-4 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Chaque flashcard réapparaît juste avant que vous ne l’oubliiez. Selon votre évaluation (À revoir, Difficile, Bien ou Facile), l’algorithme ajuste automatiquement le prochain intervalle de révision.</p>
+    </details>
+    <details>
+      <summary>Mes flashcards sont-elles synchronisées entre PC, iPad, iPhone et Android ?</summary>
+      <p class="pb-4 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Oui. Dès que vous vous connectez avec votre compte (e-mail ou Google Sign-In), vos paquets, médias, dossiers et statistiques sont synchronisés en temps réel sur le Web, l’application bureau (Linux, macOS, Windows) et les apps mobiles.</p>
+    </details>
+    <details>
+      <summary>Comment mes données sont-elles protégées lorsque j’utilise la génération IA ?</summary>
+      <p class="pb-4 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Vos fichiers sont transmis en HTTPS uniquement lors du clic sur « Générer », traités de manière transitoire pour créer vos cartes et non conservés par le service IA. Vous pouvez supprimer définitivement votre compte et toutes vos données à tout moment depuis Mon profil.</p>
+    </details>
+    <details>
+      <summary>Puis-je importer mes paquets existants depuis Anki, Noji ou Excel ?</summary>
+      <p class="pb-4 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Oui, le bouton « Importer un CSV » accepte les fichiers .csv et .txt (séparateurs virgule, point-virgule ou tabulation) avec aperçu instantané, et vous pouvez exporter chaque paquet en CSV UTF-8.</p>
+    </details>
+  </section>
+
+  <!-- Pied de page discret (Conformité RGPD, mentions légales & date de mise à jour) -->
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-24 pt-5 border-t border-light-border/60 dark:border-dark-border/60 flex flex-wrap items-center justify-between gap-3 text-xs text-light-muted dark:text-dark-muted">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span class="font-medium text-light-text dark:text-dark-text">NojiFlow</span>
+      <span>Dernière mise à jour : <time datetime="2026-12-13">13 décembre 2026</time></span>
+    </div>
+    <nav class="flex flex-wrap items-center gap-4" aria-label="Informations légales et contact">
+      <button type="button" data-open-contact class="hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline transition-colors">Contact</button>
       <button type="button" data-open-privacy class="hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline transition-colors">Confidentialité &amp; RGPD</button>
-      <a href="privacy.html" target="_blank" rel="noopener noreferrer" class="hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline transition-colors">Page légale complète</a>
+      <a href="privacy.html" target="_blank" rel="noopener noreferrer" class="hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline transition-colors">Page légale</a>
     </nav>
   </footer>
+
+  <!-- Actions flottantes discrètes : Remonter en haut + Contact -->
+  <div id="floating-actions" class="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 pointer-events-none">
+    <button
+      id="back-to-top-btn"
+      type="button"
+      class="pointer-events-auto hidden w-11 h-11 rounded-full bg-light-card/95 dark:bg-dark-card/95 backdrop-blur-md border border-light-border dark:border-dark-border shadow-lg items-center justify-center text-light-text dark:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors"
+      aria-label="Remonter en haut de la page"
+      title="Remonter en haut"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+    </button>
+    <button
+      id="floating-contact-btn"
+      type="button"
+      data-open-contact
+      class="pointer-events-auto h-11 px-3.5 rounded-full bg-light-card/95 dark:bg-dark-card/95 backdrop-blur-md border border-light-border dark:border-dark-border shadow-lg inline-flex items-center gap-2 text-xs font-semibold text-light-text dark:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors"
+      aria-label="Contacter l'équipe NojiFlow"
+      title="Contacter NojiFlow"
+    >
+      <svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      <span class="hidden sm:inline">Contact</span>
+    </button>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- CONTENEUR DE MODALES                                                  -->
@@ -599,12 +814,13 @@
   <!-- ===================================================================== -->
   <div
     id="desktop-download-banner"
-    class="hidden fixed bottom-4 left-4 z-30 max-w-sm rounded-2xl bg-light-card/95 dark:bg-dark-card/95 backdrop-blur-md border border-light-border dark:border-dark-border shadow-xl px-3.5 py-2.5 animate-fade-slide"
+    style="--r-out: 16px; --r-pad: 10px; --r-b: 1px;"
+    class="hidden fixed bottom-4 left-4 z-30 max-w-sm nf-concentric-outer bg-light-card/95 dark:bg-dark-card/95 backdrop-blur-md border border-light-border dark:border-dark-border shadow-xl px-3 py-2.5 animate-toast"
     role="region"
     aria-label="Télécharger l'application bureau NojiFlow"
   >
     <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-light-accent/12 dark:bg-dark-accent/15 text-light-accent dark:text-dark-accent flex items-center justify-center shrink-0">
+      <div class="w-9 h-9 nf-concentric-inner bg-light-accent/12 dark:bg-dark-accent/15 text-light-accent dark:text-dark-accent flex items-center justify-center shrink-0">
         <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="7 10 12 15 17 10"></polyline>
@@ -618,7 +834,7 @@
       <button
         id="desktop-banner-cta"
         type="button"
-        class="nf-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover transition-colors"
+        class="nf-press shrink-0 px-3 py-1.5 nf-concentric-inner text-xs font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover transition-colors"
       >
         Télécharger
       </button>
@@ -727,7 +943,7 @@
         decks: [],
         stats: { reviewedToday: 0, lastReviewDate: null, streak: 0, activeDays: [] },
         folders: [],
-        profile: { name: '', emoji: '🙂', color: '#7c3aed', bio: '', goal: 1 },
+        profile: { name: '', emoji: '🙂', color: '#622013', bio: '', goal: 1 },
       },
       // Mémoire tampon locale (mode invité + détection de paquets à migrer vers le cloud)
       guestBackupDecks: [],
@@ -1624,7 +1840,7 @@
 
     /* ---- Profil personnalisé ---- */
     const AVATAR_EMOJIS = ['🙂', '😎', '🤓', '🦊', '🐼', '🐙', '🦉', '🐱', '🐶', '🦄', '🚀', '🌙', '⭐', '🔥', '🎓', '📚', '🧠', '🎧', '🌸', '🍀', '⚡', '🎯', '🧩', '🌊'];
-    const AVATAR_COLORS = ['#7c3aed', '#2563eb', '#0891b2', '#059669', '#d97706', '#dc2626', '#db2777', '#475569'];
+    const AVATAR_COLORS = ['#622013', '#2563eb', '#0891b2', '#059669', '#d97706', '#dc2626', '#0f766e', '#475569'];
     function openProfileModal() {
       const P = { ...appState.data.profile };
       if (!P.name && cloud.user) P.name = cloud.user.displayName || (cloud.user.email || '').split('@')[0] || '';
@@ -2040,10 +2256,100 @@
         </div>`, 'max-w-xl');
     }
 
+    /** Modale de contact & retour utilisateur (formulaire avec validation explicite + copie e-mail) */
+    function openContactModal() {
+      const utmTag = activeUtmSummary();
+      openModal(`
+        <form id="contact-form" class="p-6 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-bold tracking-tight">Contacter NojiFlow</h3>
+              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">Une question, un bug ou une suggestion ? Écrivez-nous directement.</p>
+            </div>
+            <button type="button" data-close-modal class="nf-press w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:bg-light-subtle dark:hover:bg-dark-subtle" aria-label="Fermer">✕</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border px-3.5 py-2.5 text-xs">
+            <span class="font-mono text-light-muted dark:text-dark-muted truncate">jeremy.cardoso@icloud.com</span>
+            <button id="contact-copy-email" type="button" class="font-semibold text-light-accent dark:text-dark-accent hover:underline shrink-0">Copier</button>
+          </div>
+          <div>
+            <label for="contact-subject" class="block text-xs font-semibold text-light-muted dark:text-dark-muted mb-1.5">Sujet</label>
+            <input id="contact-subject" type="text" required maxlength="120" placeholder="Ex. : Suggestion sur les flashcards" class="${F_INPUT}" />
+          </div>
+          <div>
+            <label for="contact-message" class="block text-xs font-semibold text-light-muted dark:text-dark-muted mb-1.5">Message</label>
+            <textarea id="contact-message" rows="3" required minlength="10" maxlength="1500" placeholder="Décrivez votre besoin ou le problème rencontré…" class="${F_INPUT}"></textarea>
+          </div>
+          <div id="contact-feedback" class="hidden text-xs rounded-xl px-3 py-2"></div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <a href="https://github.com/Striploos/nojiflow/issues" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline">Signaler sur GitHub</a>
+            <div class="flex gap-2">
+              <button type="button" data-close-modal class="${F_BTN}">Annuler</button>
+              <button type="submit" class="${F_PRIMARY}">Envoyer</button>
+            </div>
+          </div>
+        </form>`, 'max-w-md');
+
+      document.getElementById('contact-copy-email')?.addEventListener('click', (e) => {
+        if (copyTextToClipboard('jeremy.cardoso@icloud.com')) {
+          const btn = e.currentTarget;
+          btn.innerHTML = '<span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 nf-icon-swap"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline class="nf-check-path" points="20 6 9 17 4 12"></polyline></svg>Copié</span>';
+          setTimeout(() => { if (btn.isConnected) btn.textContent = 'Copier'; }, 1400);
+          showToast('Adresse e-mail copiée.', 'success');
+        }
+      });
+
+      document.getElementById('contact-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const subj = document.getElementById('contact-subject').value.trim();
+        const msg = document.getElementById('contact-message').value.trim();
+        const fb = document.getElementById('contact-feedback');
+        if (msg.length < 10) {
+          fb.className = 'text-xs rounded-xl px-3 py-2 bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300';
+          fb.textContent = 'Merci de préciser votre message (10 caractères minimum).';
+          fb.classList.remove('hidden');
+          return;
+        }
+        const body = utmTag ? `${msg}\n\n---\nOrigine : ${utmTag}` : msg;
+        const mailto = `mailto:jeremy.cardoso@icloud.com?subject=${encodeURIComponent('[NojiFlow] ' + subj)}&body=${encodeURIComponent(body)}`;
+        fb.className = 'text-xs rounded-xl px-3 py-2 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+        fb.textContent = 'Votre client e-mail s’ouvre avec le message pré-rempli.';
+        fb.classList.remove('hidden');
+        showToast('Message prêt dans votre messagerie.', 'success');
+        window.location.href = mailto;
+      });
+    }
+
+    /* ---- Conservation UTM strictement en mémoire de session (zéro cookie) ---- */
+    const activeUtmParams = {};
+    (function captureUtmParams() {
+      try {
+        const sp = new URLSearchParams(location.search);
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach((k) => {
+          const v = sp.get(k);
+          if (v && v.length <= 120) activeUtmParams[k] = v;
+        });
+      } catch (e) {}
+    })();
+    function activeUtmSummary() {
+      const entries = Object.entries(activeUtmParams);
+      return entries.length ? entries.map(([k, v]) => `${k}=${v}`).join('&') : '';
+    }
+    function appendUtmToUrl(rawUrl) {
+      const entries = Object.entries(activeUtmParams);
+      if (!entries.length) return rawUrl;
+      try {
+        const u = new URL(rawUrl, location.href);
+        entries.forEach(([k, v]) => { if (!u.searchParams.has(k)) u.searchParams.set(k, v); });
+        return u.toString();
+      } catch (e) { return rawUrl; }
+    }
+
     /* ---- Délégation des clics ---- */
     document.addEventListener('click', (e) => {
       const t = e.target;
       if (t.closest('[data-open-privacy]')) { toggleAccountDropdown(false); return openPrivacyModal(); }
+      if (t.closest('[data-open-contact]')) { toggleAccountDropdown(false); return openContactModal(); }
       if (t.closest('#header-streak-btn')) return openStreakModal();
       if (t.closest('#dd-profile')) { toggleAccountDropdown(false); return openProfileModal(); }
       if (t.closest('#dd-join')) { toggleAccountDropdown(false); return openJoinModal(); }
@@ -2470,7 +2776,7 @@
               }
               const fJson = JSON.stringify(appState.data.folders);
               appState.data.folders = Array.isArray(data.folders) ? data.folders : [];
-              appState.data.profile = { name: '', emoji: '🙂', color: '#7c3aed', bio: '', goal: 1, ...(data.profile || {}) };
+              appState.data.profile = { name: '', emoji: '🙂', color: '#622013', bio: '', goal: 1, ...(data.profile || {}) };
               updateHeaderAccountUI();
               if (fJson !== JSON.stringify(appState.data.folders)) rerenderAfterRealtimeUpdate();
               if (data.theme === 'dark' || data.theme === 'light') {
@@ -2634,33 +2940,10 @@
        5. INTERFACE UTILISATEUR D'AUTHENTIFICATION & MENU COMPTE
     ===================================================================== */
 
-    /** Met à jour le bouton compte & la pastille de synchro dans l'en-tête */
+    /** Met à jour le bouton compte dans l'en-tête (sans point vert de connexion) */
     function updateHeaderAccountUI() {
-      const dot = document.getElementById('header-sync-dot');
       const label = document.getElementById('header-account-label');
-      if (!dot || !label) return;
-
-      const statusConfig = {
-        synced: {
-          dotClass: 'w-2 h-2 rounded-full bg-emerald-500 shrink-0',
-          statusText: 'Synchronisé',
-        },
-        syncing: {
-          dotClass: 'w-2 h-2 rounded-full bg-light-accent dark:bg-dark-accent shrink-0',
-          statusText: 'Synchronisation…',
-        },
-        local: {
-          dotClass: 'w-2 h-2 rounded-full bg-neutral-400 shrink-0',
-          statusText: 'Mode local',
-        },
-        error: {
-          dotClass: 'w-2 h-2 rounded-full bg-rose-500 shrink-0',
-          statusText: 'Hors ligne',
-        },
-      };
-
-      const cfg = statusConfig[cloud.syncStatus] || statusConfig.local;
-      dot.className = cfg.dotClass;
+      if (!label) return;
 
       if (cloud.user) {
         if (cloud.user.displayName) {
@@ -2677,7 +2960,7 @@
       const P = appState.data.profile || {};
       const av = document.getElementById('header-avatar');
       if (av) {
-        if (cloud.user && !cloud.user.isAnonymous) { av.className = 'inline-flex w-5 h-5 rounded-full items-center justify-center text-[11px] shrink-0'; av.style.background = (P.color || '#7c3aed') + '33'; av.textContent = P.emoji || '🙂'; }
+        if (cloud.user && !cloud.user.isAnonymous) { av.className = 'inline-flex w-5 h-5 rounded-full items-center justify-center text-[11px] shrink-0'; av.style.background = (P.color || '#622013') + '26'; av.textContent = P.emoji || '🙂'; }
         else av.className = 'hidden';
       }
       if (cloud.user && P.name) label.textContent = P.name;
@@ -2796,13 +3079,13 @@
 
       const statusBadge = {
         synced:
-          '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Synchronisé</span>',
+          '<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-lg bg-light-subtle text-light-muted dark:bg-dark-subtle dark:text-dark-muted"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>Synchronisé</span>',
         syncing:
-          '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/10 text-light-accent dark:bg-dark-accent/15 dark:text-dark-accent"><span class="w-1.5 h-1.5 rounded-full bg-light-accent dark:bg-dark-accent"></span>Synchronisation…</span>',
+          '<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-lg bg-light-accent/10 text-light-accent dark:bg-dark-accent/15 dark:text-dark-accent">Synchronisation…</span>',
         local:
-          '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-subtle text-light-muted dark:bg-dark-subtle dark:text-dark-muted"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Mode local</span>',
+          '<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-lg bg-light-subtle text-light-muted dark:bg-dark-subtle dark:text-dark-muted">Mode local</span>',
         error:
-          '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Erreur synchro</span>',
+          '<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">Erreur synchro</span>',
       }[cloud.syncStatus];
 
       if (!cloud.user) {
@@ -2947,18 +3230,27 @@
       });
     }
 
-    /** Ouvre ou ferme le menu utilisateur */
+    /** Ouvre ou ferme le menu utilisateur (190 ms entrée, 150 ms sortie soit -20 %) */
+    let dropdownCloseTimer = null;
     function toggleAccountDropdown(forceState = null) {
       const dd = document.getElementById('account-dropdown');
       if (!dd) return;
       const next = forceState !== null ? forceState : !cloud.dropdownOpen;
       cloud.dropdownOpen = next;
       cloud.dropdownView = 'main';
+      if (dropdownCloseTimer) { clearTimeout(dropdownCloseTimer); dropdownCloseTimer = null; }
       if (next) {
         renderAccountDropdown();
-        dd.classList.remove('hidden');
-      } else {
-        dd.classList.add('hidden');
+        dd.classList.remove('hidden', 'nf-popover-out');
+        void dd.offsetWidth;
+        dd.classList.add('nf-popover-in');
+      } else if (!dd.classList.contains('hidden')) {
+        dd.classList.remove('nf-popover-in');
+        dd.classList.add('nf-popover-out');
+        dropdownCloseTimer = setTimeout(() => {
+          dd.classList.add('hidden');
+          dd.classList.remove('nf-popover-out');
+        }, 150);
       }
     }
 
@@ -3048,14 +3340,19 @@
                   ? `
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
-                    <label for="auth-password" class="block text-xs font-semibold uppercase tracking-wider text-light-muted dark:text-dark-muted">Mot de passe</label>
+                    <label for="auth-password" class="block text-xs font-semibold text-light-muted dark:text-dark-muted">Mot de passe</label>
                     ${
                       isLogin
                         ? `<button type="button" id="auth-forgot-btn" class="text-xs text-blue-600 dark:text-dark-accentSoft hover:underline">Mot de passe oublié ?</button>`
                         : ''
                     }
                   </div>
-                  <input id="auth-password" type="password" required minlength="6" autocomplete="${isLogin ? 'current-password' : 'new-password'}" placeholder="${isSignup ? '6 caractères minimum' : 'Votre mot de passe'}" class="w-full px-3.5 py-2.5 rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-sm focus:outline-none focus:ring-2 focus:ring-light-accent/25 dark:focus:ring-dark-accent/50" />
+                  <div class="relative">
+                    <input id="auth-password" type="password" required minlength="6" autocomplete="${isLogin ? 'current-password' : 'new-password'}" placeholder="${isSignup ? '6 caractères minimum' : 'Votre mot de passe'}" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-sm focus:outline-none focus:ring-2 focus:ring-light-accent/25 dark:focus:ring-dark-accent/50" />
+                    <button id="auth-toggle-pw" type="button" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors" aria-label="Afficher le mot de passe" aria-pressed="false" title="Afficher / masquer le mot de passe">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </button>
+                  </div>
                 </div>
               `
                   : ''
@@ -3075,7 +3372,7 @@
               isReset
                 ? `
               <button type="button" id="auth-back-login" class="mt-3 w-full py-2 text-xs font-medium text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text transition-colors">
-                ← Retour à la connexion
+                Retour à la connexion
               </button>
             `
                 : `
@@ -3151,6 +3448,19 @@
         document.getElementById('auth-back-login')?.addEventListener('click', () => {
           currentTab = 'login';
           renderAuthContent();
+        });
+
+        document.getElementById('auth-toggle-pw')?.addEventListener('click', (e) => {
+          const pw = document.getElementById('auth-password');
+          const btn = e.currentTarget;
+          if (!pw || !btn) return;
+          const show = pw.type === 'password';
+          pw.type = show ? 'text' : 'password';
+          btn.setAttribute('aria-pressed', String(show));
+          btn.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+          btn.innerHTML = show
+            ? '<svg class="w-4 h-4 nf-icon-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>'
+            : '<svg class="w-4 h-4 nf-icon-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
         });
 
         document.getElementById('auth-form')?.addEventListener('submit', async (e) => {
@@ -3680,25 +3990,58 @@
       }, 3000);
     }
 
+    let lastTriggerRect = null;
+    let modalCloseTimer = null;
+    document.addEventListener('pointerdown', (e) => {
+      const trig = e.target && e.target.closest ? e.target.closest('button, a, summary') : null;
+      if (trig && !trig.closest('#modal-backdrop')) {
+        lastTriggerRect = trig.getBoundingClientRect();
+      }
+    }, true);
+
     function openModal(htmlContent, maxWidthClass = 'max-w-xl') {
       const backdrop = document.getElementById('modal-backdrop');
       const container = document.getElementById('modal-container');
-      container.className = `w-full ${maxWidthClass} bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-2xl shadow-2xl overflow-hidden nf-mask-reveal my-auto`;
+      if (modalCloseTimer) { clearTimeout(modalCloseTimer); modalCloseTimer = null; }
+      container.style.setProperty('--r-out', '20px');
+      container.style.setProperty('--r-pad', '24px');
+      container.style.setProperty('--r-b', '1px');
+      container.className = `w-full ${maxWidthClass} bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-[20px] shadow-2xl overflow-hidden my-auto`;
       container.innerHTML = htmlContent;
       backdrop.classList.remove('hidden');
       backdrop.classList.add('flex');
       document.body.classList.add('nf-modal-open');
+
+      // Origine dynamique depuis l'élément déclencheur (scale 0.95 -> 1)
+      if (lastTriggerRect) {
+        const cr = container.getBoundingClientRect();
+        const ox = Math.max(0, Math.min(cr.width, (lastTriggerRect.left + lastTriggerRect.width / 2) - cr.left));
+        const oy = Math.max(0, Math.min(cr.height, (lastTriggerRect.top + lastTriggerRect.height / 2) - cr.top));
+        container.style.transformOrigin = `${Math.round(ox)}px ${Math.round(oy)}px`;
+      } else {
+        container.style.transformOrigin = '50% 42%';
+      }
+      container.classList.remove('nf-mask-exit');
+      void container.offsetWidth;
+      container.classList.add('nf-mask-reveal');
     }
 
     function closeModal() {
       const backdrop = document.getElementById('modal-backdrop');
       const container = document.getElementById('modal-container');
-      backdrop.classList.add('hidden');
-      backdrop.classList.remove('flex');
+      if (backdrop.classList.contains('hidden')) return;
+      if (modalCloseTimer) { clearTimeout(modalCloseTimer); modalCloseTimer = null; }
+      container.classList.remove('nf-mask-reveal');
+      container.classList.add('nf-mask-exit');
       document.body.classList.remove('nf-modal-open');
-      container.innerHTML = '';
-      appState.csvImportState = null;
-      if (appState.modalCleanup) { appState.modalCleanup(); appState.modalCleanup = null; }
+      modalCloseTimer = setTimeout(() => {
+        backdrop.classList.add('hidden');
+        backdrop.classList.remove('flex');
+        container.classList.remove('nf-mask-exit');
+        container.innerHTML = '';
+        appState.csvImportState = null;
+        if (appState.modalCleanup) { appState.modalCleanup(); appState.modalCleanup = null; }
+      }, 175);
     }
 
     function openConfirmModal({ title, message, confirmLabel = 'Confirmer', danger = false, onConfirm }) {
@@ -4784,6 +5127,22 @@ Merci;Thank you"
           </div>
 
           ${
+            decks.length > 0
+              ? `
+          <div class="mb-5 relative" role="search" aria-label="Recherche globale dans vos paquets et cartes">
+            <svg class="w-4 h-4 text-light-muted dark:text-dark-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.5-4.5"></path></svg>
+            <input
+              id="global-search-input"
+              type="search"
+              placeholder="Rechercher un paquet ou une flashcard…"
+              class="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-light-card dark:bg-dark-card border border-light-border/70 dark:border-dark-border/70 text-sm placeholder:text-light-muted dark:placeholder:text-dark-muted focus:outline-none focus:ring-2 focus:ring-light-accent/30 dark:focus:ring-dark-accent/40 transition-shadow"
+            />
+            <div id="global-search-results" class="hidden mt-2 rounded-2xl bg-light-bg dark:bg-dark-card border border-light-border dark:border-dark-border shadow-xl p-2 space-y-1 max-h-80 overflow-y-auto"></div>
+          </div>`
+              : ''
+          }
+
+          ${
             decks.length === 0
               ? `
             <div class="rounded-[22px] bg-light-card dark:bg-dark-card p-10 sm:p-12 text-center">
@@ -4819,6 +5178,57 @@ Merci;Thank you"
       document.getElementById('dash-import-csv-btn')?.addEventListener('click', () => openCsvImportModal());
       document.getElementById('empty-import-csv')?.addEventListener('click', () => openCsvImportModal());
       document.getElementById('dash-add-card-btn')?.addEventListener('click', () => openCardFormModal());
+
+      // Recherche globale instantanée (debounce 120 ms, stagger 30 ms par ligne)
+      const gSearch = document.getElementById('global-search-input');
+      const gResults = document.getElementById('global-search-results');
+      let gTimer = null;
+      gSearch?.addEventListener('input', (e) => {
+        const q = (e.target.value || '').trim().toLowerCase();
+        clearTimeout(gTimer);
+        if (!q) {
+          gResults?.classList.add('hidden');
+          if (gResults) gResults.innerHTML = '';
+          return;
+        }
+        gTimer = setTimeout(() => {
+          if (!gResults) return;
+          const hits = [];
+          for (const d of appState.data.decks) {
+            if ((d.name || '').toLowerCase().includes(q)) {
+              hits.push({ kind: 'deck', deckId: d.id, title: d.name, sub: `${d.cards.length} carte${d.cards.length > 1 ? 's' : ''}` });
+            }
+            for (const c of d.cards || []) {
+              if ((c.front || '').toLowerCase().includes(q) || (c.back || '').toLowerCase().includes(q)) {
+                hits.push({ kind: 'card', deckId: d.id, q, title: c.front || '(Sans recto)', sub: `${d.name} — ${(c.back || '').slice(0, 70)}` });
+                if (hits.length >= 12) break;
+              }
+            }
+            if (hits.length >= 12) break;
+          }
+          gResults.classList.remove('hidden');
+          gResults.innerHTML = hits.length
+            ? hits.map((h, i) => `
+              <button type="button" data-global-hit="${escapeHtml(h.deckId)}" data-global-q="${escapeHtml(h.kind === 'card' ? q : '')}" style="--stagger-i:${i}" class="nf-stagger w-full text-left px-3 py-2.5 rounded-xl hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-3">
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium truncate">${escapeHtml(h.title)}</span>
+                  <span class="block text-xs text-light-muted dark:text-dark-muted truncate">${escapeHtml(h.sub)}</span>
+                </span>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-light-card dark:bg-dark-subtle text-light-muted dark:text-dark-muted shrink-0">${h.kind === 'deck' ? 'Paquet' : 'Carte'}</span>
+              </button>`).join('')
+            : '<div class="px-3 py-4 text-xs text-light-muted dark:text-dark-muted text-center">Aucun paquet ni carte ne correspond à cette recherche.</div>';
+        }, 120);
+      });
+      gResults?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-global-hit]');
+        if (!btn) return;
+        appState.activeDeckId = btn.dataset.globalHit;
+        appState.manageSearch = btn.dataset.globalQ || '';
+        appState.manageSearchOpen = Boolean(appState.manageSearch);
+        appState.manageFilter = 'all';
+        appState.view = 'manage';
+        renderApp();
+      });
 
       container.querySelectorAll('[data-deck-action]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
@@ -5867,17 +6277,17 @@ Merci;Thank you"
                     <div class="min-w-0">
                       <div class="flex items-center gap-2">
                         <span class="text-sm font-semibold">${p.name}</span>
-                        ${isCurrent ? '<span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-light-accent/15 text-light-accent dark:bg-dark-accent/20 dark:text-dark-accent">Votre PC</span>' : ''}
+                        ${isCurrent ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/15 text-light-accent dark:bg-dark-accent/20 dark:text-dark-accent">Votre PC</span>' : ''}
                       </div>
                       <div class="text-xs text-light-muted dark:text-dark-muted mt-0.5">${p.desc}</div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                       ${
                         p.secondaryUrl
-                          ? `<a href="${escapeHtml(p.secondaryUrl)}" target="_blank" rel="noopener noreferrer" class="nf-press px-2.5 py-2 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">${p.secondaryLabel}</a>`
+                          ? `<a href="${escapeHtml(appendUtmToUrl(p.secondaryUrl))}" target="_blank" rel="noopener noreferrer" class="nf-press px-2.5 py-2 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">${p.secondaryLabel}</a>`
                           : ''
                       }
-                      <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="nf-press px-3.5 py-2 rounded-xl text-xs font-semibold ${isCurrent ? 'text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover' : 'border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'} transition-colors">
+                      <a href="${escapeHtml(appendUtmToUrl(p.url))}" target="_blank" rel="noopener noreferrer" class="nf-press px-3.5 py-2 rounded-xl text-xs font-semibold ${isCurrent ? 'text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover' : 'border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'} transition-colors">
                         ${p.primaryLabel || (p.direct ? 'Télécharger' : 'Voir les versions')}
                       </a>
                     </div>
@@ -5940,12 +6350,34 @@ Merci;Thank you"
       }
     }
 
+    function initScrollChrome() {
+      const backTop = document.getElementById('back-to-top-btn');
+      const bar = document.getElementById('scroll-progress-bar');
+      const useFallbackBar = bar && !(window.CSS && CSS.supports && CSS.supports('animation-timeline', 'scroll()'));
+      const onScroll = () => {
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        if (backTop) {
+          const show = y > 320;
+          backTop.classList.toggle('hidden', !show);
+          backTop.classList.toggle('inline-flex', show);
+        }
+        if (useFallbackBar) {
+          const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          bar.style.transform = `scaleX(${Math.min(1, Math.max(0, y / max))})`;
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      backTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      onScroll();
+    }
+
     /* =====================================================================
        15. INITIALISATION AU CHARGEMENT
     ===================================================================== */
     async function init() {
       loadLocalPrefs();
       setupGlobalListeners();
+      initScrollChrome();
       initDesktopDownloadPrompt();
       try { await openMediaDb(); } catch (e) { console.warn('IndexedDB indisponible', e); }
       initFirebaseAndAuth();
