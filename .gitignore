@@ -4,6 +4,10 @@ www/
 NojiFlow-Android/www/
 NojiFlow-Android/capacitor.config.json
 NojiFlow-Android/assets/
+desktop/www/
+desktop/capacitor.config.json
+desktop/assets/
+desktop/dist/
 # Projets natifs générés par Capacitor
 android/
 ios/

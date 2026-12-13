@@ -1,0 +1,77 @@
+{
+  "name": "nojiflow-desktop",
+  "productName": "NojiFlow",
+  "version": "1.0.0",
+  "description": "NojiFlow — Flashcards & Répétition Espacée (Linux, macOS, Windows)",
+  "homepage": "https://github.com/Striploos/nojiflow",
+  "private": true,
+  "main": "main.js",
+  "author": "Striploos",
+  "license": "MIT",
+  "scripts": {
+    "sync-www": "node ../scripts/sync-web.mjs desktop",
+    "start": "npm run sync-www && electron .",
+    "build:linux": "npm run sync-www && electron-builder --linux",
+    "build:mac": "npm run sync-www && electron-builder --mac",
+    "build:win": "npm run sync-www && electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.nojiflow.desktop",
+    "productName": "NojiFlow",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**/*",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "assets/icon.png",
+      "category": "Education",
+      "maintainer": "Striploos <jeremy.cardoso@icloud.com>",
+      "artifactName": "NojiFlow-Linux-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "category": "public.app-category.education",
+      "artifactName": "NojiFlow-macOS-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "NojiFlow-Windows-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "NojiFlow",
+      "uninstallDisplayName": "NojiFlow"
+    }
+  }
+}

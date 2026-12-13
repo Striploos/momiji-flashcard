@@ -359,6 +359,21 @@
           <span class="text-light-muted dark:text-dark-muted hidden lg:inline">j</span>
         </button>
 
+        <!-- Bouton discret Télécharger l'app Desktop (affiché uniquement sur PC web) -->
+        <button
+          id="header-desktop-download-btn"
+          type="button"
+          class="nf-press hidden items-center gap-1.5 h-11 px-3.5 rounded-full hover:bg-light-card dark:hover:bg-dark-card text-sm font-medium text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text transition-colors"
+          title="Télécharger l'application NojiFlow pour ordinateur"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span id="header-desktop-download-label" class="hidden lg:inline">App PC</span>
+        </button>
+
         <!-- Bouton Import CSV rapide -->
         <button
           id="header-import-btn"
@@ -463,6 +478,46 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- BANDEAU DISCRET TÉLÉCHARGEMENT APP DESKTOP (PC WEB UNIQUEMENT)        -->
+  <!-- ===================================================================== -->
+  <div
+    id="desktop-download-banner"
+    class="hidden fixed bottom-4 left-4 z-30 max-w-sm rounded-2xl bg-light-card/95 dark:bg-dark-card/95 backdrop-blur-md border border-light-border dark:border-dark-border shadow-xl px-3.5 py-2.5 animate-fade-slide"
+    role="region"
+    aria-label="Télécharger l'application bureau NojiFlow"
+  >
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-light-accent/12 dark:bg-dark-accent/15 text-light-accent dark:text-dark-accent flex items-center justify-center shrink-0">
+        <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div id="desktop-banner-title" class="text-xs font-semibold truncate">NojiFlow pour ordinateur</div>
+        <div class="text-[11px] text-light-muted dark:text-dark-muted truncate">App native Linux, macOS &amp; Windows</div>
+      </div>
+      <button
+        id="desktop-banner-cta"
+        type="button"
+        class="nf-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover transition-colors"
+      >
+        Télécharger
+      </button>
+      <button
+        id="desktop-banner-close"
+        type="button"
+        class="nf-press w-7 h-7 rounded-full flex items-center justify-center text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors shrink-0"
+        aria-label="Masquer cette suggestion"
+        title="Masquer"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- CONTENEUR DE NOTIFICATIONS TOAST                                      -->
   <!-- ===================================================================== -->
   <div
@@ -541,6 +596,7 @@
       initialDecksLoaded: false,
       migrationPromptedForUid: null,
       dropdownOpen: false,
+      dropdownView: 'main',
     };
 
     /** État global de l'application */
@@ -2201,10 +2257,10 @@
     function nfThemePickerHTML() {
       const cur = nfGetThemes(), dark = getCurrentTheme() === 'dark';
       const row = (mode) => `
-        <div class="mt-3">
+        <div class="${mode === 'dark' ? 'mt-3.5 pt-3 border-t border-light-border/70 dark:border-dark-border/70' : 'mt-1'}">
           <div class="flex items-center justify-between mb-1.5">
             <span class="text-[13px] font-semibold">${mode === 'dark' ? 'En mode sombre' : 'En mode clair'}</span>
-            ${(mode === 'dark') === dark ? '<span class="text-[11px] text-light-muted dark:text-dark-muted">actif</span>' : `<button type="button" data-nf-mode="${mode}" class="text-[12px] font-semibold text-light-accent dark:text-dark-accent min-h-[32px]">Activer</button>`}
+            ${(mode === 'dark') === dark ? '<span class="text-[11px] font-medium text-light-accent dark:text-dark-accent">Actif</span>' : `<button type="button" data-nf-mode="${mode}" class="text-[12px] font-semibold text-light-accent dark:text-dark-accent min-h-[28px] hover:underline">Activer</button>`}
           </div>
           <div class="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Thème ${mode === 'dark' ? 'sombre' : 'clair'}">
             ${Object.entries(NF_THEMES).map(([id, t]) => {
@@ -2216,11 +2272,43 @@
             }).join('')}
           </div>
         </div>`;
-      return `<div class="pt-3 mt-1 border-t border-light-border dark:border-dark-border" data-nf-theme-picker>
-          <div class="text-xs font-semibold uppercase tracking-wider text-light-muted dark:text-dark-muted">Thème</div>
+      return `<div data-nf-theme-picker>
           ${row('light')}${row('dark')}
         </div>`;
     }
+    function nfThemeSubmenuTriggerHTML() {
+      const cur = nfGetThemes();
+      const dark = getCurrentTheme() === 'dark';
+      const activeId = dark ? cur.dark : cur.light;
+      const activeName = NF_THEMES[activeId]?.name || activeId;
+      const [lBg] = NF_THEMES[cur.light]?.l || ['#f5f3ee'];
+      const [dBg] = NF_THEMES[cur.dark]?.d || ['#14110e'];
+      return `
+        <button id="dd-open-themes" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2 min-w-0">
+            <svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+            </svg>
+            <span class="font-semibold truncate">Modifier le thème</span>
+          </span>
+          <span class="flex items-center gap-1.5 shrink-0 text-[11px] text-light-muted dark:text-dark-muted">
+            <span class="inline-flex items-center -space-x-1">
+              <span class="w-3.5 h-3.5 rounded-full border border-black/20 dark:border-white/25" style="background:${lBg}"></span>
+              <span class="w-3.5 h-3.5 rounded-full border border-black/20 dark:border-white/25" style="background:${dBg}"></span>
+            </span>
+            <span>${escapeHtml(activeName)}</span>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </span>
+        </button>`;
+    }
+    const DD_CLOSE_BTN_HTML = `
+      <button id="dd-close-btn" type="button" class="nf-press w-7 h-7 rounded-full flex items-center justify-center text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors shrink-0" aria-label="Fermer le menu" title="Fermer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>`;
     document.addEventListener('click', (e) => {
       const t = e.target.closest('[data-nf-theme]'), m = e.target.closest('[data-nf-mode]');
       if (!t && !m) return;
@@ -2236,6 +2324,32 @@
       const dd = document.getElementById('account-dropdown');
       if (!dd) return;
 
+      if (cloud.dropdownView === 'themes') {
+        dd.innerHTML = `
+          <div class="p-2">
+            <div class="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-light-border/70 dark:border-dark-border/70">
+              <button id="dd-back-main" type="button" class="nf-press inline-flex items-center gap-1 px-2 py-1 -ml-1 rounded-lg text-xs font-semibold text-light-accent dark:text-dark-accent hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                Retour
+              </button>
+              <span class="text-xs font-semibold uppercase tracking-wider text-light-muted dark:text-dark-muted">Thème</span>
+              ${DD_CLOSE_BTN_HTML}
+            </div>
+            ${nfThemePickerHTML()}
+          </div>
+        `;
+        document.getElementById('dd-back-main')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'main';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+        });
+        return;
+      }
+
       const statusBadge = {
         synced:
           '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Synchronisé</span>',
@@ -2249,20 +2363,34 @@
 
       if (!cloud.user) {
         dd.innerHTML = `
-          <div class="p-2">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-light-muted dark:text-dark-muted">Session locale</span>
-              ${statusBadge}
+          <div class="p-2 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-semibold uppercase tracking-wider text-light-muted dark:text-dark-muted truncate">Session locale</span>
+                ${statusBadge}
+              </div>
+              ${DD_CLOSE_BTN_HTML}
             </div>
-            <p class="text-xs text-light-muted dark:text-dark-muted leading-relaxed mb-3">
+            <p class="text-xs text-light-muted dark:text-dark-muted leading-relaxed">
               Connectez-vous ou créez un compte gratuit pour retrouver vos flashcards sur ordinateur, tablette et téléphone.
             </p>
             <button id="dd-open-login" type="button" class="w-full py-2.5 px-3 rounded-xl text-sm font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover transition-colors">
               Se connecter / Créer un compte
             </button>
-            ${nfThemePickerHTML()}
+            <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70">
+              ${nfThemeSubmenuTriggerHTML()}
+            </div>
           </div>
         `;
+        document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+        });
+        document.getElementById('dd-open-themes')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'themes';
+          renderAccountDropdown();
+        });
         document.getElementById('dd-open-login')?.addEventListener('click', () => {
           toggleAccountDropdown(false);
           openAuthModal('login');
@@ -2286,7 +2414,10 @@
               <div class="text-sm font-semibold truncate">${escapeHtml(displayTitle)}</div>
               <div class="text-xs text-light-muted dark:text-dark-muted truncate mt-0.5">${escapeHtml(subTitle)}</div>
             </div>
-            <div class="shrink-0">${statusBadge}</div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${statusBadge}
+              ${DD_CLOSE_BTN_HTML}
+            </div>
           </div>
 
           <div class="rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border p-2.5">
@@ -2301,6 +2432,9 @@
             <button id="dd-profile" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle">Mon profil</button>
             <button id="dd-join" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle">Rejoindre un paquet</button>
           </div>
+
+          ${nfThemeSubmenuTriggerHTML()}
+
           <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70 space-y-1.5">
             ${
               !hasEmailAccount
@@ -2320,9 +2454,19 @@
               ${hasEmailAccount ? 'Se déconnecter' : 'Passer en mode local'}
             </button>
           </div>
-          ${nfThemePickerHTML()}
         </div>
       `;
+
+      document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleAccountDropdown(false);
+      });
+
+      document.getElementById('dd-open-themes')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cloud.dropdownView = 'themes';
+        renderAccountDropdown();
+      });
 
       document.getElementById('dd-copy-uid')?.addEventListener('click', () => {
         if (copyTextToClipboard(cloud.user.uid)) {
@@ -2354,6 +2498,7 @@
       if (!dd) return;
       const next = forceState !== null ? forceState : !cloud.dropdownOpen;
       cloud.dropdownOpen = next;
+      cloud.dropdownView = 'main';
       if (next) {
         renderAccountDropdown();
         dd.classList.remove('hidden');
@@ -5074,11 +5219,194 @@ Merci;Thank you"
     }
 
     /* =====================================================================
-       14. INITIALISATION AU CHARGEMENT
+       14. PROPOSITION DE TÉLÉCHARGEMENT APP DESKTOP (PC WEB UNIQUEMENT)
+    ===================================================================== */
+    const DESKTOP_RELEASES_URL = 'https://github.com/Striploos/nojiflow/releases/latest';
+    const DESKTOP_RELEASES_API = 'https://api.github.com/repos/Striploos/nojiflow/releases/latest';
+    let cachedDesktopRelease = null;
+
+    function detectDesktopOS() {
+      const ua = navigator.userAgent || '';
+      const plat = navigator.userAgentData?.platform || navigator.platform || '';
+      const s = `${plat} ${ua}`;
+      if (/Win/i.test(s)) return 'windows';
+      if (/Mac/i.test(s)) return 'macos';
+      if (/Linux|X11/i.test(s)) return 'linux';
+      return 'other';
+    }
+
+    function isDesktopWebBrowser() {
+      if (window.NojiFlowDesktop?.isDesktop) return false;
+      if (window.Capacitor?.isNativePlatform?.()) return false;
+      const ua = navigator.userAgent || '';
+      if (/Electron/i.test(ua)) return false;
+      if (/Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile|Tablet/i.test(ua)) return false;
+      // iPadOS s'annonce parfois comme Macintosh : vérifier les points tactiles
+      if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return false;
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches) {
+        return false;
+      }
+      return detectDesktopOS() !== 'other';
+    }
+
+    async function fetchLatestDesktopRelease() {
+      if (cachedDesktopRelease) return cachedDesktopRelease;
+      try {
+        const res = await fetch(DESKTOP_RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const assets = Array.isArray(data?.assets) ? data.assets : [];
+        const findAsset = (re) => assets.find((a) => re.test(a.name || ''))?.browser_download_url || null;
+        cachedDesktopRelease = {
+          tag: data?.tag_name || '',
+          pageUrl: data?.html_url || DESKTOP_RELEASES_URL,
+          windows: findAsset(/\.exe$/i),
+          macos: findAsset(/\.dmg$/i),
+          linuxAppImage: findAsset(/\.AppImage$/i),
+          linuxDeb: findAsset(/\.deb$/i),
+        };
+        return cachedDesktopRelease;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function openDesktopDownloadModal() {
+      const os = detectDesktopOS();
+      const osLabels = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+      const renderModal = (rel) => {
+        const fallback = rel?.pageUrl || DESKTOP_RELEASES_URL;
+        const platforms = [
+          {
+            id: 'windows',
+            name: 'Windows',
+            desc: 'Installeur Windows (.exe)',
+            url: rel?.windows || fallback,
+            direct: Boolean(rel?.windows),
+          },
+          {
+            id: 'macos',
+            name: 'macOS',
+            desc: 'Image disque Apple Silicon & Intel (.dmg)',
+            url: rel?.macos || fallback,
+            direct: Boolean(rel?.macos),
+          },
+          {
+            id: 'linux',
+            name: 'Linux',
+            desc: 'AppImage universel ou paquet Debian/Ubuntu (.deb)',
+            url: rel?.linuxAppImage || rel?.linuxDeb || fallback,
+            secondaryUrl: rel?.linuxAppImage && rel?.linuxDeb ? rel.linuxDeb : null,
+            secondaryLabel: '.deb',
+            primaryLabel: rel?.linuxAppImage ? '.AppImage' : 'Télécharger',
+            direct: Boolean(rel?.linuxAppImage || rel?.linuxDeb),
+          },
+        ];
+        // Mettre le système détecté en premier
+        platforms.sort((a, b) => (a.id === os ? -1 : b.id === os ? 1 : 0));
+
+        openModal(`
+          <div class="p-6">
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-xl font-bold tracking-tight">NojiFlow pour ordinateur</h3>
+                <p class="text-xs text-light-muted dark:text-dark-muted mt-1">
+                  Retrouvez vos flashcards dans une application dédiée pour ${escapeHtml(osLabels[os] || 'votre ordinateur')}${rel?.tag ? ` (${escapeHtml(rel.tag)})` : ''}.
+                </p>
+              </div>
+              <button type="button" data-close-modal class="p-1.5 rounded-lg text-light-muted hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors" aria-label="Fermer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+            <div class="space-y-2.5">
+              ${platforms
+                .map((p) => {
+                  const isCurrent = p.id === os;
+                  return `
+                  <div class="rounded-2xl p-3.5 border ${isCurrent ? 'border-light-accent dark:border-dark-accent bg-light-accent/5 dark:bg-dark-accent/10' : 'border-light-border dark:border-dark-border bg-light-bg/60 dark:bg-dark-bg/60'} flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-semibold">${p.name}</span>
+                        ${isCurrent ? '<span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-light-accent/15 text-light-accent dark:bg-dark-accent/20 dark:text-dark-accent">Votre PC</span>' : ''}
+                      </div>
+                      <div class="text-xs text-light-muted dark:text-dark-muted mt-0.5">${p.desc}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${
+                        p.secondaryUrl
+                          ? `<a href="${escapeHtml(p.secondaryUrl)}" target="_blank" rel="noopener noreferrer" class="nf-press px-2.5 py-2 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">${p.secondaryLabel}</a>`
+                          : ''
+                      }
+                      <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="nf-press px-3.5 py-2 rounded-xl text-xs font-semibold ${isCurrent ? 'text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover' : 'border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'} transition-colors">
+                        ${p.primaryLabel || (p.direct ? 'Télécharger' : 'Voir les versions')}
+                      </a>
+                    </div>
+                  </div>`;
+                })
+                .join('')}
+            </div>
+            <div class="mt-4 pt-3 border-t border-light-border/70 dark:border-dark-border/70 flex items-center justify-between text-[11px] text-light-muted dark:text-dark-muted">
+              <span>Synchronisation cloud identique à la version web et mobile.</span>
+              <a href="${escapeHtml(fallback)}" target="_blank" rel="noopener noreferrer" class="font-medium text-light-accent dark:text-dark-accent hover:underline shrink-0 ml-2">GitHub Releases</a>
+            </div>
+          </div>
+        `);
+      };
+
+      renderModal(cachedDesktopRelease);
+      if (!cachedDesktopRelease) {
+        const rel = await fetchLatestDesktopRelease();
+        if (rel && !document.getElementById('modal-backdrop')?.classList.contains('hidden')) {
+          renderModal(rel);
+        }
+      }
+    }
+
+    function initDesktopDownloadPrompt() {
+      if (!isDesktopWebBrowser()) return;
+      const os = detectDesktopOS();
+      const osNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+      const osName = osNames[os] || 'PC';
+
+      const headerBtn = document.getElementById('header-desktop-download-btn');
+      const headerLabel = document.getElementById('header-desktop-download-label');
+      if (headerBtn) {
+        headerBtn.classList.remove('hidden');
+        headerBtn.classList.add('inline-flex');
+        if (headerLabel) headerLabel.textContent = `App ${osName}`;
+        headerBtn.addEventListener('click', () => openDesktopDownloadModal());
+      }
+
+      let dismissed = false;
+      try {
+        dismissed = localStorage.getItem('nojiflow_desktop_banner_dismissed') === '1';
+      } catch (e) {}
+
+      const banner = document.getElementById('desktop-download-banner');
+      if (banner && !dismissed) {
+        const titleEl = document.getElementById('desktop-banner-title');
+        if (titleEl) titleEl.textContent = `Installer NojiFlow sur ${osName}`;
+        banner.classList.remove('hidden');
+
+        document.getElementById('desktop-banner-cta')?.addEventListener('click', () => {
+          openDesktopDownloadModal();
+        });
+        document.getElementById('desktop-banner-close')?.addEventListener('click', () => {
+          banner.classList.add('hidden');
+          try {
+            localStorage.setItem('nojiflow_desktop_banner_dismissed', '1');
+          } catch (e) {}
+        });
+      }
+    }
+
+    /* =====================================================================
+       15. INITIALISATION AU CHARGEMENT
     ===================================================================== */
     async function init() {
       loadLocalPrefs();
       setupGlobalListeners();
+      initDesktopDownloadPrompt();
       try { await openMediaDb(); } catch (e) { console.warn('IndexedDB indisponible', e); }
       initFirebaseAndAuth();
     }
@@ -5090,8 +5418,8 @@ Merci;Thank you"
     }
   </script>
   <script>
-    // Hors ligne : service worker (navigateur / écran d'accueil). Ignoré dans l'app native.
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    // Hors ligne : service worker (navigateur / écran d'accueil). Ignoré dans l'app native ou desktop.
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.NojiFlowDesktop?.isDesktop) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     }
     // Couleur de la barre d'état selon le thème
