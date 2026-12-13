@@ -23,8 +23,34 @@ jobs:
           npm install --legacy-peer-deps
           npx cap add ios
           if [ -f assets/icon.png ]; then npx capacitor-assets generate --ios; fi
-          python3 -c 'p = "ios/App/Podfile"; s = open(p).read(); s = s.replace("capacitor_pods\n", "capacitor_pods\n  pod '\''FirebaseCore'\''\n", 1); open(p, "w").write(s)'
+          python3 - <<'PY'
+          p = "ios/App/Podfile"
+          s = open(p).read()
+          assert "# Add your Pods here" in s, "Anchor '# Add your Pods here' missing in Podfile"
+          assert "assertDeploymentTarget(installer)" in s, "Anchor 'assertDeploymentTarget(installer)' missing in Podfile"
+          s = s.replace(
+              "  # Add your Pods here\n",
+              "  # Add your Pods here\n"
+              "  pod 'FirebaseCore'\n"
+              "  pod 'CapacitorFirebaseAuthentication/Google', :path => '../../node_modules/@capacitor-firebase/authentication'\n",
+              1,
+          )
+          s = s.replace(
+              "  assertDeploymentTarget(installer)\n",
+              "  assertDeploymentTarget(installer)\n"
+              "  installer.pods_project.targets.each do |target|\n"
+              "    if target.respond_to?(:product_type) && target.product_type == 'com.apple.product-type.bundle'\n"
+              "      target.build_configurations.each do |config|\n"
+              "        config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'\n"
+              "      end\n"
+              "    end\n"
+              "  end\n",
+              1,
+          )
+          open(p, "w").write(s)
+          PY
           npx cap sync ios
+          grep -q "GoogleSignIn" ios/App/Podfile.lock
 
       - name: Configurer Firebase Google Sign-In iOS
         env:
@@ -40,11 +66,46 @@ jobs:
             printf '%s\n' "$PLIST_CONTENT" > ios/App/App/GoogleService-Info.plist
             CLIENT_ID=$(/usr/libexec/PlistBuddy -c "Print :CLIENT_ID" ios/App/App/GoogleService-Info.plist)
             /usr/libexec/PlistBuddy -c "Add :GIDClientID string $CLIENT_ID" ios/App/App/Info.plist || /usr/libexec/PlistBuddy -c "Set :GIDClientID $CLIENT_ID" ios/App/App/Info.plist
+            if [ -z "$REVERSED_ID" ]; then
+              REVERSED_ID=$(/usr/libexec/PlistBuddy -c "Print :REVERSED_CLIENT_ID" ios/App/App/GoogleService-Info.plist || true)
+            fi
             if [ -n "$REVERSED_ID" ]; then
-              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:1 string $REVERSED_ID" ios/App/App/Info.plist || true
+              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:1 string $REVERSED_ID" ios/App/App/Info.plist || /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:1 $REVERSED_ID" ios/App/App/Info.plist
             fi
             ruby -e 'require "xcodeproj"; p = Xcodeproj::Project.open("ios/App/App.xcodeproj"); t = p.targets.first; g = p.main_group.find_subpath("App", true); f = g.new_reference("GoogleService-Info.plist"); t.resources_build_phase.add_file_reference(f); p.save'
-            python3 -c 'p = "ios/App/App/AppDelegate.swift"; s = open(p).read(); s = s.replace("import Capacitor", "import Capacitor\n#if canImport(FirebaseCore)\nimport FirebaseCore\n#endif", 1).replace("didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {", "didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {\n        #if canImport(FirebaseCore)\n        FirebaseApp.configure()\n        #endif", 1); open(p, "w").write(s)'
+            python3 - <<'PY'
+          p = "ios/App/App/AppDelegate.swift"
+          s = open(p).read()
+          assert "import Capacitor" in s
+          assert "didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {" in s
+          assert "return ApplicationDelegateProxy.shared.application(app, open: url, options: options)" in s
+          s = s.replace(
+              "import Capacitor",
+              "import Capacitor\n"
+              "#if canImport(FirebaseCore)\nimport FirebaseCore\n#endif\n"
+              "#if canImport(GoogleSignIn)\nimport GoogleSignIn\n#endif",
+              1,
+          )
+          s = s.replace(
+              "didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {",
+              "didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {\n"
+              "        #if canImport(FirebaseCore)\n"
+              "        FirebaseApp.configure()\n"
+              "        #endif",
+              1,
+          )
+          s = s.replace(
+              "return ApplicationDelegateProxy.shared.application(app, open: url, options: options)",
+              "#if canImport(GoogleSignIn)\n"
+              "        if GIDSignIn.sharedInstance.handle(url) {\n"
+              "            return true\n"
+              "        }\n"
+              "        #endif\n"
+              "        return ApplicationDelegateProxy.shared.application(app, open: url, options: options)",
+              1,
+          )
+          open(p, "w").write(s)
+          PY
           fi
 
       - name: Compiler l'application iOS

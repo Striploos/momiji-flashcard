@@ -478,6 +478,8 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import {
       getAuth,
+      initializeAuth,
+      indexedDBLocalPersistence,
       signInAnonymously,
       createUserWithEmailAndPassword,
       signInWithEmailAndPassword,
@@ -2103,8 +2105,13 @@
     async function initFirebaseAndAuth() {
       try {
         cloud.app = initializeApp(firebaseConfig);
-        cloud.auth = getAuth(cloud.app);
-        getRedirectResult(cloud.auth).catch((e) => console.warn('Retour de connexion Google :', e));
+        const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform());
+        cloud.auth = isNative
+          ? initializeAuth(cloud.app, { persistence: indexedDBLocalPersistence })
+          : getAuth(cloud.app);
+        if (!isNative) {
+          getRedirectResult(cloud.auth).catch((e) => console.warn('Retour de connexion Google :', e));
+        }
         cloud.db = getFirestore(cloud.app);
         cloud.available = true;
 
@@ -2620,7 +2627,7 @@
               const result = await plugin.signInWithGoogle();
               const idToken = result?.credential?.idToken;
               if (!idToken) throw new Error("Jeton d'identification Google manquant.");
-              const credential = GoogleAuthProvider.credential(idToken);
+              const credential = GoogleAuthProvider.credential(idToken, result?.credential?.accessToken || null);
               await signInWithCredential(cloud.auth, credential);
             } else if (window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches) {
               await signInWithRedirect(cloud.auth, new GoogleAuthProvider());
