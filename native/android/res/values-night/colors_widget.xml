@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nf_widget_bg">#161311</color>
+    <color name="nf_widget_card">#221D1A</color>
+    <color name="nf_widget_border">#362F2A</color>
+    <color name="nf_widget_text">#F5F0EB</color>
+    <color name="nf_widget_muted">#A89E96</color>
+    <color name="nf_widget_accent">#D9775F</color>
+    <color name="nf_widget_badge_bg">#2BD9775F</color>
+</resources>

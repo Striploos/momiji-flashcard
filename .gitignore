@@ -9,8 +9,8 @@ desktop/capacitor.config.json
 desktop/assets/
 desktop/dist/
 # Projets natifs générés par Capacitor
-android/
-ios/
+/android/
+/ios/
 NojiFlow-Android/android/
 # Outils locaux (playwright-cli + Chromium)
 .claude/tools/
