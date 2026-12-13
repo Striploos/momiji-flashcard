@@ -317,6 +317,13 @@
       animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
+    /* Mode application native / Desktop : masque FAQ, footer et bouton flottant Contact (accessibles via Menu utilisateur > Aide & légal) */
+    html.nf-app-mode #faq-section,
+    html.nf-app-mode #app-footer,
+    html.nf-app-mode #floating-contact-btn {
+      display: none !important;
+    }
+
     /* Feuille de style d'impression propre (@media print) */
     @media print {
       header, footer, #scroll-progress-bar, #toast-container, #modal-backdrop,
@@ -543,6 +550,13 @@
         }
         document.documentElement.dataset.themeLight = (ls && ls.getItem('nojiflow_theme_light')) || 'original';
         document.documentElement.dataset.themeDark = (ls && ls.getItem('nojiflow_theme_dark')) || 'original';
+        if (
+          window.NojiFlowDesktop?.isDesktop ||
+          window.Capacitor?.isNativePlatform?.() ||
+          /Electron/i.test(navigator.userAgent || '')
+        ) {
+          document.documentElement.classList.add('nf-app-mode');
+        }
       } catch (e) {
         // Ignorer si l'accès au stockage local est restreint
       }
@@ -755,8 +769,8 @@
     </details>
   </section>
 
-  <!-- Pied de page discret (Conformité RGPD, mentions légales & date de mise à jour) -->
-  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-24 pt-5 border-t border-light-border/60 dark:border-dark-border/60 flex flex-wrap items-center justify-between gap-3 text-xs text-light-muted dark:text-dark-muted">
+  <!-- Pied de page discret (Conformité RGPD, mentions légales & date de mise à jour — masqué dans l'app) -->
+  <footer id="app-footer" class="max-w-6xl mx-auto px-4 sm:px-6 pb-24 pt-5 border-t border-light-border/60 dark:border-dark-border/60 flex flex-wrap items-center justify-between gap-3 text-xs text-light-muted dark:text-dark-muted">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span class="font-medium text-light-text dark:text-dark-text">NojiFlow</span>
       <span>Dernière mise à jour : <time datetime="2026-12-13">13 décembre 2026</time></span>
@@ -2345,11 +2359,47 @@
       } catch (e) { return rawUrl; }
     }
 
+    /** Modale FAQ interactive (accessible depuis le menu utilisateur dans l'application) */
+    function openFaqModal() {
+      openModal(`
+        <div class="p-6 max-h-[86vh] overflow-y-auto">
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div>
+              <h3 class="text-xl font-bold tracking-tight">Questions fréquentes</h3>
+              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">Tout savoir sur la répétition espacée, la synchro et l’IA</p>
+            </div>
+            <button type="button" data-close-modal class="nf-press w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:bg-light-subtle dark:hover:bg-dark-subtle" aria-label="Fermer">✕</button>
+          </div>
+          <div class="nf-faq">
+            <details open>
+              <summary>Comment fonctionne la répétition espacée dans NojiFlow ?</summary>
+              <p class="pb-3.5 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Chaque flashcard réapparaît juste avant que vous ne l’oubliiez. Selon votre évaluation (À revoir, Difficile, Bien ou Facile), l’algorithme ajuste automatiquement le prochain intervalle de révision.</p>
+            </details>
+            <details>
+              <summary>Mes flashcards sont-elles synchronisées entre PC, iPad, iPhone et Android ?</summary>
+              <p class="pb-3.5 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Oui. Dès que vous vous connectez avec votre compte (e-mail ou Google Sign-In), vos paquets, médias, dossiers et statistiques sont synchronisés en temps réel sur le Web, l’application bureau (Linux, macOS, Windows) et les apps mobiles.</p>
+            </details>
+            <details>
+              <summary>Comment mes données sont-elles protégées lorsque j’utilise la génération IA ?</summary>
+              <p class="pb-3.5 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Vos fichiers sont transmis en HTTPS uniquement lors du clic sur « Générer », traités de manière transitoire pour créer vos cartes et non conservés par le service IA. Vous pouvez supprimer définitivement votre compte et toutes vos données à tout moment depuis Mon profil.</p>
+            </details>
+            <details>
+              <summary>Puis-je importer mes paquets existants depuis Anki, Noji ou Excel ?</summary>
+              <p class="pb-3.5 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Oui, le bouton « Importer un CSV » accepte les fichiers .csv et .txt (séparateurs virgule, point-virgule ou tabulation) avec aperçu instantané, et vous pouvez exporter chaque paquet en CSV UTF-8.</p>
+            </details>
+          </div>
+          <div class="mt-5 flex justify-end">
+            <button type="button" data-close-modal class="${F_PRIMARY}">Fermer</button>
+          </div>
+        </div>`, 'max-w-lg');
+    }
+
     /* ---- Délégation des clics ---- */
     document.addEventListener('click', (e) => {
       const t = e.target;
       if (t.closest('[data-open-privacy]')) { toggleAccountDropdown(false); return openPrivacyModal(); }
       if (t.closest('[data-open-contact]')) { toggleAccountDropdown(false); return openContactModal(); }
+      if (t.closest('[data-open-faq]')) { toggleAccountDropdown(false); return openFaqModal(); }
       if (t.closest('#header-streak-btn')) return openStreakModal();
       if (t.closest('#dd-profile')) { toggleAccountDropdown(false); return openProfileModal(); }
       if (t.closest('#dd-join')) { toggleAccountDropdown(false); return openJoinModal(); }
@@ -3032,6 +3082,20 @@
           </span>
         </button>`;
     }
+    function nfHelpSubmenuTriggerHTML() {
+      return `
+        <button id="dd-open-help" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2 min-w-0">
+            <svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span class="font-semibold truncate">Aide, contact &amp; légal</span>
+          </span>
+          <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>`;
+    }
     const DD_CLOSE_BTN_HTML = `
       <button id="dd-close-btn" type="button" class="nf-press w-7 h-7 rounded-full flex items-center justify-center text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors shrink-0" aria-label="Fermer le menu" title="Fermer">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -3050,6 +3114,50 @@
     function renderAccountDropdown() {
       const dd = document.getElementById('account-dropdown');
       if (!dd) return;
+
+      if (cloud.dropdownView === 'help') {
+        dd.innerHTML = `
+          <div class="p-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 pb-2.5 mb-1 border-b border-light-border/70 dark:border-dark-border/70">
+              <button id="dd-back-main" type="button" class="nf-press inline-flex items-center gap-1 px-2 py-1 -ml-1 rounded-lg text-xs font-semibold text-light-accent dark:text-dark-accent hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                Retour
+              </button>
+              <span class="text-xs font-semibold text-light-muted dark:text-dark-muted">Aide &amp; légal</span>
+              ${DD_CLOSE_BTN_HTML}
+            </div>
+            <button type="button" data-open-faq class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+              <span>Questions fréquentes (FAQ)</span>
+              <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+            <button type="button" data-open-contact class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+              <span>Contacter NojiFlow</span>
+              <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+            <button type="button" data-open-privacy class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+              <span>Confidentialité &amp; RGPD</span>
+              <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+            <a href="privacy.html" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+              <span>Page légale complète</span>
+              <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            </a>
+            <div class="pt-2 mt-1 border-t border-light-border/70 dark:border-dark-border/70 px-3 text-[11px] text-light-muted dark:text-dark-muted">
+              Dernière mise à jour : <time datetime="2026-12-13">13 décembre 2026</time>
+            </div>
+          </div>
+        `;
+        document.getElementById('dd-back-main')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'main';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+        });
+        return;
+      }
 
       if (cloud.dropdownView === 'themes') {
         dd.innerHTML = `
@@ -3104,11 +3212,9 @@
             <button id="dd-open-login" type="button" class="w-full py-2.5 px-3 rounded-xl text-sm font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover transition-colors">
               Se connecter / Créer un compte
             </button>
-            <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70 space-y-1.5">
+            <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70 space-y-2">
               ${nfThemeSubmenuTriggerHTML()}
-              <button type="button" data-open-privacy class="w-full py-2 px-3 rounded-xl text-xs font-medium text-left text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
-                Confidentialité &amp; RGPD
-              </button>
+              ${nfHelpSubmenuTriggerHTML()}
             </div>
           </div>
         `;
@@ -3119,6 +3225,11 @@
         document.getElementById('dd-open-themes')?.addEventListener('click', (e) => {
           e.stopPropagation();
           cloud.dropdownView = 'themes';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-open-help')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'help';
           renderAccountDropdown();
         });
         document.getElementById('dd-open-login')?.addEventListener('click', () => {
@@ -3163,7 +3274,10 @@
             <button id="dd-join" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle">Rejoindre un paquet</button>
           </div>
 
-          ${nfThemeSubmenuTriggerHTML()}
+          <div class="space-y-2">
+            ${nfThemeSubmenuTriggerHTML()}
+            ${nfHelpSubmenuTriggerHTML()}
+          </div>
 
           <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70 space-y-1.5">
             ${
@@ -3179,9 +3293,6 @@
               </button>
             `
             }
-            <button type="button" data-open-privacy class="w-full py-2 px-3 rounded-xl text-xs font-medium text-left text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
-              Confidentialité &amp; RGPD
-            </button>
             <button id="dd-signout-btn" type="button" class="w-full py-2 px-3 rounded-xl text-xs font-medium text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors flex items-center gap-2">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
               ${hasEmailAccount ? 'Se déconnecter' : 'Passer en mode local'}
@@ -3198,6 +3309,12 @@
       document.getElementById('dd-open-themes')?.addEventListener('click', (e) => {
         e.stopPropagation();
         cloud.dropdownView = 'themes';
+        renderAccountDropdown();
+      });
+
+      document.getElementById('dd-open-help')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cloud.dropdownView = 'help';
         renderAccountDropdown();
       });
 
@@ -6375,6 +6492,9 @@ Merci;Thank you"
        15. INITIALISATION AU CHARGEMENT
     ===================================================================== */
     async function init() {
+      if (window.NojiFlowDesktop?.isDesktop || window.Capacitor?.isNativePlatform?.() || /Electron/i.test(navigator.userAgent || '')) {
+        document.documentElement.classList.add('nf-app-mode');
+      }
       loadLocalPrefs();
       setupGlobalListeners();
       initScrollChrome();
