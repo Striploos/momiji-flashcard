@@ -1,0 +1,17 @@
+name: Proposer une amélioration
+description: Suggérer une nouvelle fonctionnalité ou une amélioration d'ergonomie.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin ou idée
+      placeholder: Décrivez la fonctionnalité souhaitée et le cas d'usage.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Détails supplémentaires (plateformes, maquette, comportement attendu)
+    validations:
+      required: false

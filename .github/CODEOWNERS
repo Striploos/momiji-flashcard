@@ -1,0 +1,7 @@
+# Propriétaire par défaut pour la revue de code et la sécurité
+* @Striploos
+/.github/ @Striploos
+/firestore.rules @Striploos
+/storage.rules @Striploos
+/desktop/ @Striploos
+/native/ @Striploos

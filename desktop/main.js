@@ -60,7 +60,8 @@ function startLocalServer() {
         if (relPath === '/' || relPath === '') relPath = '/index.html';
 
         const resolved = path.resolve(WWW_DIR, '.' + relPath);
-        if (!resolved.startsWith(WWW_DIR)) {
+        const wwwPrefix = WWW_DIR.endsWith(path.sep) ? WWW_DIR : WWW_DIR + path.sep;
+        if (resolved !== WWW_DIR && !resolved.startsWith(wwwPrefix)) {
           res.writeHead(403);
           res.end('Forbidden');
           return;
@@ -76,6 +77,9 @@ function startLocalServer() {
         res.writeHead(200, {
           'Content-Type': mime,
           'Cache-Control': 'no-cache',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'SAMEORIGIN',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
         });
         fs.createReadStream(targetFile).pipe(res);
       } catch (err) {
@@ -198,6 +202,19 @@ function createWindow() {
     return { action: 'deny' };
   });
 
+  mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
+    if (appUrl && navigationUrl.startsWith(appUrl)) return;
+    if (isAuthPopupUrl(navigationUrl)) return;
+    event.preventDefault();
+    if (/^https?:\/\//i.test(navigationUrl)) {
+      shell.openExternal(navigationUrl);
+    }
+  });
+
+  mainWindow.webContents.on('will-attach-webview', (event) => {
+    event.preventDefault();
+  });
+
   mainWindow.loadURL(appUrl);
 
   // Relayer les boutons latéraux de la souris (Précédent / Suivant) au renderer
@@ -215,8 +232,10 @@ function createWindow() {
   });
 }
 
-ipcMain.on('nf-notify', (_event, payload) => {
+ipcMain.on('nf-notify', (event, payload) => {
   try {
+    const senderUrl = event?.senderFrame?.url || '';
+    if (appUrl && !senderUrl.startsWith(appUrl)) return;
     if (!Notification.isSupported()) return;
     const title = String(payload?.title || 'NojiFlow').slice(0, 120);
     const body = String(payload?.body || '').slice(0, 240);

@@ -1,0 +1,125 @@
+name: Qualité & Vérifications Sécurité
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'NojiFlow.ipa'
+      - 'NojiFlow.apk'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-security:
+    name: Syntaxe, i18n, Electron & Règles Firebase
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Configurer Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Vérifier la syntaxe JS, HTML, i18n, Electron et règles Firebase
+        run: |
+          node --check i18n.js
+          node --check sw.js
+          node --check desktop/main.js
+          node --check desktop/preload.js
+          node --check scripts/sync-web.mjs
+          node --check scripts/setup-android-widget.mjs
+          ruby -c scripts/setup-ios-widget.rb
+
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const { spawnSync } = require('node:child_process');
+
+          // 1. Vérifier tous les blocs <script> de index.html
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)];
+          let checked = 0;
+          for (const [, attrs, body] of scripts) {
+            if (/type\s*=\s*["']application\/ld\+json["']/i.test(attrs)) continue;
+            if (!body.trim()) continue;
+            checked++;
+            const isMod = /type\s*=\s*["']module["']/i.test(attrs);
+            const tmp = `/tmp/nf_ci_${checked}.${isMod ? 'mjs' : 'js'}`;
+            fs.writeFileSync(tmp, body);
+            const r = spawnSync(process.execPath, ['--check', tmp], { encoding: 'utf8' });
+            fs.unlinkSync(tmp);
+            if (r.status !== 0) {
+              console.error(`Erreur syntaxe bloc <script> #${checked}:`, r.stderr);
+              process.exit(1);
+            }
+          }
+          console.log(`index.html: ${checked} blocs JS valides`);
+
+          // 2. Vérifier la table i18n (alignement exact des 30 langues)
+          const i18nCode = fs.readFileSync('i18n.js', 'utf8').replace(
+            'window.nfI18n = {',
+            'window.__ciCheck = () => Object.entries(T).filter(([,a]) => !Array.isArray(a) || a.length !== TARGETS.length).map(([k,a]) => ({k, len: a?.length})); window.nfI18n = {'
+          );
+          const sb = {
+            document: { documentElement: { lang: '', dir: '' }, title: '', body: null, addEventListener() {}, querySelectorAll: () => [] },
+            navigator: { languages: ['fr-FR'], language: 'fr-FR' },
+            localStorage: { getItem: () => null, setItem() {} },
+            MutationObserver: class { observe() {} disconnect() {} },
+            CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o?.detail; } },
+            Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },
+            dispatchEvent() {},
+          };
+          sb.window = sb;
+          const bad = new Function('window','document','navigator','localStorage','MutationObserver','CustomEvent','Node', i18nCode + '\nreturn window.__ciCheck();')(
+            sb.window, sb.document, sb.navigator, sb.localStorage, sb.MutationObserver, sb.CustomEvent, sb.Node
+          );
+          if (bad.length) {
+            console.error('Colonnes i18n mal alignées:', bad);
+            process.exit(1);
+          }
+          console.log('i18n.js: 30 langues parfaitement alignées');
+
+          // 3. Vérifier les garde-fous Electron
+          const mainJs = fs.readFileSync('desktop/main.js', 'utf8');
+          for (const required of ['contextIsolation: true', 'nodeIntegration: false', 'sandbox: true', 'will-navigate']) {
+            if (!mainJs.includes(required)) {
+              console.error(`Garde-fou Electron manquant dans desktop/main.js: ${required}`);
+              process.exit(1);
+            }
+          }
+          console.log('desktop/main.js: isolation, sandbox et navigation vérifiés');
+
+          // 4. Vérifier que les règles Firebase ne sont jamais ouvertes publiquement
+          for (const ruleFile of ['firestore.rules', 'storage.rules']) {
+            const txt = fs.readFileSync(ruleFile, 'utf8');
+            if (/allow\s+(read,\s*write|write)\s*:\s*if\s+true\b/i.test(txt)) {
+              console.error(`Règle Firebase trop permissive détectée dans ${ruleFile}`);
+              process.exit(1);
+            }
+          }
+          console.log('firestore.rules & storage.rules: aucun accès public en écriture');
+          NODE
+
+      - name: Valider la syntaxe YAML des workflows GitHub Actions
+        run: |
+          python3 - <<'PY'
+          import yaml, glob
+          for path in sorted(glob.glob('.github/workflows/*.yml')):
+              with open(path) as f:
+                  data = yaml.safe_load(f)
+              assert isinstance(data, dict) and 'jobs' in data, f'Workflow invalide: {path}'
+              print('YAML OK:', path)
+          PY
