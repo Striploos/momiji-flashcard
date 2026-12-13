@@ -676,6 +676,7 @@
       }
     })();
   </script>
+  <script src="i18n.js"></script>
 </head>
 
 <body class="min-h-screen bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text transition-colors duration-300 selection:bg-light-accent/20 dark:selection:bg-dark-accent/35">
@@ -697,14 +698,8 @@
         class="flex items-center gap-1.5 sm:gap-2 group rounded-full min-h-[44px] pr-1 sm:pr-2 shrink-0"
         title="Retour au tableau de bord"
       >
-        <div class="w-8 h-8 rounded-[9px] bg-light-accent dark:bg-dark-accent text-white flex items-center justify-center transition-transform duration-200 group-active:scale-95">
-          <!-- Icône cartes empilées minimaliste -->
-          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="5" width="13" height="15" rx="2.5"></rect>
-            <path d="M9 3h9a2 2 0 0 1 2 2v12"></path>
-            <path d="M8 10h5"></path>
-            <path d="M8 14h3"></path>
-          </svg>
+        <div class="w-8 h-8 rounded-[9px] overflow-hidden bg-light-accent dark:bg-dark-accent shrink-0 shadow-xs transition-transform duration-200 group-active:scale-95">
+          <img src="icons/icon-180.png" alt="" class="w-full h-full object-cover block" decoding="async" />
         </div>
         <div class="text-left">
           <span class="font-semibold text-[15px] sm:text-[17px] tracking-tight block leading-none">NojiFlow</span>
@@ -2085,9 +2080,9 @@
             <div class="flex justify-between py-2.5"><dt class="text-light-muted dark:text-dark-muted">Objectif du jour</dt><dd class="font-medium tabular-nums">${st.reviewedToday || 0} sur ${goal}</dd></div>
           </dl>
           <div class="flex items-center justify-between mb-2"><button type="button" data-nav="-1" class="h-11 px-2 -ml-2 text-sm rounded-lg hover:bg-light-subtle dark:hover:bg-dark-subtle">Mois précédent</button>
-            <span class="text-sm font-semibold capitalize">${view.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span>
+            <span class="text-sm font-semibold capitalize" data-no-i18n>${view.toLocaleDateString(window.nfI18n?.getLocale() || 'fr-FR', { month: 'long', year: 'numeric' })}</span>
             <button type="button" data-nav="1" class="h-11 px-2 -mr-2 text-sm rounded-lg hover:bg-light-subtle dark:hover:bg-dark-subtle">Mois suivant</button></div>
-          <div class="grid grid-cols-7 gap-y-1.5 text-center text-[10px] uppercase text-light-muted dark:text-dark-muted mb-1">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d) => `<span>${d}</span>`).join('')}</div>
+          <div class="grid grid-cols-7 gap-y-1.5 text-center text-[10px] uppercase text-light-muted dark:text-dark-muted mb-1" data-no-i18n>${(window.nfI18n?.getDaysShort() || ['L', 'M', 'M', 'J', 'V', 'S', 'D']).map((d) => `<span>${d}</span>`).join('')}</div>
           <div class="grid grid-cols-7 gap-y-1.5">${cells}</div>`;
         document.querySelectorAll('#streak-body [data-nav]').forEach((b) => (b.onclick = () => { view.setMonth(view.getMonth() + +b.dataset.nav); draw(); }));
       }
@@ -2105,7 +2100,7 @@
         return `<details data-folder-sec="${escapeHtml(f.id)}" ${appState.collapsed.has(f.id) ? '' : 'open'} class="mb-8 pt-3 border-t border-light-border dark:border-dark-border">
           <summary class="flex items-center gap-2 cursor-pointer select-none list-none">
             <svg class="w-5 h-5 text-light-muted dark:text-dark-accentSoft shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
-            <span class="font-semibold truncate">${escapeHtml(f.name)}</span><span class="text-xs text-light-muted dark:text-dark-muted">${list.length} paquet${list.length > 1 ? 's' : ''}</span>
+            <span class="font-semibold truncate" data-no-i18n>${escapeHtml(f.name)}</span><span class="text-xs text-light-muted dark:text-dark-muted">${list.length} paquet${list.length > 1 ? 's' : ''}</span>
             <span class="ml-auto flex items-center gap-0.5">
               <button type="button" data-folder-action="add-deck" data-folder-id="${escapeHtml(f.id)}" class="${ib}">+ Paquet</button>
               <button type="button" data-folder-action="rename" data-folder-id="${escapeHtml(f.id)}" class="${ib}">Renommer</button>
@@ -3272,6 +3267,27 @@
           <button id="dd-quick-sound-toggle" type="button" role="switch" aria-checked="${p.enabled && !(p.respectSilentMode && devSilent) ? 'true' : 'false'}" aria-label="Activer ou désactiver les effets sonores" class="nf-switch"></button>
         </div>`;
     }
+    function nfLangSubmenuTriggerHTML() {
+      const i18n = window.nfI18n;
+      const pref = i18n ? i18n.getPref() : 'auto';
+      const meta = i18n ? i18n.getLangMeta() : { native: 'Français' };
+      const label = pref === 'auto' ? `Auto · ${meta.native}` : meta.native;
+      return `
+        <button id="dd-open-lang" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2 min-w-0">
+            <svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span class="font-semibold truncate">Langue</span>
+          </span>
+          <span class="flex items-center gap-1.5 shrink-0 text-[11px] text-light-muted dark:text-dark-muted">
+            <span data-no-i18n>${escapeHtml(label)}</span>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </span>
+        </button>`;
+    }
     function nfHelpSubmenuTriggerHTML() {
       const hasMouse = window.nfMouse && window.nfMouse.isSupported();
       return `
@@ -3582,6 +3598,62 @@
         return;
       }
 
+      if (cloud.dropdownView === 'language' && window.nfI18n) {
+        const pref = window.nfI18n.getPref();
+        const devMeta = window.nfI18n.getLangMeta(window.nfI18n.getDeviceLang());
+        const langs = window.nfI18n.getLanguages();
+        dd.innerHTML = `
+          <div class="p-2 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-light-border/70 dark:border-dark-border/70">
+              <button id="dd-back-main" type="button" class="nf-press inline-flex items-center gap-1 px-2 py-1 -ml-1 rounded-lg text-xs font-semibold text-light-accent dark:text-dark-accent hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                Retour
+              </button>
+              <span class="text-xs font-semibold text-light-muted dark:text-dark-muted">Langue</span>
+              ${DD_CLOSE_BTN_HTML}
+            </div>
+
+            <button type="button" data-nf-lang="auto" class="nf-press w-full text-left p-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2 ${pref === 'auto' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+              <span class="min-w-0">
+                <span class="text-xs font-semibold block">Automatique (appareil)</span>
+                <span class="text-[11px] text-light-muted dark:text-dark-muted block">Adapte la langue à votre appareil (<span data-no-i18n>${escapeHtml(devMeta.native)}</span>)</span>
+              </span>
+              ${pref === 'auto' ? '<svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+            </button>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              ${langs
+                .map(
+                  (l) => `
+                <button type="button" data-nf-lang="${l.id}" class="nf-press text-left p-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2 ${pref === l.id ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                  <span class="text-xs font-semibold truncate" data-no-i18n>${escapeHtml(l.native)}</span>
+                  <span class="text-[10px] font-mono text-light-muted dark:text-dark-muted shrink-0" data-no-i18n>${l.short}</span>
+                </button>`
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+        document.getElementById('dd-back-main')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'main';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+        });
+        dd.querySelectorAll('[data-nf-lang]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.nfI18n.setPreference(btn.dataset.nfLang);
+            window.nfSound?.play('success');
+            renderAccountDropdown();
+          });
+        });
+        return;
+      }
+
       if (cloud.dropdownView === 'help') {
         const hasMouse = window.nfMouse && window.nfMouse.isSupported();
         const mouseOn = hasMouse && window.nfMouse.isEnabled();
@@ -3704,6 +3776,7 @@
               ${nfNotifSubmenuTriggerHTML()}
               ${nfSoundSubmenuTriggerHTML()}
               ${nfThemeSubmenuTriggerHTML()}
+              ${nfLangSubmenuTriggerHTML()}
               ${nfHelpSubmenuTriggerHTML()}
             </div>
           </div>
@@ -3711,6 +3784,11 @@
         document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
           toggleAccountDropdown(false);
+        });
+        document.getElementById('dd-open-lang')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'language';
+          renderAccountDropdown();
         });
         document.getElementById('dd-open-notifs')?.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -3764,8 +3842,8 @@
         <div class="p-2 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <div class="text-sm font-semibold truncate">${escapeHtml(displayTitle)}</div>
-              <div class="text-xs text-light-muted dark:text-dark-muted truncate mt-0.5">${escapeHtml(subTitle)}</div>
+              <div class="text-sm font-semibold truncate" data-no-i18n>${escapeHtml(displayTitle)}</div>
+              <div class="text-xs text-light-muted dark:text-dark-muted truncate mt-0.5" ${cloud.user.email ? 'data-no-i18n' : ''}>${escapeHtml(subTitle)}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${statusBadge}
@@ -3790,6 +3868,7 @@
             ${nfNotifSubmenuTriggerHTML()}
             ${nfSoundSubmenuTriggerHTML()}
             ${nfThemeSubmenuTriggerHTML()}
+            ${nfLangSubmenuTriggerHTML()}
             ${nfHelpSubmenuTriggerHTML()}
           </div>
 
@@ -3849,6 +3928,12 @@
       document.getElementById('dd-open-themes')?.addEventListener('click', (e) => {
         e.stopPropagation();
         cloud.dropdownView = 'themes';
+        renderAccountDropdown();
+      });
+
+      document.getElementById('dd-open-lang')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cloud.dropdownView = 'language';
         renderAccountDropdown();
       });
 
@@ -4637,7 +4722,8 @@
 
       const toast = document.createElement('div');
       toast.className = `pointer-events-auto animate-toast flex items-center gap-2.5 px-4 py-3 text-sm font-medium max-w-sm ${styles[type] || styles.info}`;
-      toast.innerHTML = `${icons[type] || icons.info}<span>${escapeHtml(message)}</span>`;
+      const localizedMsg = window.nfI18n ? window.nfI18n.t(message) : message;
+      toast.innerHTML = `${icons[type] || icons.info}<span data-no-i18n>${escapeHtml(localizedMsg)}</span>`;
       container.appendChild(toast);
 
       setTimeout(() => {
@@ -5698,15 +5784,19 @@ Merci;Thank you"
       const count = `${n} carte${n > 1 ? 's' : ''}`;
       const cat = deck.shareId ? 'Partagé' : 'NojiFlow';
       let inner;
-      if (style === 'type') inner = `<small>${cat}</small><div class="t">${name}</div><div class="foot">${count}</div>`;
-      else if (style === 'band') inner = `<small>${cat}</small><div class="b"><div class="t">${name}</div></div><div class="foot">${count}</div>`;
-      else inner = `<small>${cat}</small><div class="t">${name}</div><div class="rule"></div>`;
+      if (style === 'type') inner = `<small>${cat}</small><div class="t" data-no-i18n>${name}</div><div class="foot">${count}</div>`;
+      else if (style === 'band') inner = `<small>${cat}</small><div class="b"><div class="t" data-no-i18n>${name}</div></div><div class="foot">${count}</div>`;
+      else inner = `<small>${cat}</small><div class="t" data-no-i18n>${name}</div><div class="rule"></div>`;
       return `<div class="nf-cover ${style}${ink} ${extraClass}" style="--c:${color}" aria-hidden="true">${inner}</div>`;
     }
     /** Part des cartes déjà vues (ni nouvelles, ni dues aujourd'hui) */
     function nfDeckProgress(c) { return c.total ? Math.round((Math.max(0, c.total - c.frozenCount - c.newCount - c.learningCount - c.reviewDueCount) / c.total) * 100) : 0; }
     function nfFormatToday() {
-      try { const t = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (e) { return ''; }
+      try {
+        const locale = window.nfI18n?.getLocale() || 'fr-FR';
+        const t = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+        return t.charAt(0).toUpperCase() + t.slice(1);
+      } catch (e) { return ''; }
     }
 
     /* -------------------------------------------------------------------
@@ -5737,7 +5827,7 @@ Merci;Thank you"
             <button type="button" data-deck-action="manage" data-deck-id="${escapeHtml(current.id)}" class="nf-lift block w-[140px] sm:w-full mx-auto rounded-[4px_10px_10px_4px]" aria-label="Ouvrir ${escapeHtml(current.name)} et ses cartes">${nfCoverHTML(current)}</button>
             <div class="min-w-0">
               <p class="text-[13px] font-semibold text-light-accent dark:text-dark-accent">Paquet en cours</p>
-              <h2 class="text-2xl sm:text-[34px] font-bold leading-tight tracking-tight mt-1 break-words">${escapeHtml(current.name)}</h2>
+              <h2 class="text-2xl sm:text-[34px] font-bold leading-tight tracking-tight mt-1 break-words" data-no-i18n>${escapeHtml(current.name)}</h2>
               <p class="text-light-muted dark:text-dark-muted mt-1.5">${currentCounts.totalDue} carte${currentCounts.totalDue > 1 ? 's' : ''} à réviser · environ ${minutes(currentCounts.totalDue)} minute${minutes(currentCounts.totalDue) > 1 ? 's' : ''}</p>
               <div class="nf-bar bg-light-subtle dark:bg-dark-subtle max-w-sm mt-5 mb-2 text-light-text dark:text-dark-text h-1"><i style="width:${nfDeckProgress(currentCounts)}%"></i></div>
               <p class="text-[13px] text-light-muted dark:text-dark-muted tabular-nums">${nfDeckProgress(currentCounts)} % du paquet à jour</p>
@@ -5757,7 +5847,7 @@ Merci;Thank you"
         <div class="animate-fade-slide">
           <div class="flex flex-wrap items-end justify-between gap-4 pt-1 pb-5">
             <div>
-              <p class="text-[15px] text-light-muted dark:text-dark-muted">${nfFormatToday()}</p>
+              <p class="text-[15px] text-light-muted dark:text-dark-muted" data-no-i18n>${nfFormatToday()}</p>
               <h1 class="nf-large">Reprendre</h1>
             </div>
             ${decks.length ? `
@@ -5956,7 +6046,7 @@ Merci;Thank you"
         <button type="button" data-deck-action="manage" data-deck-id="${id}" class="nf-lift block w-full rounded-[4px_10px_10px_4px] mb-3" aria-label="Ouvrir ${escapeHtml(deck.name)} et ses cartes">${nfCoverHTML(deck)}</button>
           <div class="flex items-start gap-1">
             <div class="min-w-0 flex-1">
-              <h3 class="text-[15px] font-semibold leading-snug break-words">${escapeHtml(deck.name)}</h3>
+              <h3 class="text-[15px] font-semibold leading-snug break-words" data-no-i18n>${escapeHtml(deck.name)}</h3>
               <p class="text-[13px] text-light-muted dark:text-dark-muted mt-0.5">${status}${deck.shareId ? ' · Partagé' : ''}</p>
             </div>
             <details class="nf-menu relative shrink-0 -mr-2">
@@ -6136,7 +6226,7 @@ Merci;Thank you"
             <div class="self-start sm:self-center">${nfCoverHTML(deck)}</div>
             <div class="min-w-0">
               <p class="text-[13px] font-semibold text-light-accent dark:text-dark-accent">${deck.shareId ? 'Paquet partagé' : 'Paquet'}</p>
-              <h1 class="text-[26px] sm:text-[34px] font-bold leading-tight tracking-tight mt-1 break-words">${escapeHtml(deck.name)}</h1>
+              <h1 class="text-[26px] sm:text-[34px] font-bold leading-tight tracking-tight mt-1 break-words" data-no-i18n>${escapeHtml(deck.name)}</h1>
               <p class="text-[15px] text-light-muted dark:text-dark-muted mt-1">${n} carte${n > 1 ? 's' : ''} · ${counts.totalDue > 0 ? `<span class="font-semibold text-light-text dark:text-dark-text">${counts.totalDue} pour aujourd’hui</span>` : 'rien à réviser aujourd’hui'}</p>
               <div class="hidden sm:flex gap-8 mt-5">${stat('new')}${stat('learning')}${stat('mastered')}</div>
               <button id="manage-study-btn" type="button" class="nf-press hidden sm:inline-flex items-center justify-center mt-6 min-h-[50px] px-6 rounded-[14px] font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover">${studyLabel}</button>
@@ -6410,8 +6500,8 @@ Merci;Thank you"
                 <button type="button" data-card-action="delete" data-card-id="${id}" class="${item} text-rose-600 dark:text-rose-400">Supprimer la carte</button>
           </div>
 
-          <div class="mt-1 font-serif text-[19px] font-semibold leading-snug break-words" aria-label="Recto">${renderCardContent(card.front)}${mediaHTML(cardMedia(card, 'front'), 'max-h-24')}</div>
-          <div class="mt-2 pt-2 border-t-[0.5px] border-black/10 dark:border-white/10 text-[15px] leading-relaxed text-light-muted dark:text-dark-muted break-words" aria-label="Verso">${renderCardContent(card.back)}${mediaHTML(cardMedia(card, 'back'), 'max-h-24')}</div>
+          <div class="mt-1 font-serif text-[19px] font-semibold leading-snug break-words" aria-label="Recto" data-no-i18n>${renderCardContent(card.front)}${mediaHTML(cardMedia(card, 'front'), 'max-h-24')}</div>
+          <div class="mt-2 pt-2 border-t-[0.5px] border-black/10 dark:border-white/10 text-[15px] leading-relaxed text-light-muted dark:text-dark-muted break-words" aria-label="Verso" data-no-i18n>${renderCardContent(card.back)}${mediaHTML(cardMedia(card, 'back'), 'max-h-24')}</div>
         </article>
       `;
     }
@@ -6454,7 +6544,7 @@ Merci;Thank you"
             </button>
 
             <div class="text-center truncate px-2">
-              <div class="text-sm font-semibold truncate">${escapeHtml(deck.name)}</div>
+              <div class="text-sm font-semibold truncate" data-no-i18n>${escapeHtml(deck.name)}</div>
               ${
                 session.mode === 'free'
                   ? '<div class="text-[11px] font-medium text-light-accent dark:text-dark-accent">Mode Révision Libre</div>'
@@ -7427,11 +7517,12 @@ Merci;Thank you"
         const chosen = dueDecks[rotationIdx % dueDecks.length];
         const due = chosen.counts.totalDue;
         const mins = Math.max(1, Math.round(due * 0.4));
+        const tr = (s) => (window.nfI18n ? window.nfI18n.t(s) : s);
         return {
           deckId: chosen.deck.id,
           dueCount: due,
-          title: `Révision : « ${chosen.deck.name} »`,
-          body: `${due} carte${due > 1 ? 's' : ''} à réviser (environ ${mins} min).`,
+          title: tr(`Révision : « ${chosen.deck.name} »`),
+          body: tr(`${due} carte${due > 1 ? 's' : ''} à réviser (environ ${mins} min).`),
         };
       }
 
@@ -8268,6 +8359,12 @@ Merci;Thank you"
         document.documentElement.classList.add('nf-app-mode');
       }
       loadLocalPrefs();
+      window.nfI18n?.init();
+      window.addEventListener('nf-lang-change', () => {
+        if (appState.ready) renderApp();
+        if (cloud.dropdownOpen) renderAccountDropdown();
+        window.nfNotif?.scheduleDebounced();
+      });
       setupGlobalListeners();
       nfSound.init();
       nfNotif.init();
