@@ -537,6 +537,71 @@
     @media (hover: none) { .nf-kbd { display: none !important; } }
     @media (max-width: 359px) { #header-account-label { display: none; } }
     @media (prefers-reduced-motion: reduce) { .nf-spread .nf-leaf, .nf-spread .nf-ans { animation: none !important; } .nf-lift:hover { transform: none; } }
+
+    /* Interrupteur compact accessible (notifications, sons, raccourcis) */
+    .nf-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.32);
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .nf-switch[aria-checked="true"] {
+      background: var(--nf-accent, #622013);
+    }
+    .nf-switch::after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+      transform: translateX(2px);
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nf-switch[aria-checked="true"]::after {
+      transform: translateX(18px);
+    }
+
+    /* Menu contextuel souris (Desktop & Web) */
+    #nf-ctx-menu {
+      position: fixed;
+      z-index: 90;
+      min-width: 215px;
+      max-width: min(270px, calc(100vw - 16px));
+      padding: 6px;
+      border-radius: 16px;
+      transform-origin: top left;
+      animation: nfCtxIn 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes nfCtxIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    #nf-ctx-menu button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      transition: background-color 110ms ease;
+    }
+    #nf-ctx-menu .nf-ctx-sep {
+      height: 1px;
+      margin: 4px 6px;
+      opacity: 0.6;
+    }
   </style>
 
   <!-- Initialisation immédiate du thème selon la préférence système (évite tout flash visuel) -->
@@ -677,6 +742,27 @@
             <!-- Rempli dynamiquement par JavaScript -->
           </div>
         </div>
+
+        <!-- Bascule rapide Effets sonores (1 clic) -->
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          class="nf-press w-11 h-11 rounded-full hover:bg-light-card dark:hover:bg-dark-card flex items-center justify-center transition-colors shrink-0"
+          aria-label="Couper ou activer les effets sonores"
+          aria-pressed="true"
+          title="Effets sonores activés (cliquer pour couper)"
+        >
+          <svg id="sound-icon-on" class="w-4 h-4 sm:w-[18px] sm:h-[18px] text-light-text dark:text-dark-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="sound-icon-off" class="w-4 h-4 sm:w-[18px] sm:h-[18px] text-light-muted dark:text-dark-muted hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
 
         <!-- Bascule Clair / Sombre -->
         <button
@@ -2551,6 +2637,7 @@
     /** Sauvegarde un paquet dans Firestore avec mise à jour optimiste et rollback en cas d'échec */
     async function persistDeck(deck, rollbackSnapshot = null) {
       deck.updatedAt = Date.now();
+      window.nfNotif?.scheduleDebounced();
 
       if (!cloud.db || !cloud.user) {
         syncGuestBackupFromState();
@@ -2585,6 +2672,7 @@
 
     /** Supprime un paquet et ses médias de Firestore (avec rollback si erreur cloud) */
     async function removeDeckPersistence(deckId, removedDeck = null) {
+      window.nfNotif?.scheduleDebounced();
       if (removedDeck && Array.isArray(removedDeck.cards)) {
         removedDeck.cards.forEach(delCardMedia);
       }
@@ -3082,7 +3170,55 @@
           </span>
         </button>`;
     }
+    function nfNotifSubmenuTriggerHTML() {
+      const p = window.nfNotif ? window.nfNotif.getPrefs() : { enabled: true, mode: 'daily', dailyCount: 3, startHour: 9, endHour: 21 };
+      const summary = !p.enabled
+        ? 'Désactivées'
+        : p.mode === 'immediate'
+          ? 'Dès qu’il y a des cartes'
+          : `${p.dailyCount}×/j · ${p.startHour}h–${p.endHour}h`;
+      return `
+        <div class="w-full py-2 px-3 rounded-xl text-xs font-medium border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+          <button id="dd-open-notifs" type="button" class="flex-1 flex items-center justify-between gap-2 min-w-0 text-left py-0.5">
+            <span class="flex items-center gap-2 min-w-0">
+              <svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span class="min-w-0">
+                <span class="font-semibold block truncate">Notifications</span>
+                <span class="text-[11px] text-light-muted dark:text-dark-muted block truncate">${escapeHtml(summary)}</span>
+              </span>
+            </span>
+            <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+          <button id="dd-quick-notif-toggle" type="button" role="switch" aria-checked="${p.enabled ? 'true' : 'false'}" aria-label="Activer ou désactiver les notifications" class="nf-switch"></button>
+        </div>`;
+    }
+    function nfSoundSubmenuTriggerHTML() {
+      const p = window.nfSound ? window.nfSound.getPrefs() : { enabled: true, pack: 'soft', volume: 0.55 };
+      const packNames = { soft: 'Doux', minimal: 'Minimal', mechanical: 'Mécanique', zen: 'Zen' };
+      const summary = p.enabled ? `${packNames[p.pack] || 'Doux'} · ${Math.round((p.volume || 0.55) * 100)} %` : 'Désactivés';
+      return `
+        <div class="w-full py-2 px-3 rounded-xl text-xs font-medium border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+          <button id="dd-open-sounds" type="button" class="flex-1 flex items-center justify-between gap-2 min-w-0 text-left py-0.5">
+            <span class="flex items-center gap-2 min-w-0">
+              <svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              <span class="min-w-0">
+                <span class="font-semibold block truncate">Effets sonores</span>
+                <span class="text-[11px] text-light-muted dark:text-dark-muted block truncate">${escapeHtml(summary)}</span>
+              </span>
+            </span>
+            <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+          <button id="dd-quick-sound-toggle" type="button" role="switch" aria-checked="${p.enabled ? 'true' : 'false'}" aria-label="Activer ou désactiver les effets sonores" class="nf-switch"></button>
+        </div>`;
+    }
     function nfHelpSubmenuTriggerHTML() {
+      const hasMouse = window.nfMouse && window.nfMouse.isSupported();
       return `
         <button id="dd-open-help" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 min-w-0">
@@ -3091,7 +3227,7 @@
               <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
               <line x1="12" y1="17" x2="12.01" y2="17"></line>
             </svg>
-            <span class="font-semibold truncate">Aide, contact &amp; légal</span>
+            <span class="font-semibold truncate">${hasMouse ? 'Aide, raccourcis &amp; légal' : 'Aide, contact &amp; légal'}</span>
           </span>
           <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>`;
@@ -3115,7 +3251,265 @@
       const dd = document.getElementById('account-dropdown');
       if (!dd) return;
 
+      if (cloud.dropdownView === 'notifications' && window.nfNotif) {
+        const p = window.nfNotif.getPrefs();
+        const decks = appState.data.decks || [];
+        const slotsPreview = window.nfNotif.previewSlots(p);
+        const hourOpts = (sel, minH, maxH) => {
+          let html = '';
+          for (let h = minH; h <= maxH; h++) {
+            html += `<option value="${h}" ${sel === h ? 'selected' : ''}>${String(h).padStart(2, '0')}h00</option>`;
+          }
+          return html;
+        };
+        dd.innerHTML = `
+          <div class="p-2 space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-light-border/70 dark:border-dark-border/70">
+              <button id="dd-back-main" type="button" class="nf-press inline-flex items-center gap-1 px-2 py-1 -ml-1 rounded-lg text-xs font-semibold text-light-accent dark:text-dark-accent hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                Retour
+              </button>
+              <span class="text-xs font-semibold text-light-muted dark:text-dark-muted">Notifications</span>
+              ${DD_CLOSE_BTN_HTML}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 px-1">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold">Rappels de révision</div>
+                <div class="text-[11px] text-light-muted dark:text-dark-muted">${p.enabled ? 'Activés — désactivables en 1 clic' : 'Désactivés'}</div>
+              </div>
+              <button id="nf-notif-enabled" type="button" role="switch" aria-checked="${p.enabled ? 'true' : 'false'}" class="nf-switch"></button>
+            </div>
+
+            <div class="${p.enabled ? '' : 'opacity-50 pointer-events-none'} space-y-3">
+              <div>
+                <div class="text-[11px] font-semibold text-light-muted dark:text-dark-muted mb-1.5">Mode de rappel</div>
+                <div class="grid grid-cols-1 gap-1.5">
+                  <button type="button" data-notif-mode="daily" class="nf-press text-left p-2.5 rounded-xl border text-xs transition-colors ${p.mode === 'daily' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                    <div class="font-semibold">Rappels quotidiens (par défaut)</div>
+                    <div class="text-[11px] text-light-muted dark:text-dark-muted mt-0.5">2 à 4 fois par jour entre ${p.startHour}h et ${p.endHour}h sur un paquet à réviser.</div>
+                  </button>
+                  <button type="button" data-notif-mode="immediate" class="nf-press text-left p-2.5 rounded-xl border text-xs transition-colors ${p.mode === 'immediate' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                    <div class="font-semibold">Dès qu’il y a des cartes à réviser</div>
+                    <div class="text-[11px] text-light-muted dark:text-dark-muted mt-0.5">Envoie une alerte dès qu’une carte devient due.</div>
+                  </button>
+                </div>
+              </div>
+
+              ${
+                p.mode === 'daily'
+                  ? `
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-semibold text-light-muted dark:text-dark-muted">Fréquence par jour</span>
+                    <span class="text-[11px] font-semibold tabular-nums">${p.dailyCount} fois / jour</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1.5">
+                    ${[2, 3, 4]
+                      .map(
+                        (n) => `<button type="button" data-notif-count="${n}" class="nf-press py-2 rounded-xl text-xs font-semibold border transition-colors ${p.dailyCount === n ? 'border-light-accent dark:border-dark-accent bg-light-accent text-white dark:bg-dark-accent' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">${n}× / jour</button>`
+                      )
+                      .join('')}
+                  </div>
+                  <p class="text-[11px] text-light-muted dark:text-dark-muted mt-1.5">Créneaux prévus : ${escapeHtml(slotsPreview)}</p>
+                </div>
+              `
+                  : `
+                <label class="flex items-center justify-between gap-2 px-1 py-1 text-xs cursor-pointer">
+                  <span>Respecter la plage horaire (${p.startHour}h–${p.endHour}h)</span>
+                  <input id="nf-notif-quiet" type="checkbox" ${p.respectQuietHours ? 'checked' : ''} class="accent-light-accent dark:accent-dark-accent w-4 h-4 rounded" />
+                </label>
+              `
+              }
+
+              <div class="grid grid-cols-2 gap-2">
+                <label class="text-[11px] text-light-muted dark:text-dark-muted">
+                  <span class="block font-semibold mb-1">À partir de</span>
+                  <select id="nf-notif-start" class="w-full py-1.5 px-2 rounded-lg text-xs bg-light-card dark:bg-dark-subtle border border-light-border dark:border-dark-border text-light-text dark:text-dark-text">
+                    ${hourOpts(p.startHour, 6, 18)}
+                  </select>
+                </label>
+                <label class="text-[11px] text-light-muted dark:text-dark-muted">
+                  <span class="block font-semibold mb-1">Jusqu’à (max)</span>
+                  <select id="nf-notif-end" class="w-full py-1.5 px-2 rounded-lg text-xs bg-light-card dark:bg-dark-subtle border border-light-border dark:border-dark-border text-light-text dark:text-dark-text">
+                    ${hourOpts(p.endHour, 12, 23)}
+                  </select>
+                </label>
+              </div>
+
+              ${
+                decks.length > 0
+                  ? `
+                <label class="block text-[11px] text-light-muted dark:text-dark-muted">
+                  <span class="block font-semibold mb-1">Paquet rappelé</span>
+                  <select id="nf-notif-deck" class="w-full py-1.5 px-2 rounded-lg text-xs bg-light-card dark:bg-dark-subtle border border-light-border dark:border-dark-border text-light-text dark:text-dark-text">
+                    <option value="auto" ${p.deckId === 'auto' ? 'selected' : ''}>Automatique (un paquet à réviser)</option>
+                    ${decks.map((d) => `<option value="${escapeHtml(d.id)}" ${p.deckId === d.id ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('')}
+                  </select>
+                </label>
+              `
+                  : ''
+              }
+
+              <button id="nf-notif-test" type="button" class="nf-press w-full py-2 px-3 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                Tester une notification maintenant
+              </button>
+            </div>
+          </div>
+        `;
+        document.getElementById('dd-back-main')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'main';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+        });
+        document.getElementById('nf-notif-enabled')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          await window.nfNotif.setEnabled(!p.enabled, true);
+          renderAccountDropdown();
+        });
+        dd.querySelectorAll('[data-notif-mode]').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            await window.nfNotif.updatePrefs({ mode: btn.dataset.notifMode }, true);
+            renderAccountDropdown();
+          });
+        });
+        dd.querySelectorAll('[data-notif-count]').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            await window.nfNotif.updatePrefs({ dailyCount: Number(btn.dataset.notifCount) }, true);
+            renderAccountDropdown();
+          });
+        });
+        document.getElementById('nf-notif-quiet')?.addEventListener('change', async (e) => {
+          await window.nfNotif.updatePrefs({ respectQuietHours: e.target.checked }, true);
+          renderAccountDropdown();
+        });
+        document.getElementById('nf-notif-start')?.addEventListener('change', async (e) => {
+          const sh = Number(e.target.value);
+          const eh = Math.max(sh + 2, p.endHour);
+          await window.nfNotif.updatePrefs({ startHour: sh, endHour: Math.min(23, eh) }, true);
+          renderAccountDropdown();
+        });
+        document.getElementById('nf-notif-end')?.addEventListener('change', async (e) => {
+          const eh = Number(e.target.value);
+          const sh = Math.min(p.startHour, Math.max(6, eh - 2));
+          await window.nfNotif.updatePrefs({ startHour: sh, endHour: eh }, true);
+          renderAccountDropdown();
+        });
+        document.getElementById('nf-notif-deck')?.addEventListener('change', async (e) => {
+          await window.nfNotif.updatePrefs({ deckId: e.target.value }, true);
+        });
+        document.getElementById('nf-notif-test')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          await window.nfNotif.sendTest();
+        });
+        return;
+      }
+
+      if (cloud.dropdownView === 'sounds' && window.nfSound) {
+        const p = window.nfSound.getPrefs();
+        const packs = [
+          { id: 'soft', name: 'Doux', desc: 'Tactile et discret' },
+          { id: 'minimal', name: 'Minimal', desc: 'Sec et moderne' },
+          { id: 'mechanical', name: 'Mécanique', desc: 'Clic précis' },
+          { id: 'zen', name: 'Zen', desc: 'Organique et calme' },
+        ];
+        dd.innerHTML = `
+          <div class="p-2 space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-light-border/70 dark:border-dark-border/70">
+              <button id="dd-back-main" type="button" class="nf-press inline-flex items-center gap-1 px-2 py-1 -ml-1 rounded-lg text-xs font-semibold text-light-accent dark:text-dark-accent hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                Retour
+              </button>
+              <span class="text-xs font-semibold text-light-muted dark:text-dark-muted">Effets sonores</span>
+              ${DD_CLOSE_BTN_HTML}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 px-1">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold">Sons de l’interface (UISFX)</div>
+                <div class="text-[11px] text-light-muted dark:text-dark-muted">${p.enabled ? 'Activés — bouton rapide en haut à droite' : 'Désactivés'}</div>
+              </div>
+              <button id="nf-sound-enabled" type="button" role="switch" aria-checked="${p.enabled ? 'true' : 'false'}" class="nf-switch"></button>
+            </div>
+
+            <div class="${p.enabled ? '' : 'opacity-50 pointer-events-none'} space-y-3">
+              <div>
+                <div class="text-[11px] font-semibold text-light-muted dark:text-dark-muted mb-1.5">Style sonore</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  ${packs
+                    .map(
+                      (pk) => `
+                    <button type="button" data-sound-pack="${pk.id}" class="nf-press text-left p-2.5 rounded-xl border transition-colors ${p.pack === pk.id ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                      <div class="text-xs font-semibold">${pk.name}</div>
+                      <div class="text-[11px] text-light-muted dark:text-dark-muted">${pk.desc}</div>
+                    </button>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+
+              <label class="block px-1">
+                <div class="flex items-center justify-between text-[11px] mb-1">
+                  <span class="font-semibold text-light-muted dark:text-dark-muted">Volume</span>
+                  <span id="nf-sound-vol-label" class="font-semibold tabular-nums">${Math.round(p.volume * 100)} %</span>
+                </div>
+                <input id="nf-sound-vol" type="range" min="10" max="100" step="5" value="${Math.round(p.volume * 100)}" class="w-full accent-light-accent dark:accent-dark-accent" />
+              </label>
+
+              <button id="nf-sound-preview" type="button" class="nf-press w-full py-2 px-3 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                Écouter un aperçu
+              </button>
+            </div>
+          </div>
+        `;
+        document.getElementById('dd-back-main')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'main';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+        });
+        document.getElementById('nf-sound-enabled')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.nfSound.setEnabled(!p.enabled);
+          renderAccountDropdown();
+        });
+        dd.querySelectorAll('[data-sound-pack]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.nfSound.setPack(btn.dataset.soundPack);
+            window.nfSound.play('success', { force: true });
+            renderAccountDropdown();
+          });
+        });
+        document.getElementById('nf-sound-vol')?.addEventListener('input', (e) => {
+          const v = Number(e.target.value) / 100;
+          const lbl = document.getElementById('nf-sound-vol-label');
+          if (lbl) lbl.textContent = `${Math.round(v * 100)} %`;
+          window.nfSound.setVolume(v);
+        });
+        document.getElementById('nf-sound-vol')?.addEventListener('change', () => {
+          window.nfSound.play('press', { force: true });
+        });
+        document.getElementById('nf-sound-preview')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.nfSound.play('swipe', { force: true });
+          setTimeout(() => window.nfSound.play('reward', { force: true }), 260);
+        });
+        return;
+      }
+
       if (cloud.dropdownView === 'help') {
+        const hasMouse = window.nfMouse && window.nfMouse.isSupported();
+        const mouseOn = hasMouse && window.nfMouse.isEnabled();
         dd.innerHTML = `
           <div class="p-2 space-y-1.5">
             <div class="flex items-center justify-between gap-2 pb-2.5 mb-1 border-b border-light-border/70 dark:border-dark-border/70">
@@ -3126,6 +3520,15 @@
               <span class="text-xs font-semibold text-light-muted dark:text-dark-muted">Aide &amp; légal</span>
               ${DD_CLOSE_BTN_HTML}
             </div>
+            ${
+              hasMouse
+                ? `
+            <div class="w-full py-2 px-3 rounded-xl text-xs font-medium hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+              <button id="dd-open-shortcuts" type="button" class="flex-1 text-left font-medium">Raccourcis souris &amp; clavier</button>
+              <button id="dd-toggle-mouse" type="button" role="switch" aria-checked="${mouseOn ? 'true' : 'false'}" aria-label="Activer ou désactiver les raccourcis souris" class="nf-switch"></button>
+            </div>`
+                : ''
+            }
             <button type="button" data-open-faq class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
               <span>Questions fréquentes (FAQ)</span>
               <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
@@ -3147,6 +3550,16 @@
             </div>
           </div>
         `;
+        document.getElementById('dd-open-shortcuts')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+          window.nfMouse?.openShortcutsModal();
+        });
+        document.getElementById('dd-toggle-mouse')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.nfMouse?.setEnabled(!mouseOn);
+          renderAccountDropdown();
+        });
         document.getElementById('dd-back-main')?.addEventListener('click', (e) => {
           e.stopPropagation();
           cloud.dropdownView = 'main';
@@ -3213,6 +3626,8 @@
               Se connecter / Créer un compte
             </button>
             <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70 space-y-2">
+              ${nfNotifSubmenuTriggerHTML()}
+              ${nfSoundSubmenuTriggerHTML()}
               ${nfThemeSubmenuTriggerHTML()}
               ${nfHelpSubmenuTriggerHTML()}
             </div>
@@ -3221,6 +3636,28 @@
         document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
           toggleAccountDropdown(false);
+        });
+        document.getElementById('dd-open-notifs')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'notifications';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-quick-notif-toggle')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const cur = window.nfNotif?.getPrefs()?.enabled ?? true;
+          await window.nfNotif?.setEnabled(!cur, true);
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-open-sounds')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'sounds';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-quick-sound-toggle')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cur = window.nfSound?.getPrefs()?.enabled ?? true;
+          window.nfSound?.setEnabled(!cur);
+          renderAccountDropdown();
         });
         document.getElementById('dd-open-themes')?.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -3275,6 +3712,8 @@
           </div>
 
           <div class="space-y-2">
+            ${nfNotifSubmenuTriggerHTML()}
+            ${nfSoundSubmenuTriggerHTML()}
             ${nfThemeSubmenuTriggerHTML()}
             ${nfHelpSubmenuTriggerHTML()}
           </div>
@@ -3304,6 +3743,32 @@
       document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         toggleAccountDropdown(false);
+      });
+
+      document.getElementById('dd-open-notifs')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cloud.dropdownView = 'notifications';
+        renderAccountDropdown();
+      });
+
+      document.getElementById('dd-quick-notif-toggle')?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const cur = window.nfNotif?.getPrefs()?.enabled ?? true;
+        await window.nfNotif?.setEnabled(!cur, true);
+        renderAccountDropdown();
+      });
+
+      document.getElementById('dd-open-sounds')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cloud.dropdownView = 'sounds';
+        renderAccountDropdown();
+      });
+
+      document.getElementById('dd-quick-sound-toggle')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const cur = window.nfSound?.getPrefs()?.enabled ?? true;
+        window.nfSound?.setEnabled(!cur);
+        renderAccountDropdown();
       });
 
       document.getElementById('dd-open-themes')?.addEventListener('click', (e) => {
@@ -4080,6 +4545,11 @@
       if (type === 'success' && typeof navigator !== 'undefined' && navigator.vibrate) {
         try { navigator.vibrate(12); } catch (e) {}
       }
+      if (type === 'error') {
+        window.nfSound?.play('error');
+      } else if (type === 'success') {
+        window.nfSound?.play('success');
+      }
 
       const styles = {
         success:
@@ -4141,12 +4611,14 @@
       container.classList.remove('nf-mask-exit');
       void container.offsetWidth;
       container.classList.add('nf-mask-reveal');
+      window.nfSound?.play('open');
     }
 
     function closeModal() {
       const backdrop = document.getElementById('modal-backdrop');
       const container = document.getElementById('modal-container');
       if (backdrop.classList.contains('hidden')) return;
+      window.nfSound?.play('close');
       if (modalCloseTimer) { clearTimeout(modalCloseTimer); modalCloseTimer = null; }
       container.classList.remove('nf-mask-reveal');
       container.classList.add('nf-mask-exit');
@@ -5009,6 +5481,7 @@ Merci;Thank you"
       const session = appState.study;
       if (!session || !session.currentCardId || session.completed || session.waitingCardId) return;
       session.isFlipped = !session.isFlipped;
+      window.nfSound?.play('swipe');
 
       const cardInner = document.getElementById('study-flip-inner');
       const controlsWrap = document.getElementById('study-controls-wrap');
@@ -5038,6 +5511,9 @@ Merci;Thank you"
         session.ratings[rating]++;
       }
 
+      const ratingSoundMap = { again: 'retry', hard: 'snap', good: 'success', easy: 'reward' };
+      window.nfSound?.play(ratingSoundMap[rating] || 'press');
+
       if (session.mode === 'free') {
         session.freeQueue.shift();
         if (rating === 'again') {
@@ -5048,6 +5524,7 @@ Merci;Thank you"
         if (session.freeQueue.length === 0) {
           session.currentCardId = null;
           session.completed = true;
+          setTimeout(() => window.nfSound?.play('level-up'), 150);
         } else {
           session.currentCardId = session.freeQueue[0];
         }
@@ -5068,6 +5545,10 @@ Merci;Thank you"
       recordReviewInStats();
 
       pickNextSrsCard(false);
+      if (session.completed) {
+        setTimeout(() => window.nfSound?.play('level-up'), 160);
+      }
+      window.nfNotif?.scheduleDebounced();
       renderApp();
     }
 
@@ -5094,6 +5575,7 @@ Merci;Thank you"
       clearWaitingTimer();
 
       if (!appState.ready) return;
+      window.nfNotif?.onAppReady();
       
       // Nouvelle vue (accueil, paquet, révision) : on repart du haut ; au retour sur l'accueil, on retrouve sa position
       const viewKey = `${appState.view}:${appState.activeDeckId || ''}`;
@@ -5402,7 +5884,7 @@ Merci;Thank you"
       const pct = nfDeckProgress(c);
       const item = 'w-full text-left min-h-[44px] px-3 rounded-lg text-sm hover:bg-light-subtle dark:hover:bg-dark-subtle flex items-center';
       return `
-        <article class="nf-book flex flex-col min-w-0">
+        <article class="nf-book flex flex-col min-w-0" data-deck-card-id="${id}">
         <button type="button" data-deck-action="manage" data-deck-id="${id}" class="nf-lift block w-full rounded-[4px_10px_10px_4px] mb-3" aria-label="Ouvrir ${escapeHtml(deck.name)} et ses cartes">${nfCoverHTML(deck)}</button>
           <div class="flex items-start gap-1">
             <div class="min-w-0 flex-1">
@@ -5843,7 +6325,7 @@ Merci;Thank you"
       const item = 'w-full flex items-center gap-2 text-left min-h-[44px] px-3 rounded-xl text-sm font-medium hover:bg-light-card dark:hover:bg-dark-card';
 
       return `
-        <article class="relative rounded-[18px] bg-light-card dark:bg-dark-card px-5 pt-4 pb-5">
+        <article class="relative rounded-[18px] bg-light-card dark:bg-dark-card px-5 pt-4 pb-5" data-card-row-id="${id}">
           <div class="flex items-center justify-between gap-3 -mt-2 -mr-2">
             <div class="flex items-center gap-2 text-[13px] font-semibold ${status.cls}">
               ${svgIcon(status.icon, 'w-4 h-4')}<span>${escapeHtml(status.text)}</span>
@@ -6141,7 +6623,7 @@ Merci;Thank you"
             Lire la réponse
           </button>
           <p class="mt-3 text-center text-xs text-light-muted dark:text-dark-muted hidden sm:block">
-            Raccourcis : <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">Espace</kbd> retourner · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">1</kbd>–<kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">4</kbd> évaluer
+            Raccourcis : <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">Espace</kbd> retourner · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">1</kbd>–<kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">4</kbd> évaluer · Souris : clic milieu / boutons latéraux / clic droit
           </p>
         `;
         document.getElementById('show-answer-btn')?.addEventListener('click', flipCurrentCard);
@@ -6171,7 +6653,7 @@ Merci;Thank you"
           </div>
 
           <p class="mt-3 text-center text-xs text-light-muted dark:text-dark-muted hidden sm:block">
-            Raccourcis : <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">Espace</kbd> retourner · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">1</kbd> À revoir · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">2</kbd> Difficile · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">3</kbd> Bien · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">4</kbd> Facile
+            Raccourcis : <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">Espace</kbd> retourner · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">1</kbd> À revoir · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">2</kbd> Difficile · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">3</kbd> Bien · <kbd class="px-1.5 py-0.5 rounded bg-light-subtle dark:bg-dark-subtle font-mono">4</kbd> Facile · Souris : Suivant / Clic milieu = Bien · Clic droit = menu
           </p>
         `;
       }
@@ -6195,6 +6677,7 @@ Merci;Thank you"
     function toggleTheme() {
       const nextTheme = getCurrentTheme() === 'dark' ? 'light' : 'dark';
       applyTheme(nextTheme);
+      window.nfSound?.play(nextTheme === 'dark' ? 'toggle-off' : 'toggle-on');
       persistProfile();
     }
 
@@ -6489,6 +6972,1146 @@ Merci;Thank you"
     }
 
     /* =====================================================================
+       14B. EFFETS SONORES TACTILES (UISFX CC0 — 100 % HORS LIGNE, DÉSACTIVABLES)
+    ===================================================================== */
+    const nfSound = (() => {
+      const STORAGE_KEY = 'nojiflow_sfx_prefs';
+      const VALID_PACKS = ['soft', 'minimal', 'mechanical', 'zen'];
+      const CUES = [
+        'press', 'swipe', 'toggle-on', 'toggle-off',
+        'retry', 'snap', 'success', 'reward', 'level-up',
+        'open', 'close', 'error', 'notification',
+      ];
+      const COOLDOWN_MS = { press: 85, swipe: 95, success: 110, open: 100, close: 100, error: 140 };
+
+      let prefs = { enabled: true, pack: 'soft', volume: 0.55 };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.enabled === 'boolean') prefs.enabled = parsed.enabled;
+          if (VALID_PACKS.includes(parsed.pack)) prefs.pack = parsed.pack;
+          if (typeof parsed.volume === 'number' && parsed.volume >= 0.05 && parsed.volume <= 1) prefs.volume = parsed.volume;
+        }
+      } catch (e) {}
+
+      let audioCtx = null;
+      const bufferCache = new Map();
+      const inflight = new Map();
+      const lastPlayed = new Map();
+
+      function savePrefs() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch (e) {}
+      }
+
+      function updateHeaderButton() {
+        const btn = document.getElementById('sound-toggle-btn');
+        const onIcon = document.getElementById('sound-icon-on');
+        const offIcon = document.getElementById('sound-icon-off');
+        if (!btn) return;
+        btn.setAttribute('aria-pressed', prefs.enabled ? 'true' : 'false');
+        btn.title = prefs.enabled ? 'Effets sonores activés (cliquer pour couper)' : 'Effets sonores coupés (cliquer pour activer)';
+        onIcon?.classList.toggle('hidden', !prefs.enabled);
+        offIcon?.classList.toggle('hidden', prefs.enabled);
+      }
+
+      function ensureContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) {
+            try { audioCtx = new Ctx(); } catch (e) {}
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function cueUrl(pack, cue) {
+        return `sfx/${pack}/${cue}.mp3`;
+      }
+
+      async function loadBuffer(pack, cue) {
+        const key = `${pack}/${cue}`;
+        if (bufferCache.has(key)) return bufferCache.get(key);
+        if (inflight.has(key)) return inflight.get(key);
+        const ctx = ensureContext();
+        if (!ctx) return null;
+        const p = fetch(cueUrl(pack, cue))
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((ab) => (ab ? ctx.decodeAudioData(ab) : null))
+          .then((buf) => {
+            if (buf) bufferCache.set(key, buf);
+            inflight.delete(key);
+            return buf;
+          })
+          .catch(() => {
+            inflight.delete(key);
+            return null;
+          });
+        inflight.set(key, p);
+        return p;
+      }
+
+      function preloadPack(pack) {
+        if (!prefs.enabled) return;
+        ['press', 'swipe', 'success', 'retry', 'snap', 'reward', 'open', 'close'].forEach((c) => {
+          loadBuffer(pack, c);
+        });
+      }
+
+      function playFallbackAudio(pack, cue, vol) {
+        try {
+          const a = new Audio(cueUrl(pack, cue));
+          a.volume = Math.max(0, Math.min(1, vol));
+          a.play().catch(() => {});
+        } catch (e) {}
+      }
+
+      function play(cue, opts = {}) {
+        if (!prefs.enabled && !opts.force) return;
+        if (!CUES.includes(cue)) return;
+        const now = performance.now();
+        const cd = COOLDOWN_MS[cue] || 65;
+        if (!opts.force && now - (lastPlayed.get(cue) || 0) < cd) return;
+        lastPlayed.set(cue, now);
+
+        const pack = opts.pack || prefs.pack;
+        const vol = typeof opts.volume === 'number' ? opts.volume : prefs.volume;
+        const key = `${pack}/${cue}`;
+        const ctx = ensureContext();
+
+        if (ctx && bufferCache.has(key)) {
+          try {
+            const src = ctx.createBufferSource();
+            const gain = ctx.createGain();
+            src.buffer = bufferCache.get(key);
+            gain.gain.value = Math.max(0.02, Math.min(1, vol));
+            src.connect(gain);
+            gain.connect(ctx.destination);
+            src.start(0);
+            return;
+          } catch (e) {}
+        }
+
+        if (ctx) {
+          loadBuffer(pack, cue).then((buf) => {
+            if (!buf) {
+              playFallbackAudio(pack, cue, vol);
+              return;
+            }
+            try {
+              const src = ctx.createBufferSource();
+              const gain = ctx.createGain();
+              src.buffer = buf;
+              gain.gain.value = Math.max(0.02, Math.min(1, vol));
+              src.connect(gain);
+              gain.connect(ctx.destination);
+              src.start(0);
+            } catch (e) {
+              playFallbackAudio(pack, cue, vol);
+            }
+          });
+        } else {
+          playFallbackAudio(pack, cue, vol);
+        }
+      }
+
+      function setEnabled(next) {
+        prefs.enabled = Boolean(next);
+        savePrefs();
+        updateHeaderButton();
+        if (prefs.enabled) {
+          preloadPack(prefs.pack);
+          play('toggle-on', { force: true });
+        } else {
+          play('toggle-off', { force: true });
+        }
+      }
+
+      function setPack(pack) {
+        if (!VALID_PACKS.includes(pack)) return;
+        prefs.pack = pack;
+        savePrefs();
+        preloadPack(pack);
+      }
+
+      function setVolume(v) {
+        prefs.volume = Math.max(0.1, Math.min(1, Number(v) || 0.55));
+        savePrefs();
+      }
+
+      function initSound() {
+        updateHeaderButton();
+        document.getElementById('sound-toggle-btn')?.addEventListener('click', () => {
+          setEnabled(!prefs.enabled);
+          if (cloud.dropdownOpen) renderAccountDropdown();
+        });
+
+        let primed = false;
+        const primeOnce = () => {
+          if (primed) return;
+          primed = true;
+          if (prefs.enabled) preloadPack(prefs.pack);
+        };
+        document.addEventListener('pointerdown', primeOnce, { passive: true, once: true });
+        document.addEventListener('keydown', primeOnce, { passive: true, once: true });
+
+        // Retour tactile léger sur les boutons génériques (sans doubler les actions déjà sonorisées)
+        document.addEventListener('click', (e) => {
+          if (!prefs.enabled) return;
+          const el = e.target && e.target.closest ? e.target.closest('button, summary') : null;
+          if (!el || el.disabled) return;
+          if (
+            el.matches('[data-rate], #show-answer-btn, #theme-toggle-btn, #sound-toggle-btn, #nf-sound-enabled, #dd-quick-sound-toggle, [data-sound-pack], #nf-sound-preview')
+          ) {
+            return;
+          }
+          play('press', { volume: prefs.volume * 0.6 });
+        });
+      }
+
+      return {
+        init: initSound,
+        play,
+        getPrefs: () => ({ ...prefs }),
+        setEnabled,
+        setPack,
+        setVolume,
+      };
+    })();
+    window.nfSound = nfSound;
+
+    /* =====================================================================
+       14C. NOTIFICATIONS DE RÉVISION (iOS / Android / Desktop / Web)
+       - Par défaut : 3 rappels/jour (2 à 4/j) entre 9h et 21h sur un paquet dû
+       - Personnalisable : mode "dès qu'il y a des cartes à réviser", horaires, paquet
+       - Facilement désactivable en 1 clic (annule immédiatement les notifs planifiées)
+    ===================================================================== */
+    const nfNotif = (() => {
+      const STORAGE_KEY = 'nojiflow_notif_prefs';
+      const CHANNEL_ID = 'nojiflow_study';
+      const BASE_ID = 7100;
+      const MAX_SLOTS = 24;
+      const IMMEDIATE_COOLDOWN_MS = 30 * 60 * 1000;
+
+      let prefs = {
+        enabled: true,
+        mode: 'daily', // 'daily' (2-4x/jour) | 'immediate' (dès qu'il y a des cartes à réviser)
+        dailyCount: 3, // 2, 3 ou 4 par jour
+        startHour: 9,  // 09h00
+        endHour: 21,   // 21h00 max
+        respectQuietHours: true,
+        deckId: 'auto',
+        lastNotifiedAt: 0,
+        lastSlotKey: '',
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          prefs = { ...prefs, ...parsed };
+          prefs.dailyCount = Math.min(4, Math.max(2, Number(prefs.dailyCount) || 3));
+          prefs.startHour = Math.min(20, Math.max(6, Number(prefs.startHour) || 9));
+          prefs.endHour = Math.min(23, Math.max(prefs.startHour + 2, Number(prefs.endHour) || 21));
+        }
+      } catch (e) {}
+
+      let debounceTimer = null;
+      let heartbeatTimer = null;
+      let nativeListenersBound = false;
+      let readyDone = false;
+
+      function savePrefs() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch (e) {}
+      }
+
+      function getNativePlugin() {
+        return window.Capacitor?.isNativePlatform?.() ? window.Capacitor?.Plugins?.LocalNotifications || null : null;
+      }
+
+      function computeDailySlotMinutes(p) {
+        const count = Math.min(4, Math.max(2, Number(p.dailyCount) || 3));
+        const startMin = (Number(p.startHour) || 9) * 60;
+        const endMin = Math.max(startMin + 120, (Number(p.endHour) || 21) * 60);
+        // Marges douces (30 min après l'ouverture et 30 min avant l'heure max, si plage >= 4h)
+        const pad = endMin - startMin >= 240 ? 30 : 0;
+        const a = startMin + pad;
+        const b = endMin - pad;
+        const slots = [];
+        for (let i = 0; i < count; i++) {
+          const frac = count === 1 ? 0.5 : i / (count - 1);
+          const m = Math.round((a + frac * (b - a)) / 15) * 15;
+          slots.push(Math.min(endMin, Math.max(startMin, m)));
+        }
+        return slots;
+      }
+
+      function previewSlots(p = prefs) {
+        return computeDailySlotMinutes(p)
+          .map((m) => `${String(Math.floor(m / 60)).padStart(2, '0')}h${String(m % 60).padStart(2, '0')}`)
+          .join(' · ');
+      }
+
+      function getTargetDecks() {
+        const all = Array.isArray(appState.data?.decks) ? appState.data.decks : [];
+        if (prefs.deckId && prefs.deckId !== 'auto') {
+          const found = all.find((d) => d.id === prefs.deckId);
+          if (found) return [found];
+        }
+        return all;
+      }
+
+      function pickReminderAt(atMs, rotationIdx = 0) {
+        const decks = getTargetDecks();
+        const dueDecks = [];
+        for (const d of decks) {
+          const c = getDeckCounts(d, atMs);
+          if (c.totalDue > 0) dueDecks.push({ deck: d, counts: c });
+        }
+        dueDecks.sort((a, b) => b.counts.totalDue - a.counts.totalDue);
+        if (!dueDecks.length) return null;
+        const chosen = dueDecks[rotationIdx % dueDecks.length];
+        const due = chosen.counts.totalDue;
+        const mins = Math.max(1, Math.round(due * 0.4));
+        return {
+          deckId: chosen.deck.id,
+          dueCount: due,
+          title: `Révision : « ${chosen.deck.name} »`,
+          body: `${due} carte${due > 1 ? 's' : ''} à réviser (environ ${mins} min).`,
+        };
+      }
+
+      function findEarliestDueTimestamp(now) {
+        const decks = getTargetDecks();
+        const endToday = getEndOfLocalDay(now);
+        let earliest = Infinity;
+        let hasNow = false;
+        for (const d of decks) {
+          for (const c of d.cards || []) {
+            if (c.frozen) continue;
+            if (c.status === 'new') {
+              hasNow = true;
+              break;
+            }
+            const due = Number(c.due || 0);
+            if (c.status === 'review' && due <= endToday) {
+              hasNow = true;
+              break;
+            }
+            if ((c.status === 'learning' || c.status === 'relearning') && due <= now) {
+              hasNow = true;
+              break;
+            }
+            if (due > now && due < earliest) earliest = due;
+          }
+          if (hasNow) break;
+        }
+        if (hasNow) return now;
+        return Number.isFinite(earliest) ? earliest : null;
+      }
+
+      function clampToAllowedWindow(tsMs) {
+        const d = new Date(tsMs);
+        const h = d.getHours() + d.getMinutes() / 60;
+        if (h < prefs.startHour) {
+          d.setHours(prefs.startHour, 0, 0, 0);
+          return d.getTime();
+        }
+        if (h >= prefs.endHour) {
+          d.setDate(d.getDate() + 1);
+          d.setHours(prefs.startHour, 0, 0, 0);
+          return d.getTime();
+        }
+        return tsMs;
+      }
+
+      function buildUpcomingSchedule(now = Date.now()) {
+        if (!prefs.enabled) return [];
+        const items = [];
+
+        if (prefs.mode === 'immediate') {
+          const nextDue = findEarliestDueTimestamp(now);
+          if (!nextDue) return [];
+          let fireAt = Math.max(now + 15000, nextDue);
+          if (prefs.lastNotifiedAt && fireAt - prefs.lastNotifiedAt < IMMEDIATE_COOLDOWN_MS) {
+            fireAt = prefs.lastNotifiedAt + IMMEDIATE_COOLDOWN_MS;
+          }
+          if (prefs.respectQuietHours) {
+            fireAt = clampToAllowedWindow(fireAt);
+          }
+          const target = pickReminderAt(Math.max(fireAt, now), 0);
+          if (target) {
+            items.push({ id: BASE_ID + 1, at: fireAt, ...target });
+          }
+          return items;
+        }
+
+        // Mode quotidien par défaut : 2 à 4 créneaux/jour entre startHour (9h) et endHour (21h)
+        const slotMinutes = computeDailySlotMinutes(prefs);
+        let idx = 0;
+        for (let dayOffset = 0; dayOffset < 3; dayOffset++) {
+          const base = new Date(now);
+          base.setDate(base.getDate() + dayOffset);
+          base.setSeconds(0, 0);
+          for (const mins of slotMinutes) {
+            const slotDate = new Date(base);
+            slotDate.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+            const ts = slotDate.getTime();
+            if (ts <= now + 30000) continue;
+            const target = pickReminderAt(ts, idx);
+            if (!target) continue;
+            idx++;
+            items.push({ id: BASE_ID + idx, at: ts, ...target });
+            if (items.length >= 12) return items;
+          }
+        }
+        return items;
+      }
+
+      async function ensurePermission(interactive = false) {
+        const native = getNativePlugin();
+        if (native) {
+          try {
+            const st = await native.checkPermissions();
+            if (st?.display === 'granted') return true;
+            if (!interactive && st?.display === 'denied') return false;
+            const req = await native.requestPermissions();
+            return req?.display === 'granted';
+          } catch (e) {
+            return false;
+          }
+        }
+        if (window.NojiFlowDesktop?.notify) return true;
+        if (typeof Notification === 'undefined') return false;
+        if (Notification.permission === 'granted') return true;
+        if (Notification.permission === 'denied') return false;
+        if (!interactive) return false;
+        try {
+          const res = await Notification.requestPermission();
+          return res === 'granted';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      async function cancelNativeReminders() {
+        const native = getNativePlugin();
+        if (!native) return;
+        try {
+          const ids = [];
+          for (let i = 1; i <= MAX_SLOTS; i++) ids.push({ id: BASE_ID + i });
+          await native.cancel({ notifications: ids });
+        } catch (e) {}
+      }
+
+      async function scheduleAll(interactive = false) {
+        const native = getNativePlugin();
+        if (!prefs.enabled) {
+          await cancelNativeReminders();
+          return;
+        }
+
+        if (native) {
+          const ok = await ensurePermission(interactive);
+          await cancelNativeReminders();
+          if (!ok) {
+            if (interactive) showToast('Autorisez les notifications dans les réglages de l’appareil.', 'info');
+            return;
+          }
+          try {
+            await native.createChannel?.({
+              id: CHANNEL_ID,
+              name: 'Rappels de révision',
+              description: 'Rappels NojiFlow pour réviser vos flashcards',
+              importance: 4,
+              visibility: 1,
+            });
+          } catch (e) {}
+
+          const upcoming = buildUpcomingSchedule(Date.now());
+          if (!upcoming.length) return;
+          try {
+            await native.schedule({
+              notifications: upcoming.map((it) => ({
+                id: it.id,
+                title: it.title,
+                body: it.body,
+                channelId: CHANNEL_ID,
+                schedule: { at: new Date(it.at), allowWhileIdle: true },
+                extra: { deckId: it.deckId },
+              })),
+            });
+          } catch (e) {
+            console.warn('Erreur planification notifications locales :', e);
+          }
+          return;
+        }
+
+        // Desktop / Web : demander permission seulement si interaction explicite
+        if (interactive) {
+          const ok = await ensurePermission(true);
+          if (!ok && !window.NojiFlowDesktop?.notify) {
+            showToast('Notifications bloquées par le navigateur.', 'info');
+          }
+        }
+      }
+
+      function openDeckFromNotification(deckId) {
+        if (!deckId) return;
+        const deck = getDeckById(deckId);
+        if (!deck) return;
+        const c = getDeckCounts(deck, Date.now());
+        if (c.totalDue > 0) {
+          startStudySession(deck.id, 'srs');
+        } else {
+          appState.activeDeckId = deck.id;
+          appState.view = 'manage';
+          renderApp();
+        }
+      }
+
+      async function fireForegroundNotification({ title, body, deckId }) {
+        window.nfSound?.play('notification');
+        if (window.NojiFlowDesktop?.notify) {
+          window.NojiFlowDesktop.notify({ title, body, deckId });
+          return true;
+        }
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+            if ('serviceWorker' in navigator) {
+              const reg = await navigator.serviceWorker.getRegistration();
+              if (reg?.showNotification) {
+                await reg.showNotification(title, {
+                  body,
+                  icon: 'icons/icon-192.png',
+                  badge: 'icons/icon-192.png',
+                  tag: 'nojiflow-study-reminder',
+                  data: { deckId },
+                });
+                return true;
+              }
+            }
+            const n = new Notification(title, { body, icon: 'icons/icon-192.png', tag: 'nojiflow-study-reminder' });
+            n.onclick = () => {
+              window.focus();
+              openDeckFromNotification(deckId);
+              n.close();
+            };
+            return true;
+          } catch (e) {}
+        }
+        return false;
+      }
+
+      async function checkDesktopWebReminders() {
+        if (!prefs.enabled || getNativePlugin() || !appState.ready) return;
+        if (appState.view === 'study') return; // Ne pas déranger pendant une session de révision active
+        const now = Date.now();
+        const d = new Date(now);
+        const curMin = d.getHours() * 60 + d.getMinutes();
+
+        if (prefs.mode === 'immediate') {
+          if (prefs.respectQuietHours && (curMin < prefs.startHour * 60 || curMin >= prefs.endHour * 60)) return;
+          if (prefs.lastNotifiedAt && now - prefs.lastNotifiedAt < IMMEDIATE_COOLDOWN_MS) return;
+          const target = pickReminderAt(now, 0);
+          if (!target) return;
+          const sent = await fireForegroundNotification(target);
+          if (sent) {
+            prefs.lastNotifiedAt = now;
+            savePrefs();
+          }
+          return;
+        }
+
+        // Mode quotidien (2 à 4 fois/jour entre startHour et endHour)
+        const slots = computeDailySlotMinutes(prefs);
+        const dayKey = getLocalDateKey(now);
+        const matchedIdx = slots.findIndex((m) => curMin >= m && curMin < m + 20);
+        if (matchedIdx === -1) return;
+        const slotKey = `${dayKey}#${matchedIdx}`;
+        if (prefs.lastSlotKey === slotKey) return;
+
+        const target = pickReminderAt(now, matchedIdx);
+        if (!target) return;
+        const sent = await fireForegroundNotification(target);
+        if (sent) {
+          prefs.lastSlotKey = slotKey;
+          prefs.lastNotifiedAt = now;
+          savePrefs();
+        }
+      }
+
+      function scheduleDebounced() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          scheduleAll(false);
+        }, 1200);
+      }
+
+      async function setEnabled(next, interactive = true) {
+        prefs.enabled = Boolean(next);
+        savePrefs();
+        if (!prefs.enabled) {
+          await cancelNativeReminders();
+          showToast('Notifications de révision désactivées.', 'info');
+          window.nfSound?.play('toggle-off');
+        } else {
+          window.nfSound?.play('toggle-on');
+          await scheduleAll(interactive);
+          showToast(
+            prefs.mode === 'immediate'
+              ? 'Notifications activées dès que des cartes sont à réviser.'
+              : `Rappels activés (${prefs.dailyCount}×/jour entre ${prefs.startHour}h et ${prefs.endHour}h).`,
+            'success'
+          );
+        }
+      }
+
+      async function updatePrefs(patch, interactive = true) {
+        prefs = { ...prefs, ...patch };
+        prefs.dailyCount = Math.min(4, Math.max(2, Number(prefs.dailyCount) || 3));
+        prefs.startHour = Math.min(20, Math.max(6, Number(prefs.startHour) || 9));
+        prefs.endHour = Math.min(23, Math.max(prefs.startHour + 2, Number(prefs.endHour) || 21));
+        savePrefs();
+        await scheduleAll(interactive);
+      }
+
+      async function sendTest() {
+        const target = pickReminderAt(Date.now(), 0) || {
+          deckId: appState.data?.decks?.[0]?.id || '',
+          title: 'Rappel NojiFlow',
+          body: 'Il est temps de faire une courte session de révision.',
+        };
+        const native = getNativePlugin();
+        if (native) {
+          const ok = await ensurePermission(true);
+          if (!ok) {
+            showToast('Autorisez les notifications pour recevoir le test.', 'error');
+            return;
+          }
+          try {
+            await native.createChannel?.({
+              id: CHANNEL_ID,
+              name: 'Rappels de révision',
+              description: 'Rappels NojiFlow pour réviser vos flashcards',
+              importance: 4,
+              visibility: 1,
+            });
+            await native.schedule({
+              notifications: [
+                {
+                  id: BASE_ID + 99,
+                  title: target.title,
+                  body: target.body,
+                  channelId: CHANNEL_ID,
+                  schedule: { at: new Date(Date.now() + 2000), allowWhileIdle: true },
+                  extra: { deckId: target.deckId },
+                },
+              ],
+            });
+            showToast('Notification test envoyée dans 2 secondes.', 'success');
+          } catch (e) {
+            showToast('Impossible de planifier la notification test.', 'error');
+          }
+          return;
+        }
+
+        const ok = await ensurePermission(true);
+        if (!ok) {
+          showToast('Autorisez les notifications dans votre navigateur.', 'error');
+          return;
+        }
+        const sent = await fireForegroundNotification(target);
+        showToast(sent ? 'Notification test envoyée.' : 'Notifications indisponibles sur cet appareil.', sent ? 'success' : 'error');
+      }
+
+      function initNotif() {
+        const native = getNativePlugin();
+        if (native && !nativeListenersBound) {
+          nativeListenersBound = true;
+          native.addListener?.('localNotificationActionPerformed', (ev) => {
+            const deckId = ev?.notification?.extra?.deckId;
+            if (deckId) openDeckFromNotification(deckId);
+          });
+        }
+        if (window.NojiFlowDesktop?.onOpenDeck) {
+          window.NojiFlowDesktop.onOpenDeck((deckId) => openDeckFromNotification(deckId));
+        }
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.addEventListener('message', (ev) => {
+            if (ev.data?.type === 'nf-open-deck' && ev.data?.deckId) {
+              openDeckFromNotification(ev.data.deckId);
+            }
+          });
+        }
+        if (!heartbeatTimer) {
+          heartbeatTimer = setInterval(checkDesktopWebReminders, 60 * 1000);
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            scheduleDebounced();
+          }
+        });
+      }
+
+      function onAppReady() {
+        if (readyDone) return;
+        readyDone = true;
+        scheduleDebounced();
+        setTimeout(checkDesktopWebReminders, 4000);
+      }
+
+      return {
+        init: initNotif,
+        onAppReady,
+        scheduleDebounced,
+        getPrefs: () => ({ ...prefs }),
+        previewSlots,
+        setEnabled,
+        updatePrefs,
+        sendTest,
+      };
+    })();
+    window.nfNotif = nfNotif;
+
+    /* =====================================================================
+       14D. RACCOURCIS SOURIS (APPLICATION ORDINATEUR & SITE WEB)
+       - Boutons latéraux Précédent (4) / Suivant (5) + Electron app-command
+       - Clic molette (clic milieu) : révision rapide / retourner / noter Bien
+       - Clic droit intelligent : menu contextuel sur carte, paquet ou ligne
+    ===================================================================== */
+    const nfMouse = (() => {
+      const STORAGE_KEY = 'nojiflow_mouse_shortcuts';
+      let enabled = true;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === '0') enabled = false;
+      } catch (e) {}
+
+      let ctxMenuEl = null;
+
+      function isSupported() {
+        if (window.Capacitor?.isNativePlatform?.()) return false;
+        if (window.NojiFlowDesktop?.isDesktop) return true;
+        if (window.matchMedia && window.matchMedia('(any-pointer: fine)').matches) return true;
+        return !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      }
+
+      function setEnabled(next) {
+        enabled = Boolean(next);
+        try { localStorage.setItem(STORAGE_KEY, enabled ? '1' : '0'); } catch (e) {}
+        if (!enabled) closeContextMenu();
+        window.nfSound?.play(enabled ? 'toggle-on' : 'toggle-off');
+        showToast(enabled ? 'Raccourcis souris activés.' : 'Raccourcis souris désactivés.', 'info');
+      }
+
+      function closeContextMenu() {
+        if (ctxMenuEl) {
+          ctxMenuEl.remove();
+          ctxMenuEl = null;
+        }
+      }
+
+      function isEditableTarget(el) {
+        if (!el || !el.closest) return false;
+        return Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
+      }
+
+      function handleBackNavigation() {
+        if (ctxMenuEl) {
+          closeContextMenu();
+          return true;
+        }
+        if (document.getElementById('draw-overlay')) return false;
+        const modalOpen = !document.getElementById('modal-backdrop')?.classList.contains('hidden');
+        if (modalOpen) {
+          closeModal();
+          return true;
+        }
+        if (cloud.dropdownOpen) {
+          if (cloud.dropdownView !== 'main') {
+            cloud.dropdownView = 'main';
+            renderAccountDropdown();
+          } else {
+            toggleAccountDropdown(false);
+          }
+          return true;
+        }
+        if (appState.view === 'study' && appState.study) {
+          if (appState.study.isFlipped && !appState.study.completed && !appState.study.waitingCardId) {
+            flipCurrentCard();
+          } else {
+            exitStudySession();
+          }
+          return true;
+        }
+        if (appState.view === 'manage') {
+          appState.view = 'dashboard';
+          renderApp();
+          return true;
+        }
+        return false;
+      }
+
+      function handleForwardNavigation() {
+        if (ctxMenuEl) {
+          closeContextMenu();
+          return true;
+        }
+        if (document.getElementById('draw-overlay')) return false;
+        if (!document.getElementById('modal-backdrop')?.classList.contains('hidden')) return false;
+        if (cloud.dropdownOpen) return false;
+
+        if (appState.view === 'study' && appState.study && !appState.study.completed && !appState.study.waitingCardId) {
+          if (!appState.study.isFlipped) {
+            flipCurrentCard();
+          } else {
+            rateCurrentCard('good');
+          }
+          return true;
+        }
+        if (appState.view === 'manage' && appState.activeDeckId) {
+          const deck = getDeckById(appState.activeDeckId);
+          if (deck && deck.cards.length) {
+            const c = getDeckCounts(deck, Date.now());
+            startStudySession(deck.id, c.totalDue > 0 ? 'srs' : 'free');
+            return true;
+          }
+        }
+        if (appState.view === 'dashboard') {
+          const decks = appState.data?.decks || [];
+          const active = appState.activeDeckId ? getDeckById(appState.activeDeckId) : null;
+          if (active) {
+            appState.view = 'manage';
+            renderApp();
+            return true;
+          }
+          const dueDeck = decks.find((d) => getDeckCounts(d, Date.now()).totalDue > 0);
+          if (dueDeck) {
+            startStudySession(dueDeck.id, 'srs');
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function showContextMenu(x, y, items) {
+        closeContextMenu();
+        if (!items || !items.length) return;
+        const menu = document.createElement('div');
+        menu.id = 'nf-ctx-menu';
+        menu.setAttribute('role', 'menu');
+        menu.className = 'bg-light-bg/95 dark:bg-dark-card/95 backdrop-blur-xl border border-black/15 dark:border-white/15 shadow-2xl text-light-text dark:text-dark-text';
+
+        items.forEach((it) => {
+          if (it.sep) {
+            const sep = document.createElement('div');
+            sep.className = 'nf-ctx-sep bg-light-border dark:bg-dark-border';
+            menu.appendChild(sep);
+            return;
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'menuitem');
+          btn.className = it.danger
+            ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15'
+            : 'hover:bg-light-subtle dark:hover:bg-dark-subtle';
+          btn.innerHTML = `
+            <span class="flex items-center gap-2 min-w-0">
+              ${it.dot ? `<span class="w-2 h-2 rounded-full shrink-0" style="background:${it.dot}"></span>` : ''}
+              <span class="truncate">${escapeHtml(it.label)}</span>
+            </span>
+            ${it.hint ? `<span class="text-[11px] text-light-muted dark:text-dark-muted font-mono shrink-0">${escapeHtml(it.hint)}</span>` : ''}
+          `;
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            closeContextMenu();
+            it.action?.();
+          });
+          menu.appendChild(btn);
+        });
+
+        document.body.appendChild(menu);
+        const rect = menu.getBoundingClientRect();
+        const pad = 10;
+        const left = Math.min(Math.max(pad, x), window.innerWidth - rect.width - pad);
+        const top = Math.min(Math.max(pad, y), window.innerHeight - rect.height - pad);
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
+        ctxMenuEl = menu;
+        window.nfSound?.play('open');
+      }
+
+      function openShortcutsModal() {
+        const rows = [
+          { group: 'Souris (PC & Web)', items: [
+            ['Bouton latéral Précédent (Souris 4)', 'Retour accueil / fermer / masquer la réponse'],
+            ['Bouton latéral Suivant (Souris 5)', 'Retourner la carte, puis noter « Bien »'],
+            ['Clic molette (clic milieu)', 'Sur un paquet : réviser · En révision : retourner / Bien'],
+            ['Clic droit (carte ou paquet)', 'Menu contextuel rapide NojiFlow'],
+          ]},
+          { group: 'Clavier en révision', items: [
+            ['Espace', 'Retourner la carte'],
+            ['1 · 2 · 3 · 4', 'À revoir · Difficile · Bien · Facile'],
+            ['Échap', 'Fermer un menu ou une fenêtre'],
+          ]},
+        ];
+        openModal(`
+          <div class="p-6">
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-xl font-bold tracking-tight">Raccourcis souris &amp; clavier</h3>
+                <p class="text-xs text-light-muted dark:text-dark-muted mt-1">Conçus pour réviser vite sur ordinateur et navigateur web.</p>
+              </div>
+              <button type="button" data-close-modal class="p-1.5 rounded-lg text-light-muted hover:bg-light-subtle dark:hover:bg-dark-subtle" aria-label="Fermer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+            <div class="space-y-4">
+              ${rows
+                .map(
+                  (sec) => `
+                <div>
+                  <h4 class="text-xs font-semibold text-light-muted dark:text-dark-muted mb-2">${sec.group}</h4>
+                  <div class="rounded-2xl border border-light-border dark:border-dark-border divide-y divide-light-border/70 dark:divide-dark-border/70">
+                    ${sec.items
+                      .map(
+                        ([k, d]) => `
+                      <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
+                        <span class="font-semibold">${k}</span>
+                        <span class="text-light-muted dark:text-dark-muted text-right">${d}</span>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>
+                </div>`
+                )
+                .join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      function initMouse() {
+        if (!isSupported()) return;
+
+        // Electron : boutons latéraux via app-command
+        if (window.NojiFlowDesktop?.onMouseNav) {
+          window.NojiFlowDesktop.onMouseNav((dir) => {
+            if (!enabled) return;
+            if (dir === 'back') handleBackNavigation();
+            else if (dir === 'forward') handleForwardNavigation();
+          });
+        }
+
+        // Bloquer la navigation navigateur par défaut sur Souris 4/5 et l'autoscroll clic milieu sur nos cibles
+        document.addEventListener('mousedown', (e) => {
+          if (!enabled) return;
+          if (e.button === 3 || e.button === 4) {
+            e.preventDefault();
+            return;
+          }
+          if (e.button === 1 && !isEditableTarget(e.target)) {
+            const onDeck = e.target.closest?.('[data-deck-card-id], [data-deck-id]');
+            const onStudy = appState.view === 'study' && appState.study && !appState.study.completed && !e.target.closest?.('a, button');
+            if (onDeck || onStudy) {
+              e.preventDefault();
+            }
+          }
+        });
+
+        document.addEventListener('mouseup', (e) => {
+          if (!enabled) return;
+          if (e.button === 3) {
+            e.preventDefault();
+            handleBackNavigation();
+          } else if (e.button === 4) {
+            e.preventDefault();
+            handleForwardNavigation();
+          }
+        });
+
+        document.addEventListener('auxclick', (e) => {
+          if (!enabled) return;
+          if (e.button === 3 || e.button === 4) {
+            e.preventDefault();
+            return;
+          }
+          if (e.button !== 1 || isEditableTarget(e.target)) return;
+          if (!document.getElementById('modal-backdrop')?.classList.contains('hidden')) return;
+
+          const deckEl = e.target.closest?.('[data-deck-card-id], [data-deck-id]');
+          if (deckEl && appState.view === 'dashboard') {
+            const deckId = deckEl.dataset.deckCardId || deckEl.dataset.deckId;
+            const deck = getDeckById(deckId);
+            if (deck) {
+              e.preventDefault();
+              if (!deck.cards.length) {
+                openCardFormModal(deck.id);
+              } else {
+                const c = getDeckCounts(deck, Date.now());
+                startStudySession(deck.id, c.totalDue > 0 ? 'srs' : 'free');
+              }
+            }
+            return;
+          }
+
+          if (appState.view === 'study' && appState.study && !appState.study.completed && !appState.study.waitingCardId && !e.target.closest?.('a, button')) {
+            e.preventDefault();
+            if (!appState.study.isFlipped) flipCurrentCard();
+            else rateCurrentCard('good');
+          }
+        });
+
+        // Menu contextuel intelligent au clic droit
+        document.addEventListener('contextmenu', (e) => {
+          if (!enabled) return;
+          if (isEditableTarget(e.target)) return;
+          if (document.getElementById('draw-overlay')) return;
+          if (!document.getElementById('modal-backdrop')?.classList.contains('hidden')) return;
+          const sel = window.getSelection?.();
+          if (sel && sel.toString().trim().length > 0) return;
+
+          // 1) En révision
+          if (appState.view === 'study' && appState.study && !appState.study.completed && !appState.study.waitingCardId && e.target.closest?.('#app-main')) {
+            const session = appState.study;
+            const deck = getDeckById(session.deckId);
+            const card = deck?.cards.find((c) => c.id === session.currentCardId);
+            if (!deck || !card) return;
+            e.preventDefault();
+            const items = [
+              {
+                label: session.isFlipped ? 'Masquer la réponse' : 'Afficher la réponse',
+                hint: 'Espace',
+                action: () => flipCurrentCard(),
+              },
+            ];
+            if (session.isFlipped) {
+              items.push({ sep: true });
+              items.push({ label: 'À revoir', hint: '1', dot: '#ff3b30', action: () => rateCurrentCard('again') });
+              if (session.mode === 'srs') {
+                items.push({ label: 'Difficile', hint: '2', dot: '#ff9500', action: () => rateCurrentCard('hard') });
+              }
+              items.push({ label: session.mode === 'free' ? 'Acquis' : 'Bien', hint: '3', dot: '#34c759', action: () => rateCurrentCard('good') });
+              if (session.mode === 'srs') {
+                items.push({ label: 'Facile', hint: '4', dot: '#007aff', action: () => rateCurrentCard('easy') });
+              }
+            }
+            items.push({ sep: true });
+            items.push({ label: 'Éditer cette carte', action: () => openCardFormModal(deck.id, card) });
+            items.push({ label: 'Quitter la révision', hint: 'Souris 4', action: () => exitStudySession() });
+            showContextMenu(e.clientX, e.clientY, items);
+            return;
+          }
+
+          // 2) Sur une carte dans la vue Gestion
+          const cardRow = e.target.closest?.('[data-card-row-id]');
+          if (cardRow && appState.view === 'manage' && appState.activeDeckId) {
+            const deck = getDeckById(appState.activeDeckId);
+            const cardId = cardRow.dataset.cardRowId;
+            const card = deck?.cards.find((c) => c.id === cardId);
+            if (!deck || !card) return;
+            e.preventDefault();
+            showContextMenu(e.clientX, e.clientY, [
+              { label: 'Éditer la carte', action: () => openCardFormModal(deck.id, card) },
+              {
+                label: card.priority ? 'Retirer la priorité' : 'Marquer prioritaire',
+                action: () => {
+                  const prev = deck.cards.map((c) => ({ ...c }));
+                  card.priority = !card.priority;
+                  renderApp();
+                  persistDeck(deck, { cards: prev });
+                },
+              },
+              {
+                label: card.frozen ? 'Dégeler la carte' : 'Geler la carte',
+                action: () => {
+                  const prev = deck.cards.map((c) => ({ ...c }));
+                  card.frozen = !card.frozen;
+                  renderApp();
+                  persistDeck(deck, { cards: prev });
+                },
+              },
+              { sep: true },
+              {
+                label: 'Supprimer la carte',
+                danger: true,
+                action: () => {
+                  openConfirmModal({
+                    title: 'Supprimer cette carte ?',
+                    message: 'Cette flashcard sera définitivement supprimée du paquet.',
+                    confirmLabel: 'Supprimer',
+                    danger: true,
+                    onConfirm: async () => {
+                      const prev = deck.cards.map((c) => ({ ...c }));
+                      if (!deck.shareId) delCardMedia(card);
+                      deck.cards = deck.cards.filter((c) => c.id !== card.id);
+                      renderApp();
+                      const ok = await persistDeck(deck, { cards: prev });
+                      if (ok) showToast('Carte supprimée.', 'success');
+                    },
+                  });
+                },
+              },
+            ]);
+            return;
+          }
+
+          // 3) Sur un paquet du tableau de bord
+          const deckCard = e.target.closest?.('[data-deck-card-id], [data-deck-id]');
+          if (deckCard && appState.view === 'dashboard') {
+            const deckId = deckCard.dataset.deckCardId || deckCard.dataset.deckId;
+            const deck = getDeckById(deckId);
+            if (!deck) return;
+            e.preventDefault();
+            const c = getDeckCounts(deck, Date.now());
+            const items = [];
+            if (c.totalDue > 0) {
+              items.push({ label: `Réviser (${c.totalDue})`, hint: 'Clic milieu', action: () => startStudySession(deck.id, 'srs') });
+            }
+            if (deck.cards.length > 0) {
+              items.push({ label: 'Révision libre', action: () => startStudySession(deck.id, 'free') });
+            }
+            items.push({
+              label: 'Voir / gérer les cartes',
+              action: () => {
+                appState.activeDeckId = deck.id;
+                appState.manageSearch = '';
+                appState.manageFilter = 'all';
+                appState.view = 'manage';
+                renderApp();
+              },
+            });
+            items.push({ label: 'Ajouter une carte', action: () => openCardFormModal(deck.id) });
+            items.push({ sep: true });
+            items.push({ label: 'Exporter en CSV', action: () => exportDeckToCSV(deck.id) });
+            items.push({ label: 'Renommer', action: () => openDeckFormModal(deck) });
+            showContextMenu(e.clientX, e.clientY, items);
+          }
+        });
+
+        document.addEventListener('click', () => closeContextMenu());
+        window.addEventListener('scroll', closeContextMenu, { passive: true });
+        window.addEventListener('resize', closeContextMenu);
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeContextMenu();
+        });
+      }
+
+      return {
+        init: initMouse,
+        isSupported,
+        isEnabled: () => enabled,
+        setEnabled,
+        openShortcutsModal,
+      };
+    })();
+    window.nfMouse = nfMouse;
+
+    /* =====================================================================
        15. INITIALISATION AU CHARGEMENT
     ===================================================================== */
     async function init() {
@@ -6497,6 +8120,9 @@ Merci;Thank you"
       }
       loadLocalPrefs();
       setupGlobalListeners();
+      nfSound.init();
+      nfNotif.init();
+      nfMouse.init();
       initScrollChrome();
       initDesktopDownloadPrompt();
       try { await openMediaDb(); } catch (e) { console.warn('IndexedDB indisponible', e); }

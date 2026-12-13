@@ -1,4 +1,4 @@
-const V = 'nojiflow-v1';
+const V = 'nojiflow-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const CDN = ['cdn.tailwindcss.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com', 'cdn.jsdelivr.net'];
 
@@ -25,4 +25,21 @@ self.addEventListener('fetch', (e) => {
       return hit || net;
     }));
   }
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const deckId = e.notification?.data?.deckId || '';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) {
+          client.focus();
+          if (deckId) client.postMessage({ type: 'nf-open-deck', deckId });
+          return;
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./');
+    })
+  );
 });

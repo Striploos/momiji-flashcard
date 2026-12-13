@@ -4,7 +4,8 @@
   "webDir": "www",
   "packageClassList": [
     "FirebaseAuthenticationPlugin",
-    "BrowserPlugin"
+    "BrowserPlugin",
+    "LocalNotificationsPlugin"
   ],
   "android": {
     "backgroundColor": "#FAF8F5",
@@ -19,6 +20,9 @@
       "providers": [
         "google.com"
       ]
+    },
+    "LocalNotifications": {
+      "iconColor": "#622013"
     }
   }
 }

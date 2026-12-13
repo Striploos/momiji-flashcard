@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Notification, session, shell } = require('electron');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -22,6 +22,9 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
 };
 
 const AUTH_HOSTS = new Set([
@@ -197,10 +200,44 @@ function createWindow() {
 
   mainWindow.loadURL(appUrl);
 
+  // Relayer les boutons latéraux de la souris (Précédent / Suivant) au renderer
+  mainWindow.on('app-command', (e, cmd) => {
+    if (cmd === 'browser-backward' || cmd === 'browser-forward') {
+      e.preventDefault();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('nf-mouse-nav', cmd === 'browser-backward' ? 'back' : 'forward');
+      }
+    }
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
 }
+
+ipcMain.on('nf-notify', (_event, payload) => {
+  try {
+    if (!Notification.isSupported()) return;
+    const title = String(payload?.title || 'NojiFlow').slice(0, 120);
+    const body = String(payload?.body || '').slice(0, 240);
+    const deckId = payload?.deckId ? String(payload.deckId) : '';
+    const n = new Notification({
+      title,
+      body,
+      icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
+      silent: Boolean(payload?.silent),
+    });
+    n.on('click', () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+        if (deckId) mainWindow.webContents.send('nf-open-deck', deckId);
+      }
+    });
+    n.show();
+  } catch {}
+});
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {

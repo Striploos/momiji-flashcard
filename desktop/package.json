@@ -1,7 +1,7 @@
 {
   "name": "nojiflow-desktop",
   "productName": "NojiFlow",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "NojiFlow — Flashcards & Répétition Espacée (Linux, macOS, Windows)",
   "homepage": "https://github.com/Striploos/nojiflow",
   "private": true,
