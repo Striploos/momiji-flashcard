@@ -49,6 +49,7 @@ jobs:
           )
           open(p, "w").write(s)
           PY
+          rm -f ios/App/Podfile.lock
           npx cap sync ios
           grep -q "GoogleSignIn" ios/App/Podfile.lock
 
