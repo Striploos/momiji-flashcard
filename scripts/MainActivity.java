@@ -5,15 +5,20 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
+import org.json.JSONObject;
+
 public class MainActivity extends BridgeActivity {
     private BroadcastReceiver silentReceiver;
+    private String pendingWidgetPayload = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,8 +33,22 @@ public class MainActivity extends BridgeActivity {
                         return MainActivity.this.isDeviceSilent();
                     }
                 }, "NojiFlowAndroidAudio");
+
+                wv.addJavascriptInterface(new Object() {
+                    @JavascriptInterface
+                    public void syncWidgetData(String json) {
+                        if (json == null || json.isEmpty()) return;
+                        try {
+                            SharedPreferences prefs = getSharedPreferences(NojiFlowWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE);
+                            prefs.edit().putString(NojiFlowWidgetProvider.KEY_SNAPSHOT, json).apply();
+                            NojiFlowWidgetProvider.refreshAllWidgets(MainActivity.this);
+                        } catch (Exception ignored) {}
+                    }
+                }, "NojiFlowAndroidWidget");
             }
         } catch (Exception ignored) {}
+
+        captureWidgetIntent(getIntent());
 
         silentReceiver = new BroadcastReceiver() {
             @Override
@@ -53,9 +72,58 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        captureWidgetIntent(intent);
+        deliverPendingWidgetLaunch();
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         notifySilentState();
+        deliverPendingWidgetLaunch();
+    }
+
+    private void captureWidgetIntent(Intent intent) {
+        if (intent == null) return;
+        String mode = intent.getStringExtra(NojiFlowWidgetProvider.EXTRA_LAUNCH_MODE);
+        String deckId = intent.getStringExtra(NojiFlowWidgetProvider.EXTRA_LAUNCH_DECK_ID);
+        Uri data = intent.getData();
+        if (mode == null && data != null && "com.nojiflow.app".equals(data.getScheme())) {
+            String host = data.getHost();
+            if ("study".equals(host)) {
+                deckId = data.getQueryParameter("deckId");
+                String qMode = data.getQueryParameter("mode");
+                mode = (deckId != null && !deckId.isEmpty() && !"random".equals(qMode)) ? "specific" : "random";
+            }
+        }
+        if (mode != null) {
+            try {
+                JSONObject obj = new JSONObject();
+                obj.put("mode", mode);
+                obj.put("deckId", deckId != null ? deckId : "");
+                pendingWidgetPayload = obj.toString();
+            } catch (Exception ignored) {}
+            intent.removeExtra(NojiFlowWidgetProvider.EXTRA_LAUNCH_MODE);
+            intent.removeExtra(NojiFlowWidgetProvider.EXTRA_LAUNCH_DECK_ID);
+        }
+    }
+
+    private void deliverPendingWidgetLaunch() {
+        if (pendingWidgetPayload == null) return;
+        final String payload = pendingWidgetPayload;
+        runOnUiThread(() -> {
+            try {
+                WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+                if (wv != null) {
+                    String js = "(function(){var d=" + payload + ";window.__nfPendingWidgetLaunch=d;window.dispatchEvent(new CustomEvent('nf-widget-launch',{detail:d}));})();";
+                    wv.evaluateJavascript(js, null);
+                    pendingWidgetPayload = null;
+                }
+            } catch (Exception ignored) {}
+        });
     }
 
     @Override

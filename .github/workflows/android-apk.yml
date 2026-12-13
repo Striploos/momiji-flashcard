@@ -46,7 +46,9 @@ jobs:
           PY
 
           npx cap sync android
-          if [ -f scripts/MainActivity.java ]; then
+          if [ -f scripts/setup-android-widget.mjs ]; then
+            node scripts/setup-android-widget.mjs android
+          elif [ -f scripts/MainActivity.java ]; then
             cp scripts/MainActivity.java android/app/src/main/java/com/nojiflow/app/MainActivity.java
           fi
 

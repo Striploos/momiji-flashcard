@@ -1,0 +1,72 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const androidDir = resolve(ROOT, process.argv[2] ?? 'android');
+const srcNative = join(ROOT, 'native', 'android');
+
+const javaDst = join(androidDir, 'app', 'src', 'main', 'java', 'com', 'nojiflow', 'app');
+const resDst = join(androidDir, 'app', 'src', 'main', 'res');
+mkdirSync(javaDst, { recursive: true });
+mkdirSync(resDst, { recursive: true });
+
+// 1. Copy MainActivity + Widget Java classes
+cpSync(join(ROOT, 'scripts', 'MainActivity.java'), join(javaDst, 'MainActivity.java'));
+cpSync(join(srcNative, 'java'), javaDst, { recursive: true });
+
+// 2. Copy Widget resources (layout, xml, drawable, values, values-night)
+cpSync(join(srcNative, 'res'), resDst, { recursive: true });
+
+// 3. Patch AndroidManifest.xml (deep link intent-filter + AppWidget receiver + Config Activity)
+const manifestPath = join(androidDir, 'app', 'src', 'main', 'AndroidManifest.xml');
+if (!existsSync(manifestPath)) {
+  throw new Error(`AndroidManifest.xml introuvable : ${manifestPath}`);
+}
+let manifest = readFileSync(manifestPath, 'utf8');
+
+if (!manifest.includes('android:scheme="com.nojiflow.app"')) {
+  manifest = manifest.replace(
+    '</activity>',
+    `            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.nojiflow.app" android:host="study" />
+            </intent-filter>
+        </activity>`
+  );
+}
+
+if (!manifest.includes('NojiFlowWidgetProvider')) {
+  manifest = manifest.replace(
+    '</application>',
+    `        <activity
+            android:name=".NojiFlowWidgetConfigActivity"
+            android:exported="true"
+            android:label="Configurer le widget NojiFlow">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".NojiFlowWidgetProvider"
+            android:exported="true"
+            android:label="NojiFlow — Révision rapide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.nojiflow.app.WIDGET_FLIP" />
+                <action android:name="com.nojiflow.app.WIDGET_NEXT" />
+                <action android:name="com.nojiflow.app.WIDGET_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nojiflow_widget_info" />
+        </receiver>
+    </application>`
+  );
+}
+
+writeFileSync(manifestPath, manifest);
+console.log(`Widget Android configuré dans ${androidDir}`);

@@ -2720,6 +2720,7 @@
     async function persistDeck(deck, rollbackSnapshot = null) {
       deck.updatedAt = Date.now();
       window.nfNotif?.scheduleDebounced();
+      window.nfWidget?.syncDebounced();
 
       if (!cloud.db || !cloud.user) {
         syncGuestBackupFromState();
@@ -2755,6 +2756,7 @@
     /** Supprime un paquet et ses médias de Firestore (avec rollback si erreur cloud) */
     async function removeDeckPersistence(deckId, removedDeck = null) {
       window.nfNotif?.scheduleDebounced();
+      window.nfWidget?.syncDebounced();
       if (removedDeck && Array.isArray(removedDeck.cards)) {
         removedDeck.cards.forEach(delCardMedia);
       }
@@ -3304,6 +3306,28 @@
           <button id="dd-quick-sound-toggle" type="button" role="switch" aria-checked="${p.enabled && !(p.respectSilentMode && devSilent) ? 'true' : 'false'}" aria-label="Activer ou désactiver les effets sonores" class="nf-switch"></button>
         </div>`;
     }
+    function nfWidgetSubmenuTriggerHTML() {
+      const p = window.nfWidget ? window.nfWidget.getPrefs() : { mode: 'random', deckId: '' };
+      const decks = Array.isArray(appState.data?.decks) ? appState.data.decks : [];
+      const chosen = p.mode === 'specific' && p.deckId ? decks.find((d) => d.id === p.deckId) : null;
+      const summary = chosen ? chosen.name : 'Paquet aléatoire';
+      return `
+        <button id="dd-open-widgets" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2 min-w-0">
+            <svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span class="min-w-0">
+              <span class="font-semibold block truncate">Widgets</span>
+              <span class="text-[11px] text-light-muted dark:text-dark-muted block truncate" ${chosen ? 'data-no-i18n' : ''}>${escapeHtml(summary)}</span>
+            </span>
+          </span>
+          <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>`;
+    }
     function nfLangSubmenuTriggerHTML() {
       const i18n = window.nfI18n;
       const pref = i18n ? i18n.getPref() : 'auto';
@@ -3635,6 +3659,112 @@
         return;
       }
 
+      if (cloud.dropdownView === 'widgets' && window.nfWidget) {
+        const p = window.nfWidget.getPrefs();
+        const decks = Array.isArray(appState.data?.decks) ? appState.data.decks : [];
+        const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+        const platform = window.Capacitor?.getPlatform?.() || 'web';
+        const miniOpen = window.nfWidget.isMiniOpen();
+        const guideText = platform === 'ios'
+          ? 'Sur iPhone / iPad : appui long sur l’écran d’accueil → « + » → NojiFlow. Appui long sur le widget → « Modifier le widget » pour choisir Paquet aléatoire ou un paquet précis.'
+          : platform === 'android'
+            ? 'Sur Android : appui long sur l’écran d’accueil → Widgets → NojiFlow. Choisissez « Paquet aléatoire » ou un paquet précis à l’ajout (ou via l’engrenage du widget).'
+            : 'Sur iPhone, iPad et Android, ajoutez le widget NojiFlow sur l’écran d’accueil. Sur ordinateur / web, utilisez le mini-widget flottant ci-dessous.';
+        dd.innerHTML = `
+          <div class="p-2 space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-light-border/70 dark:border-dark-border/70">
+              <button id="dd-back-main" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text transition-colors py-1">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span>Widgets</span>
+              </button>
+              ${DD_CLOSE_BTN_HTML}
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-medium text-light-muted dark:text-dark-muted">Paquet par défaut du widget</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-widget-mode="random" class="nf-press py-2 px-2.5 rounded-xl text-xs font-semibold border transition-colors ${p.mode !== 'specific' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15 text-light-accent dark:text-dark-accent' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                  Paquet aléatoire
+                </button>
+                <button type="button" data-widget-mode="specific" class="nf-press py-2 px-2.5 rounded-xl text-xs font-semibold border transition-colors ${p.mode === 'specific' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15 text-light-accent dark:text-dark-accent' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                  Paquet défini
+                </button>
+              </div>
+            </div>
+
+            ${p.mode === 'specific' ? `
+              <div>
+                <label for="nf-widget-deck-select" class="block text-[11px] font-medium text-light-muted dark:text-dark-muted mb-1">Choisir le paquet</label>
+                <select id="nf-widget-deck-select" class="w-full px-2.5 py-2 rounded-xl text-xs bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border">
+                  ${decks.length
+                    ? decks.map((d) => `<option value="${escapeHtml(d.id)}" ${p.deckId === d.id ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('')
+                    : '<option value="">Aucun paquet</option>'}
+                </select>
+              </div>
+            ` : ''}
+
+            <div class="space-y-1.5">
+              <button id="nf-widget-study-now" type="button" class="nf-press w-full py-2 px-3 rounded-xl text-xs font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover transition-colors">
+                Réviser maintenant
+              </button>
+              ${!isNative ? `
+                <button id="nf-widget-toggle-mini" type="button" class="nf-press w-full py-2 px-3 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                  ${miniOpen ? 'Fermer le mini-widget flottant' : 'Ouvrir le mini-widget flottant'}
+                </button>
+              ` : `
+                <button id="nf-widget-force-sync" type="button" class="nf-press w-full py-2 px-3 rounded-xl text-xs font-medium border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                  Actualiser les widgets
+                </button>
+              `}
+            </div>
+
+            <p class="text-[11px] text-light-muted dark:text-dark-muted leading-relaxed">
+              ${escapeHtml(guideText)}
+            </p>
+          </div>
+        `;
+        document.getElementById('dd-back-main')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'main';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+        });
+        dd.querySelectorAll('[data-widget-mode]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const nextMode = btn.dataset.widgetMode === 'specific' ? 'specific' : 'random';
+            const cur = window.nfWidget.getPrefs();
+            const fallbackDeckId = cur.deckId || (decks[0]?.id || '');
+            window.nfWidget.updatePrefs({ mode: nextMode, deckId: nextMode === 'specific' ? fallbackDeckId : cur.deckId });
+            renderAccountDropdown();
+          });
+        });
+        document.getElementById('nf-widget-deck-select')?.addEventListener('change', (e) => {
+          e.stopPropagation();
+          window.nfWidget.updatePrefs({ mode: 'specific', deckId: e.target.value });
+        });
+        document.getElementById('nf-widget-study-now')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+          const cur = window.nfWidget.getPrefs();
+          window.nfWidget.launchStudy({ mode: cur.mode, deckId: cur.deckId });
+        });
+        document.getElementById('nf-widget-toggle-mini')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.nfWidget.toggleMini();
+          toggleAccountDropdown(false);
+        });
+        document.getElementById('nf-widget-force-sync')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.nfWidget.syncNow();
+          showToast('Widgets synchronisés.', 'success');
+        });
+        return;
+      }
+
       if (cloud.dropdownView === 'language' && window.nfI18n) {
         const pref = window.nfI18n.getPref();
         const devMeta = window.nfI18n.getLangMeta(window.nfI18n.getDeviceLang());
@@ -3821,6 +3951,7 @@
             <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70 space-y-2">
               ${nfNotifSubmenuTriggerHTML()}
               ${nfSoundSubmenuTriggerHTML()}
+              ${nfWidgetSubmenuTriggerHTML()}
               ${nfThemeSubmenuTriggerHTML()}
               ${nfLangSubmenuTriggerHTML()}
               ${nfHelpSubmenuTriggerHTML()}
@@ -3861,6 +3992,11 @@
         document.getElementById('dd-open-themes')?.addEventListener('click', (e) => {
           e.stopPropagation();
           cloud.dropdownView = 'themes';
+          renderAccountDropdown();
+        });
+        document.getElementById('dd-open-widgets')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloud.dropdownView = 'widgets';
           renderAccountDropdown();
         });
         document.getElementById('dd-open-help')?.addEventListener('click', (e) => {
@@ -3913,6 +4049,7 @@
           <div class="space-y-2">
             ${nfNotifSubmenuTriggerHTML()}
             ${nfSoundSubmenuTriggerHTML()}
+            ${nfWidgetSubmenuTriggerHTML()}
             ${nfThemeSubmenuTriggerHTML()}
             ${nfLangSubmenuTriggerHTML()}
             ${nfHelpSubmenuTriggerHTML()}
@@ -3974,6 +4111,12 @@
       document.getElementById('dd-open-themes')?.addEventListener('click', (e) => {
         e.stopPropagation();
         cloud.dropdownView = 'themes';
+        renderAccountDropdown();
+      });
+
+      document.getElementById('dd-open-widgets')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cloud.dropdownView = 'widgets';
         renderAccountDropdown();
       });
 
@@ -5749,6 +5892,7 @@ Merci;Thank you"
         setTimeout(() => window.nfSound?.play('level-up'), 160);
       }
       window.nfNotif?.scheduleDebounced();
+      window.nfWidget?.syncDebounced();
       renderApp();
     }
 
@@ -5776,6 +5920,7 @@ Merci;Thank you"
 
       if (!appState.ready) return;
       window.nfNotif?.onAppReady();
+      window.nfWidget?.onAppReady();
       
       // Nouvelle vue (accueil, paquet, révision) : on repart du haut ; au retour sur l'accueil, on retrouve sa position
       const viewKey = `${appState.view}:${appState.activeDeckId || ''}`;
@@ -8398,6 +8543,346 @@ Merci;Thank you"
     window.nfMouse = nfMouse;
 
     /* =====================================================================
+       14E. WIDGETS NATIFS (iOS WidgetKit, Android AppWidget) & MINI-WIDGET
+       - Synchronise un snapshot léger des paquets & cartes vers iOS / Android
+       - Gère les liens directs (com.nojiflow.app://study?mode=random|deckId=...)
+       - Fournit un mini-widget flottant interactif sur Desktop / Web
+    ===================================================================== */
+    const nfWidget = (() => {
+      const STORAGE_KEY = 'nojiflow_widget_prefs';
+      let prefs = { mode: 'random', deckId: '' };
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          prefs = {
+            mode: raw.mode === 'specific' ? 'specific' : 'random',
+            deckId: typeof raw.deckId === 'string' ? raw.deckId : '',
+          };
+        }
+      } catch (e) {}
+
+      let syncTimer = null;
+      let pendingLaunch = null;
+      let readyDone = false;
+      let miniEl = null;
+      let miniState = { deckId: '', cardIndex: 0, flipped: false };
+
+      function stripCardText(raw, hasMedia) {
+        const clean = String(raw || '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, '[Image]')
+          .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+          .replace(/[*_`~#>]+/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (clean) return clean.length > 160 ? clean.slice(0, 157) + '…' : clean;
+        return hasMedia ? '[Image]' : '—';
+      }
+
+      function buildSnapshot() {
+        const now = Date.now();
+        const endToday = getEndOfLocalDay(now);
+        const allDecks = Array.isArray(appState.data?.decks) ? appState.data.decks : [];
+        let dueTotal = 0;
+        const decks = allDecks.slice(0, 40).map((d) => {
+          const counts = getDeckCounts(d, now);
+          dueTotal += counts.totalDue;
+          const activeCards = (d.cards || []).filter((c) => !c.frozen);
+          const isDueCard = (c) =>
+            c.status === 'new' ||
+            c.status === 'learning' ||
+            c.status === 'relearning' ||
+            (c.status === 'review' && Number(c.due || 0) <= endToday);
+          const ordered = [
+            ...activeCards.filter(isDueCard),
+            ...activeCards.filter((c) => !isDueCard(c)),
+          ].slice(0, 24);
+          return {
+            id: String(d.id || ''),
+            name: String(d.name || 'Sans titre').slice(0, 64),
+            dueCount: counts.totalDue,
+            totalCount: activeCards.length,
+            cards: ordered.map((c) => ({
+              id: String(c.id || ''),
+              q: stripCardText(c.front, Boolean(c.frontMediaId || c.frontImage)),
+              a: stripCardText(c.back, Boolean(c.backMediaId || c.backImage)),
+              due: isDueCard(c),
+            })),
+          };
+        });
+
+        const tr = (s) => (window.nfI18n ? window.nfI18n.t(s) : s);
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--nf-accent').trim() || '#622013';
+        return {
+          version: 1,
+          updatedAt: now,
+          lang: window.nfI18n ? window.nfI18n.getLang() : 'fr',
+          dark: getCurrentTheme() === 'dark',
+          accent,
+          dueTotal,
+          streak: Number(appState.data?.stats?.streak || 0),
+          defaultMode: prefs.mode,
+          defaultDeckId: prefs.deckId,
+          labels: {
+            randomDeck: tr('Paquet aléatoire'),
+            study: tr('Révision'),
+            reveal: tr('Lire la réponse'),
+            question: tr('Question'),
+            next: tr('Suivante'),
+            allDone: tr('Tout est à jour'),
+            empty: tr('Paquet vide'),
+            dueSuffix: tr('à réviser'),
+          },
+          decks,
+        };
+      }
+
+      function syncNow() {
+        if (!appState.ready) return;
+        try {
+          const snap = buildSnapshot();
+          const json = JSON.stringify(snap);
+          try {
+            window.webkit?.messageHandlers?.NojiFlowWidget?.postMessage(json);
+          } catch (e) {}
+          try {
+            if (window.NojiFlowAndroidWidget && typeof window.NojiFlowAndroidWidget.syncWidgetData === 'function') {
+              window.NojiFlowAndroidWidget.syncWidgetData(json);
+            }
+          } catch (e) {}
+          if (miniEl) renderMiniWidget();
+        } catch (err) {
+          console.warn('Widget sync error:', err);
+        }
+      }
+
+      function syncDebounced() {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(syncNow, 350);
+      }
+
+      function updatePrefs(patch) {
+        prefs = {
+          mode: patch.mode === 'specific' ? 'specific' : (patch.mode === 'random' ? 'random' : prefs.mode),
+          deckId: typeof patch.deckId === 'string' ? patch.deckId : prefs.deckId,
+        };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch (e) {}
+        syncDebounced();
+        if (miniEl) {
+          miniState.cardIndex = 0;
+          miniState.flipped = false;
+          miniState.deckId = prefs.mode === 'specific' ? prefs.deckId : '';
+          renderMiniWidget();
+        }
+      }
+
+      function pickDeckForTarget(target) {
+        const decks = (appState.data?.decks || []).filter((d) => (d.cards || []).some((c) => !c.frozen));
+        if (!decks.length) return null;
+        if (target && target.mode !== 'random' && target.deckId) {
+          const exact = decks.find((d) => d.id === target.deckId);
+          if (exact) return exact;
+        }
+        const dueDecks = decks.filter((d) => getDeckCounts(d).totalDue > 0);
+        const pool = dueDecks.length ? dueDecks : decks;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      function launchStudy(target = null) {
+        const req = target || { mode: prefs.mode, deckId: prefs.deckId };
+        if (!appState.ready) {
+          pendingLaunch = req;
+          return;
+        }
+        const deck = pickDeckForTarget(req);
+        if (!deck) {
+          showToast('Créez d’abord un paquet avec des cartes pour réviser.', 'info');
+          return;
+        }
+        const counts = getDeckCounts(deck);
+        startStudySession(deck.id, counts.totalDue > 0 ? 'srs' : 'free');
+      }
+
+      function parseDeepLinkUrl(urlStr) {
+        if (!urlStr) return null;
+        try {
+          const u = new URL(urlStr, location.origin);
+          const isStudyHost = u.protocol === 'com.nojiflow.app:' && (u.host === 'study' || u.pathname.includes('study'));
+          const studyParam = u.searchParams.get('study');
+          const modeParam = u.searchParams.get('mode');
+          const deckIdParam = u.searchParams.get('deckId') || u.searchParams.get('deck');
+          if (isStudyHost) {
+            if (deckIdParam && modeParam !== 'random') return { mode: 'specific', deckId: deckIdParam };
+            return { mode: 'random', deckId: '' };
+          }
+          if (studyParam) {
+            if (studyParam === 'random') return { mode: 'random', deckId: '' };
+            return { mode: 'specific', deckId: studyParam };
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function renderMiniWidget() {
+        if (!miniEl) return;
+        const decks = (appState.data?.decks || []).filter((d) => (d.cards || []).some((c) => !c.frozen));
+        let deck = null;
+        if (prefs.mode === 'specific' && prefs.deckId) {
+          deck = decks.find((d) => d.id === prefs.deckId) || null;
+        } else if (miniState.deckId) {
+          deck = decks.find((d) => d.id === miniState.deckId) || null;
+        }
+        if (!deck && decks.length) {
+          deck = pickDeckForTarget({ mode: prefs.mode, deckId: prefs.deckId });
+          miniState.deckId = deck ? deck.id : '';
+          miniState.cardIndex = 0;
+          miniState.flipped = false;
+        }
+        const activeCards = deck ? (deck.cards || []).filter((c) => !c.frozen) : [];
+        const card = activeCards.length ? activeCards[miniState.cardIndex % activeCards.length] : null;
+        const counts = deck ? getDeckCounts(deck) : { totalDue: 0 };
+
+        miniEl.innerHTML = `
+          <div class="rounded-2xl border border-light-border dark:border-dark-border bg-light-card/95 dark:bg-dark-card/95 backdrop-blur-xl shadow-2xl overflow-hidden">
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-light-border/70 dark:border-dark-border/70">
+              <div class="min-w-0 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-light-accent dark:bg-dark-accent shrink-0"></span>
+                <span class="text-xs font-bold truncate" ${deck ? 'data-no-i18n' : ''}>${escapeHtml(deck ? deck.name : 'NojiFlow Widget')}</span>
+                ${deck ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-light-accent/10 text-light-accent dark:bg-dark-accent/15 dark:text-dark-accent shrink-0">${counts.totalDue > 0 ? `${counts.totalDue} due` : 'Libre'}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-mini-mode-toggle class="nf-press px-2 py-1 rounded-lg text-[10px] font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle" title="Basculer Aléatoire / Défini">${prefs.mode === 'random' ? 'Aléatoire' : 'Défini'}</button>
+                <button type="button" data-mini-close class="nf-press w-6 h-6 rounded-full flex items-center justify-center text-light-muted dark:text-dark-muted hover:bg-light-subtle dark:hover:bg-dark-subtle" aria-label="Fermer">&times;</button>
+              </div>
+            </div>
+            <div class="p-3.5">
+              ${card ? `
+                <div class="text-[10px] uppercase tracking-wider font-semibold text-light-muted dark:text-dark-muted mb-1">${miniState.flipped ? 'Réponse' : 'Question'}</div>
+                <div data-mini-flip class="cursor-pointer min-h-[68px] max-h-[120px] overflow-y-auto text-sm font-medium leading-snug select-none" data-no-i18n>
+                  ${escapeHtml(miniState.flipped ? stripCardText(card.back, Boolean(card.backMediaId || card.backImage)) : stripCardText(card.front, Boolean(card.frontMediaId || card.frontImage)))}
+                </div>
+                <div class="mt-3 flex items-center gap-1.5">
+                  <button type="button" data-mini-flip class="nf-press flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle">${miniState.flipped ? 'Question' : 'Lire la réponse'}</button>
+                  <button type="button" data-mini-next class="nf-press py-1.5 px-2.5 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle">Suivante</button>
+                  <button type="button" data-mini-study class="nf-press py-1.5 px-2.5 rounded-xl text-xs font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover">Réviser</button>
+                </div>
+              ` : `
+                <p class="text-xs text-light-muted dark:text-dark-muted py-4 text-center">Ajoutez une carte dans un paquet pour utiliser le widget.</p>
+              `}
+            </div>
+          </div>
+        `;
+        miniEl.querySelector('[data-mini-close]')?.addEventListener('click', () => closeMini());
+        miniEl.querySelector('[data-mini-mode-toggle]')?.addEventListener('click', () => {
+          const nextMode = prefs.mode === 'random' ? 'specific' : 'random';
+          const fallbackId = miniState.deckId || decks[0]?.id || '';
+          updatePrefs({ mode: nextMode, deckId: nextMode === 'specific' ? fallbackId : prefs.deckId });
+        });
+        miniEl.querySelectorAll('[data-mini-flip]').forEach((el) => el.addEventListener('click', () => {
+          miniState.flipped = !miniState.flipped;
+          window.nfSound?.play('card-flip');
+          renderMiniWidget();
+        }));
+        miniEl.querySelector('[data-mini-next]')?.addEventListener('click', () => {
+          miniState.flipped = false;
+          if (prefs.mode === 'random' && decks.length > 1) {
+            const alt = pickDeckForTarget({ mode: 'random' });
+            if (alt) miniState.deckId = alt.id;
+            miniState.cardIndex = Math.floor(Math.random() * 100);
+          } else {
+            miniState.cardIndex++;
+          }
+          window.nfSound?.play('tap');
+          renderMiniWidget();
+        });
+        miniEl.querySelector('[data-mini-study]')?.addEventListener('click', () => {
+          if (deck) launchStudy({ mode: 'specific', deckId: deck.id });
+        });
+      }
+
+      function openMini() {
+        if (!miniEl) {
+          miniEl = document.createElement('aside');
+          miniEl.id = 'nf-floating-widget';
+          miniEl.setAttribute('aria-label', 'Mini-widget de révision');
+          miniEl.className = 'fixed bottom-5 right-5 z-40 w-[300px] max-w-[calc(100vw-2.5rem)]';
+          document.body.appendChild(miniEl);
+        }
+        renderMiniWidget();
+      }
+
+      function closeMini() {
+        if (miniEl) {
+          miniEl.remove();
+          miniEl = null;
+        }
+      }
+
+      function toggleMini() {
+        if (miniEl) closeMini();
+        else openMini();
+      }
+
+      function initWidget() {
+        const fromUrl = parseDeepLinkUrl(location.href);
+        if (fromUrl) {
+          pendingLaunch = fromUrl;
+          try {
+            const u = new URL(location.href);
+            u.searchParams.delete('study');
+            history.replaceState(null, '', u.pathname + u.search + u.hash);
+          } catch (e) {}
+        }
+
+        if (window.__nfPendingWidgetLaunch) {
+          pendingLaunch = window.__nfPendingWidgetLaunch;
+          window.__nfPendingWidgetLaunch = null;
+        }
+
+        window.addEventListener('nf-widget-launch', (e) => {
+          if (e?.detail) launchStudy(e.detail);
+        });
+
+        try {
+          const capApp = window.Capacitor?.Plugins?.App;
+          if (capApp && typeof capApp.addListener === 'function') {
+            capApp.addListener('appUrlOpen', (data) => {
+              const parsed = parseDeepLinkUrl(data?.url);
+              if (parsed) launchStudy(parsed);
+            });
+          }
+        } catch (e) {}
+      }
+
+      function onAppReady() {
+        if (!readyDone) {
+          readyDone = true;
+          syncDebounced();
+          if (pendingLaunch) {
+            const target = pendingLaunch;
+            pendingLaunch = null;
+            setTimeout(() => launchStudy(target), 120);
+          }
+        } else {
+          syncDebounced();
+        }
+      }
+
+      return {
+        init: initWidget,
+        onAppReady,
+        syncNow,
+        syncDebounced,
+        getPrefs: () => ({ ...prefs }),
+        updatePrefs,
+        launchStudy,
+        isMiniOpen: () => Boolean(miniEl),
+        toggleMini,
+      };
+    })();
+    window.nfWidget = nfWidget;
+
+    /* =====================================================================
        15. INITIALISATION AU CHARGEMENT
     ===================================================================== */
     async function init() {
@@ -8410,11 +8895,13 @@ Merci;Thank you"
         if (appState.ready) renderApp();
         if (cloud.dropdownOpen) renderAccountDropdown();
         window.nfNotif?.scheduleDebounced();
+        window.nfWidget?.syncDebounced();
       });
       setupGlobalListeners();
       nfSound.init();
       nfNotif.init();
       nfMouse.init();
+      nfWidget.init();
       initScrollChrome();
       initDesktopDownloadPrompt();
       try { await openMediaDb(); } catch (e) { console.warn('IndexedDB indisponible', e); }

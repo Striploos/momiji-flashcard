@@ -138,6 +138,9 @@ jobs:
           open(p, "w").write(s)
           PY
 
+          # Configurer le widget natif iOS (WidgetKit + AppIntents + pont App Group)
+          ruby scripts/setup-ios-widget.rb
+
       - name: Compiler l'application iOS
         run: |
           cd ios/App
@@ -156,6 +159,11 @@ jobs:
           APP_PATH=$(find ios/App/build -name "App.app" -type d | head -n 1)
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/NojiFlow.app
+          # Intégrer les entitlements App Group en signature ad-hoc pour que plumesign/AltStore/Xcode les détectent
+          if [ -d "Payload/NojiFlow.app/PlugIns/NojiFlowWidget.appex" ]; then
+            codesign --force --sign - --entitlements native/ios/NojiFlowWidget/NojiFlowWidget.entitlements "Payload/NojiFlow.app/PlugIns/NojiFlowWidget.appex"
+          fi
+          codesign --force --sign - --entitlements native/ios/App.entitlements "Payload/NojiFlow.app"
           zip -qr NojiFlow.ipa Payload
 
       - name: Publier l'artefact IPA
