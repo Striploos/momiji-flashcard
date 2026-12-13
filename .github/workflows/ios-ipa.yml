@@ -114,6 +114,30 @@ jobs:
           PY
           fi
 
+          # Respecter le mode sourdine matériel (Ring/Silent) de l'iPhone/iPad via AVAudioSession .ambient
+          python3 - <<'PY'
+          p = "ios/App/App/AppDelegate.swift"
+          s = open(p).read()
+          if "import AVFoundation" not in s:
+              s = s.replace("import Capacitor", "import Capacitor\nimport AVFoundation", 1)
+          if "AVAudioSession.sharedInstance().setCategory(.ambient" not in s:
+              s = s.replace(
+                  "didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {",
+                  "didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {\n"
+                  "        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])\n"
+                  "        try? AVAudioSession.sharedInstance().setActive(true)",
+                  1,
+              )
+              if "func applicationDidBecomeActive(_ application: UIApplication) {" in s:
+                  s = s.replace(
+                      "func applicationDidBecomeActive(_ application: UIApplication) {",
+                      "func applicationDidBecomeActive(_ application: UIApplication) {\n"
+                      "        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])",
+                      1,
+                  )
+          open(p, "w").write(s)
+          PY
+
       - name: Compiler l'application iOS
         run: |
           cd ios/App

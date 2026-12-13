@@ -3196,9 +3196,14 @@
         </div>`;
     }
     function nfSoundSubmenuTriggerHTML() {
-      const p = window.nfSound ? window.nfSound.getPrefs() : { enabled: true, pack: 'soft', volume: 0.55 };
+      const p = window.nfSound ? window.nfSound.getPrefs() : { enabled: true, respectSilentMode: true, pack: 'soft', volume: 0.55 };
+      const devSilent = window.nfSound ? window.nfSound.isDeviceSilent() : false;
       const packNames = { soft: 'Doux', minimal: 'Minimal', mechanical: 'Mécanique', zen: 'Zen' };
-      const summary = p.enabled ? `${packNames[p.pack] || 'Doux'} · ${Math.round((p.volume || 0.55) * 100)} %` : 'Désactivés';
+      const summary = !p.enabled
+        ? 'Désactivés'
+        : p.respectSilentMode && devSilent
+          ? 'Mode sourdine actif'
+          : `${packNames[p.pack] || 'Doux'} · ${Math.round((p.volume || 0.55) * 100)} %`;
       return `
         <div class="w-full py-2 px-3 rounded-xl text-xs font-medium border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
           <button id="dd-open-sounds" type="button" class="flex-1 flex items-center justify-between gap-2 min-w-0 text-left py-0.5">
@@ -3214,7 +3219,7 @@
             </span>
             <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </button>
-          <button id="dd-quick-sound-toggle" type="button" role="switch" aria-checked="${p.enabled ? 'true' : 'false'}" aria-label="Activer ou désactiver les effets sonores" class="nf-switch"></button>
+          <button id="dd-quick-sound-toggle" type="button" role="switch" aria-checked="${p.enabled && !(p.respectSilentMode && devSilent) ? 'true' : 'false'}" aria-label="Activer ou désactiver les effets sonores" class="nf-switch"></button>
         </div>`;
     }
     function nfHelpSubmenuTriggerHTML() {
@@ -3413,6 +3418,7 @@
 
       if (cloud.dropdownView === 'sounds' && window.nfSound) {
         const p = window.nfSound.getPrefs();
+        const devSilent = window.nfSound.isDeviceSilent();
         const packs = [
           { id: 'soft', name: 'Doux', desc: 'Tactile et discret' },
           { id: 'minimal', name: 'Minimal', desc: 'Sec et moderne' },
@@ -3437,6 +3443,20 @@
               </div>
               <button id="nf-sound-enabled" type="button" role="switch" aria-checked="${p.enabled ? 'true' : 'false'}" class="nf-switch"></button>
             </div>
+
+            <div class="flex items-center justify-between gap-2 px-1 py-1.5 rounded-xl bg-light-card/70 dark:bg-dark-subtle/60">
+              <div class="min-w-0 px-1">
+                <div class="text-xs font-semibold">Suivre le mode sourdine</div>
+                <div class="text-[11px] text-light-muted dark:text-dark-muted">Coupe les sons si l’appareil est en silencieux / vibreur.</div>
+              </div>
+              <button id="nf-sound-silent-link" type="button" role="switch" aria-checked="${p.respectSilentMode ? 'true' : 'false'}" class="nf-switch"></button>
+            </div>
+
+            ${
+              p.enabled && p.respectSilentMode && devSilent
+                ? '<div class="px-2.5 py-2 rounded-xl text-[11px] bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Mode sourdine détecté sur l’appareil : les effets sonores sont coupés automatiquement.</div>'
+                : ''
+            }
 
             <div class="${p.enabled ? '' : 'opacity-50 pointer-events-none'} space-y-3">
               <div>
@@ -3480,6 +3500,11 @@
         document.getElementById('nf-sound-enabled')?.addEventListener('click', (e) => {
           e.stopPropagation();
           window.nfSound.setEnabled(!p.enabled);
+          renderAccountDropdown();
+        });
+        document.getElementById('nf-sound-silent-link')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.nfSound.setRespectSilentMode(!p.respectSilentMode);
           renderAccountDropdown();
         });
         dd.querySelectorAll('[data-sound-pack]').forEach((btn) => {
@@ -6984,18 +7009,20 @@ Merci;Thank you"
       ];
       const COOLDOWN_MS = { press: 85, swipe: 95, success: 110, open: 100, close: 100, error: 140 };
 
-      let prefs = { enabled: true, pack: 'soft', volume: 0.55 };
+      let prefs = { enabled: true, respectSilentMode: true, pack: 'soft', volume: 0.55 };
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (typeof parsed.enabled === 'boolean') prefs.enabled = parsed.enabled;
+          if (typeof parsed.respectSilentMode === 'boolean') prefs.respectSilentMode = parsed.respectSilentMode;
           if (VALID_PACKS.includes(parsed.pack)) prefs.pack = parsed.pack;
           if (typeof parsed.volume === 'number' && parsed.volume >= 0.05 && parsed.volume <= 1) prefs.volume = parsed.volume;
         }
       } catch (e) {}
 
       let audioCtx = null;
+      let deviceSilent = false;
       const bufferCache = new Map();
       const inflight = new Map();
       const lastPlayed = new Map();
@@ -7004,15 +7031,44 @@ Merci;Thank you"
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch (e) {}
       }
 
+      function readDeviceSilent() {
+        try {
+          if (window.NojiFlowAndroidAudio && typeof window.NojiFlowAndroidAudio.isDeviceSilent === 'function') {
+            return Boolean(window.NojiFlowAndroidAudio.isDeviceSilent());
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      function applyAudioSessionMode() {
+        // iOS 17+ Safari / WKWebView : 'ambient' suit automatiquement le commutateur silencieux (mode sourdine)
+        try {
+          if ('audioSession' in navigator && navigator.audioSession) {
+            navigator.audioSession.type = prefs.respectSilentMode ? 'ambient' : 'playback';
+          }
+        } catch (e) {}
+      }
+
+      function isEffectivelyMuted() {
+        if (!prefs.enabled) return true;
+        if (prefs.respectSilentMode && deviceSilent) return true;
+        return false;
+      }
+
       function updateHeaderButton() {
         const btn = document.getElementById('sound-toggle-btn');
         const onIcon = document.getElementById('sound-icon-on');
         const offIcon = document.getElementById('sound-icon-off');
         if (!btn) return;
-        btn.setAttribute('aria-pressed', prefs.enabled ? 'true' : 'false');
-        btn.title = prefs.enabled ? 'Effets sonores activés (cliquer pour couper)' : 'Effets sonores coupés (cliquer pour activer)';
-        onIcon?.classList.toggle('hidden', !prefs.enabled);
-        offIcon?.classList.toggle('hidden', prefs.enabled);
+        const muted = isEffectivelyMuted();
+        btn.setAttribute('aria-pressed', muted ? 'false' : 'true');
+        btn.title = !prefs.enabled
+          ? 'Effets sonores coupés (cliquer pour activer)'
+          : prefs.respectSilentMode && deviceSilent
+            ? 'Coupés automatiquement (mode sourdine de l’appareil actif)'
+            : 'Effets sonores activés (cliquer pour couper)';
+        onIcon?.classList.toggle('hidden', muted);
+        offIcon?.classList.toggle('hidden', !muted);
       }
 
       function ensureContext() {
@@ -7070,6 +7126,7 @@ Merci;Thank you"
       }
 
       function play(cue, opts = {}) {
+        if (prefs.respectSilentMode && deviceSilent) return;
         if (!prefs.enabled && !opts.force) return;
         if (!CUES.includes(cue)) return;
         const now = performance.now();
@@ -7124,9 +7181,24 @@ Merci;Thank you"
         updateHeaderButton();
         if (prefs.enabled) {
           preloadPack(prefs.pack);
-          play('toggle-on', { force: true });
+          if (prefs.respectSilentMode && deviceSilent) {
+            showToast('Sons réactivés (en pause tant que l’appareil est en sourdine).', 'info');
+          } else {
+            play('toggle-on', { force: true });
+          }
         } else {
           play('toggle-off', { force: true });
+        }
+      }
+
+      function setRespectSilentMode(next) {
+        prefs.respectSilentMode = Boolean(next);
+        savePrefs();
+        applyAudioSessionMode();
+        deviceSilent = readDeviceSilent();
+        updateHeaderButton();
+        if (!isEffectivelyMuted()) {
+          play(prefs.respectSilentMode ? 'toggle-on' : 'toggle-off', { force: true });
         }
       }
 
@@ -7142,29 +7214,59 @@ Merci;Thank you"
         savePrefs();
       }
 
+      function refreshDeviceSilent(explicitState = null) {
+        const next = typeof explicitState === 'boolean' ? explicitState : readDeviceSilent();
+        if (next !== deviceSilent) {
+          deviceSilent = next;
+          updateHeaderButton();
+          if (cloud.dropdownOpen) renderAccountDropdown();
+        }
+      }
+
       function initSound() {
+        applyAudioSessionMode();
+        deviceSilent = readDeviceSilent();
         updateHeaderButton();
         document.getElementById('sound-toggle-btn')?.addEventListener('click', () => {
+          if (prefs.enabled && prefs.respectSilentMode && deviceSilent) {
+            showToast('Mode sourdine de l’appareil actif : les sons restent coupés.', 'info');
+            return;
+          }
           setEnabled(!prefs.enabled);
           if (cloud.dropdownOpen) renderAccountDropdown();
+        });
+
+        window.addEventListener('nf-device-silent-change', (ev) => {
+          refreshDeviceSilent(Boolean(ev?.detail?.silent));
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            applyAudioSessionMode();
+            refreshDeviceSilent();
+          }
+        });
+        window.addEventListener('focus', () => {
+          applyAudioSessionMode();
+          refreshDeviceSilent();
         });
 
         let primed = false;
         const primeOnce = () => {
           if (primed) return;
           primed = true;
-          if (prefs.enabled) preloadPack(prefs.pack);
+          applyAudioSessionMode();
+          if (!isEffectivelyMuted()) preloadPack(prefs.pack);
         };
         document.addEventListener('pointerdown', primeOnce, { passive: true, once: true });
         document.addEventListener('keydown', primeOnce, { passive: true, once: true });
 
         // Retour tactile léger sur les boutons génériques (sans doubler les actions déjà sonorisées)
         document.addEventListener('click', (e) => {
-          if (!prefs.enabled) return;
+          if (isEffectivelyMuted()) return;
           const el = e.target && e.target.closest ? e.target.closest('button, summary') : null;
           if (!el || el.disabled) return;
           if (
-            el.matches('[data-rate], #show-answer-btn, #theme-toggle-btn, #sound-toggle-btn, #nf-sound-enabled, #dd-quick-sound-toggle, [data-sound-pack], #nf-sound-preview')
+            el.matches('[data-rate], #show-answer-btn, #theme-toggle-btn, #sound-toggle-btn, #nf-sound-enabled, #nf-sound-silent-link, #dd-quick-sound-toggle, [data-sound-pack], #nf-sound-preview')
           ) {
             return;
           }
@@ -7176,7 +7278,10 @@ Merci;Thank you"
         init: initSound,
         play,
         getPrefs: () => ({ ...prefs }),
+        isDeviceSilent: () => deviceSilent,
+        isMuted: isEffectivelyMuted,
         setEnabled,
+        setRespectSilentMode,
         setPack,
         setVolume,
       };
@@ -7476,7 +7581,7 @@ Merci;Thank you"
       async function fireForegroundNotification({ title, body, deckId }) {
         window.nfSound?.play('notification');
         if (window.NojiFlowDesktop?.notify) {
-          window.NojiFlowDesktop.notify({ title, body, deckId });
+          window.NojiFlowDesktop.notify({ title, body, deckId, silent: Boolean(window.nfSound?.isMuted?.()) });
           return true;
         }
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {

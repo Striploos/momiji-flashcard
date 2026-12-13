@@ -46,6 +46,9 @@ jobs:
           PY
 
           npx cap sync android
+          if [ -f scripts/MainActivity.java ]; then
+            cp scripts/MainActivity.java android/app/src/main/java/com/nojiflow/app/MainActivity.java
+          fi
 
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s\n' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
