@@ -21,7 +21,7 @@ jobs:
       - name: Installer les dépendances et créer le projet iOS
         run: |
           npm install --legacy-peer-deps
-          npx cap add ios
+          npx cap add ios || true
           if [ -f assets/icon.png ]; then npx capacitor-assets generate --ios; fi
           python3 - <<'PY'
           p = "ios/App/Podfile"
@@ -50,7 +50,12 @@ jobs:
           open(p, "w").write(s)
           PY
           rm -f ios/App/Podfile.lock
-          npx cap sync ios
+          for attempt in 1 2 3; do
+            npx cap sync ios && break
+            echo "Tentative CocoaPods $attempt échouée, nouvelle tentative dans 5s..."
+            rm -rf ~/.cocoapods/repos/trunk ios/App/Podfile.lock
+            sleep 5
+          done
           grep -q "GoogleSignIn" ios/App/Podfile.lock
 
       - name: Configurer Firebase Google Sign-In iOS
