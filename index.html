@@ -4241,7 +4241,7 @@ Merci;Thank you"
               <summary class="w-11 h-11 -mt-2.5 rounded-full grid place-items-center text-light-muted dark:text-dark-muted hover:bg-light-subtle dark:hover:bg-dark-subtle cursor-pointer" aria-label="Actions du paquet ${escapeHtml(deck.name)}">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
               </summary>
-              <div class="absolute right-0 top-9 z-20 w-56 p-1.5 rounded-2xl bg-light-bg dark:bg-dark-card border border-light-border dark:border-dark-border shadow-2xl animate-fade-slide">
+              <div class="nf-menu-panel absolute top-9 z-20 p-1.5 rounded-2xl bg-light-bg dark:bg-dark-card border border-light-border dark:border-dark-border shadow-2xl animate-fade-slide" style="width:224px;max-width:calc(100vw - 1.5rem)">
                 ${hasDue ? `<button type="button" data-deck-action="study" data-deck-id="${id}" class="${item} font-semibold">Réviser (${c.totalDue})</button>` : ''}
                 ${c.total > 0 ? `<button type="button" data-deck-action="free" data-deck-id="${id}" class="${item}">Révision libre, ordre aléatoire</button>` : ''}
                 <button type="button" data-deck-action="manage" data-deck-id="${id}" class="${item}">Gérer les cartes</button>
@@ -4291,6 +4291,29 @@ Merci;Thank you"
       });
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('details.nf-menu[open]').forEach((d) => (d.open = false)); });
+    /** Garde le menu d'un paquet dans l'écran, quelle que soit sa colonne */
+    document.addEventListener('toggle', (e) => {
+      const d = e.target;
+      if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('nf-menu') || !d.open) return;
+      const panel = d.querySelector('.nf-menu-panel');
+      if (!panel) return;
+      const margin = 12;
+      const vw = document.documentElement.clientWidth;
+      const w = Math.min(224, vw - margin * 2);
+      const r = d.getBoundingClientRect();
+      const left = Math.min(Math.max(r.right - w, margin), vw - w - margin);
+      panel.style.width = w + 'px';
+      panel.style.right = 'auto';
+      panel.style.left = (left - r.left) + 'px';
+      // S'ouvre vers le haut s'il n'y a pas assez de place en bas
+      const h = panel.offsetHeight;
+      const flip = r.bottom + h + margin > window.innerHeight && r.top - h - margin > 0;
+      panel.style.top = flip ? 'auto' : '';
+      panel.style.bottom = flip ? '2.5rem' : '';
+    }, true);
+    window.addEventListener('resize', () => {
+      document.querySelectorAll('details.nf-menu[open]').forEach((d) => (d.open = false));
+    });
     function closeManageMenus() {
       appState.manageMenuOpen = false;
       appState.openMore = new Set();
