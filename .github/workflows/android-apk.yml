@@ -30,13 +30,25 @@ jobs:
 
           npm install --legacy-peer-deps
           npx cap add android
+          if [ -f assets/icon.png ]; then npx capacitor-assets generate --android; fi
+
+          # Activer Google Sign-In natif dans @capacitor-firebase/authentication
+          python3 - <<'PY'
+          p = "android/variables.gradle"
+          s = open(p).read()
+          assert "ext {" in s, "Anchor 'ext {' missing in variables.gradle"
+          s = s.replace(
+              "ext {\n",
+              "ext {\n    rgcfaIncludeGoogle = true\n    androidxCredentialsVersion = '1.3.0'\n",
+              1,
+          )
+          open(p, "w").write(s)
+          PY
+
           npx cap sync android
 
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s\n' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-            if ! grep -q "com.google.gms.google-services" android/app/build.gradle; then
-              echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
-            fi
           fi
 
           cd android
