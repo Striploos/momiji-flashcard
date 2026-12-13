@@ -154,8 +154,8 @@ struct NojiFlowWidgetConfigIntent: WidgetConfigurationIntent {
     var deck: NojiDeckAppEntity?
 
     static var parameterSummary: some ParameterSummary {
-        When(\.$mode, .equalTo, .specific) {
-            Summary("Réviser \(\.$deck)")
+        When(\NojiFlowWidgetConfigIntent.$mode, .equalTo, .specific) {
+            Summary("Réviser \(\NojiFlowWidgetConfigIntent.$deck)")
         } otherwise: {
             Summary("Réviser un paquet aléatoire")
         }
