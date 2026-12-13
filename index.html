@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="NojiFlow" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" content="#F5F3EE" />
+  <meta name="theme-color" content="#FFFFFF" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
@@ -137,13 +137,95 @@
       }
     }
     .animate-fade-slide {
-      animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: fadeSlideUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Révélation par masque (clip-path) pour les modales et entrées majeures */
+    @keyframes nfMaskReveal {
+      from {
+        opacity: 0;
+        clip-path: inset(0 0 10% 0 round 16px);
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        clip-path: inset(0 0 0 0 round 16px);
+        transform: translateY(0);
+      }
+    }
+    .nf-mask-reveal {
+      animation: nfMaskReveal 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Transition d'icônes en flou fondu (blur-fade) */
+    @keyframes nfBlurSwap {
+      0% { opacity: 0; filter: blur(4px); transform: scale(0.84); }
+      100% { opacity: 1; filter: blur(0); transform: scale(1); }
+    }
+    .nf-icon-swap {
+      animation: nfBlurSwap 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Confirmation visuelle de réussite (pause brève + coche animée) */
+    @keyframes nfCheckDraw {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    .nf-check-path {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 0;
+      animation: nfCheckDraw 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes nfSuccessPop {
+      0% { transform: scale(0.96); }
+      55% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .nf-success-pop {
+      animation: nfSuccessPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Skeleton screen structuré (remplace les spinners génériques) */
+    @keyframes nfShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .nf-skel {
+      background: linear-gradient(90deg, rgb(var(--l-subtle) / 0.55) 25%, rgb(var(--l-card) / 0.95) 50%, rgb(var(--l-subtle) / 0.55) 75%);
+      background-size: 200% 100%;
+      animation: nfShimmer 1.35s ease-in-out infinite;
+    }
+    .dark .nf-skel {
+      background: linear-gradient(90deg, rgb(var(--d-subtle) / 0.65) 25%, rgb(var(--d-card) / 0.98) 50%, rgb(var(--d-subtle) / 0.65) 75%);
+      background-size: 200% 100%;
+    }
+
+    /* Barre de progression accélérée sur la fin */
+    .nf-progress-accel {
+      transition: width 0.24s cubic-bezier(0.12, 0.82, 0.22, 1);
+    }
+
+    /* Mise en scène par contraste lors d'une modale ouverte */
+    body.nf-modal-open #app-main,
+    body.nf-modal-open header {
+      filter: brightness(0.92);
+      transition: filter 0.18s ease;
+    }
+    .dark body.nf-modal-open #app-main,
+    body.nf-modal-open.dark #app-main {
+      filter: brightness(0.75);
+    }
+
+    /* Continuité visuelle : recherche qui s'agrandit en douceur */
+    .nf-search-expand {
+      transition: max-height 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, margin 0.2s ease;
+      overflow: hidden;
     }
 
     @keyframes toastIn {
       from {
         opacity: 0;
-        transform: translateY(14px) scale(0.96);
+        transform: translateY(10px) scale(0.97);
       }
       to {
         opacity: 1;
@@ -151,7 +233,7 @@
       }
     }
     .animate-toast {
-      animation: toastIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: toastIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* Personnalisation discrète de la barre de défilement */
@@ -181,17 +263,18 @@
     #draw-overlay > div:last-child {
       padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
     }
-    /* ---- Adaptation iPhone / iPad ---- */
-    html { -webkit-text-size-adjust: 100%; }
-    body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior-y: none;
+    /* ---- Adaptation iPhone / iPad + effet élastique (overscroll bounce) ---- */
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior-y: auto; -webkit-overflow-scrolling: touch;
            padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
+    #app-main { transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
     button, summary, [role="button"], [role="tab"], select { touch-action: manipulation; }
     #app-main { min-height: calc(100dvh - 4rem) !important; }
     #modal-backdrop { padding-top: max(1rem, env(safe-area-inset-top)) !important; padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important; }
     @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
     @media (min-width: 768px) and (pointer: coarse) { .flip-card-face { font-size: 1.05em; } }
-    /* =================== Thèmes façon Livres =================== */
-    :root { --l-bg: 245 243 238; --l-card: 235 232 225; --l-subtle: 225 221 212; --l-border: 211 206 195; --l-text: 38 36 33; --l-muted: 107 102 93; --l-accent: 98 32 19; --l-accentHover: 76 24 14; --l-onAccent: 255 255 255; --nf-paper: #fbfaf6; --nf-ink: #262421; --nf-bg: #f5f3ee; }
+    /* =================== Thèmes (défaut éditorial net, sans fond crème imposé) =================== */
+    :root { --l-bg: 255 255 255; --l-card: 244 244 246; --l-subtle: 235 235 240; --l-border: 222 222 228; --l-text: 18 18 20; --l-muted: 96 96 104; --l-accent: 98 32 19; --l-accentHover: 76 24 14; --l-onAccent: 255 255 255; --nf-paper: #ffffff; --nf-ink: #121214; --nf-bg: #ffffff; }
     html[data-theme-light="original"] { --l-bg: 255 255 255; --l-card: 242 242 247; --l-subtle: 233 233 238; --l-border: 220 220 225; --l-text: 0 0 0; --l-muted: 110 110 115; --l-accent: 98 32 19; --l-accentHover: 76 24 14; --l-onAccent: 255 255 255; --nf-paper: #f8f4ec; --nf-ink: #2b2722; --nf-bg: #ffffff; }
     html[data-theme-light="papier"] { --l-bg: 245 243 238; --l-card: 235 232 225; --l-subtle: 225 221 212; --l-border: 211 206 195; --l-text: 38 36 33; --l-muted: 107 102 93; --l-accent: 98 32 19; --l-accentHover: 76 24 14; --l-onAccent: 255 255 255; --nf-paper: #fbfaf6; --nf-ink: #262421; --nf-bg: #f5f3ee; }
     html[data-theme-light="tranquille"] { --l-bg: 232 232 234; --l-card: 220 220 223; --l-subtle: 208 208 212; --l-border: 194 194 199; --l-text: 58 58 60; --l-muted: 90 90 94; --l-accent: 98 32 19; --l-accentHover: 76 24 14; --l-onAccent: 255 255 255; --nf-paper: #f0f0f1; --nf-ink: #3a3a3c; --nf-bg: #e8e8ea; }
@@ -214,9 +297,9 @@
     .dark .dark\:bg-dark-accent.text-white, .dark .dark\:bg-dark-accent .text-white { color: rgb(var(--d-onAccent)) !important; }
     .dark .dark\:bg-dark-accent { background-color: rgb(var(--d-accentFill)) !important; color: rgb(var(--d-onAccent)); }
     .dark .dark\:hover\:bg-dark-accentHover:hover { background-color: rgb(var(--d-accentFillHover)) !important; }
-    .nf-press { transition: transform .18s cubic-bezier(.25,.1,.25,1), filter .18s, background-color .18s; }
-    .nf-press:active { transform: scale(.96); }
-    .nf-lift { transition: transform .32s cubic-bezier(.25,.1,.25,1); }
+    .nf-press { transition: transform .13s cubic-bezier(.25,.1,.25,1), filter .13s, background-color .13s; }
+    .nf-press:active { transform: scale(.97); }
+    .nf-lift { transition: transform .2s cubic-bezier(.25,.1,.25,1); }
     .nf-lift:hover { transform: translateY(-2px); }
     .nf-large { font-weight: 700; font-size: 34px; line-height: 1.12; letter-spacing: .01em; }
     @media (max-width: 640px) { .nf-large { font-size: 30px; } }
@@ -260,11 +343,11 @@
     .nf-pg .nf-ans { margin: auto 0; padding: 24px 0; }
     .nf-spread:not(.is-flipped) .nf-ans { display: none; }
     .nf-spread.is-flipped .hint { display: none; }
-    .nf-spread.is-flipped .nf-ans { animation: nfAns .5s cubic-bezier(.25,.1,.25,1) both; }
-    @keyframes nfAns { from { opacity: 0; transform: translateY(10px); } }
+    .nf-spread.is-flipped .nf-ans { animation: nfAns .22s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes nfAns { from { opacity: 0; clip-path: inset(0 0 18% 0); transform: translateY(6px); } to { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); } }
     .nf-pg .folio { text-align: center; font: italic 400 14px "New York", "Source Serif 4", Georgia, serif; color: color-mix(in srgb, var(--ink) 55%, transparent); }
     .nf-leaf { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; transform-origin: left center; background: var(--paper); border-radius: 0 6px 6px 0; pointer-events: none; opacity: 0; box-shadow: inset 18px 0 24px -18px rgba(0,0,0,.28); }
-    .nf-spread.turn .nf-leaf { animation: nfLeaf .72s cubic-bezier(.45,.05,.3,1) both; }
+    .nf-spread.turn .nf-leaf { animation: nfLeaf .32s cubic-bezier(.45,.05,.3,1) both; }
     @keyframes nfLeaf { 0% { opacity: 1; transform: rotateY(0); filter: brightness(1); } 50% { filter: brightness(.82); } 100% { opacity: 1; transform: rotateY(-180deg); filter: brightness(1); } }
     .nf-rate { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
     .nf-rate button { min-height: 48px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
@@ -297,8 +380,8 @@
         if (savedTheme === 'dark') {
           document.documentElement.classList.add('dark');
         }
-        document.documentElement.dataset.themeLight = (ls && ls.getItem('nojiflow_theme_light')) || 'papier';
-        document.documentElement.dataset.themeDark = (ls && ls.getItem('nojiflow_theme_dark')) || 'calme';
+        document.documentElement.dataset.themeLight = (ls && ls.getItem('nojiflow_theme_light')) || 'original';
+        document.documentElement.dataset.themeDark = (ls && ls.getItem('nojiflow_theme_dark')) || 'original';
       } catch (e) {
         // Ignorer si l'accès au stockage local est restreint
       }
@@ -452,26 +535,60 @@
   <!-- ===================================================================== -->
   <!-- CONTENEUR PRINCIPAL DES VUES (TABLEAU DE BORD / GESTION / RÉVISION)   -->
   <!-- ===================================================================== -->
-  <main id="app-main" class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-h-[calc(100dvh-4rem)]">
-    <!-- État de chargement initial -->
-    <div class="flex flex-col items-center justify-center py-24 text-center">
-      <div class="w-10 h-10 rounded-full border-2 border-light-border dark:border-dark-border border-t-light-accent dark:border-t-dark-accent animate-spin mb-4"></div>
-      <p class="text-sm text-light-muted dark:text-dark-muted">Chargement de vos flashcards...</p>
+  <main id="app-main" class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-h-[calc(100dvh-7.5rem)]">
+    <!-- Skeleton screen structuré (remplace le spinner générique) -->
+    <div aria-busy="true" aria-label="Ouverture de votre bibliothèque">
+      <div class="flex flex-wrap items-end justify-between gap-4 pt-1 pb-6">
+        <div class="space-y-2.5">
+          <div class="nf-skel h-4 w-36 rounded-md"></div>
+          <div class="nf-skel h-9 w-48 rounded-xl"></div>
+        </div>
+        <div class="nf-skel h-12 w-56 rounded-full"></div>
+      </div>
+      <div class="rounded-[22px] bg-light-card/70 dark:bg-dark-card/70 p-5 sm:p-8 grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-6 sm:gap-10 items-center">
+        <div class="nf-skel aspect-[2/3] w-[140px] sm:w-full mx-auto rounded-lg"></div>
+        <div class="space-y-3">
+          <div class="nf-skel h-4 w-28 rounded-md"></div>
+          <div class="nf-skel h-8 w-3/4 max-w-md rounded-xl"></div>
+          <div class="nf-skel h-4 w-56 rounded-md"></div>
+          <div class="nf-skel h-1.5 w-64 rounded-full mt-4"></div>
+          <div class="flex gap-2.5 pt-3">
+            <div class="nf-skel h-12 w-44 rounded-[14px]"></div>
+            <div class="nf-skel h-12 w-36 rounded-[14px]"></div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
+        <div class="nf-skel aspect-[2/3] rounded-lg"></div>
+        <div class="nf-skel aspect-[2/3] rounded-lg"></div>
+        <div class="nf-skel aspect-[2/3] rounded-lg hidden sm:block"></div>
+        <div class="nf-skel aspect-[2/3] rounded-lg hidden md:block"></div>
+      </div>
+      <p class="mt-6 text-xs text-light-muted dark:text-dark-muted text-center">Ouverture de votre bibliothèque et vérification de la synchronisation…</p>
     </div>
   </main>
+
+  <!-- Pied de page discret (Conformité RGPD & mentions légales) -->
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-4 border-t border-light-border/60 dark:border-dark-border/60 flex flex-wrap items-center justify-between gap-3 text-xs text-light-muted dark:text-dark-muted">
+    <span>NojiFlow — Flashcards &amp; répétition espacée</span>
+    <nav class="flex flex-wrap items-center gap-4" aria-label="Informations légales">
+      <button type="button" data-open-privacy class="hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline transition-colors">Confidentialité &amp; RGPD</button>
+      <a href="privacy.html" target="_blank" rel="noopener noreferrer" class="hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline transition-colors">Page légale complète</a>
+    </nav>
+  </footer>
 
   <!-- ===================================================================== -->
   <!-- CONTENEUR DE MODALES                                                  -->
   <!-- ===================================================================== -->
   <div
     id="modal-backdrop"
-    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 dark:bg-black/70 backdrop-blur-xs overflow-y-auto"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 dark:bg-black/75 backdrop-blur-md overflow-y-auto transition-opacity duration-200"
     role="dialog"
     aria-modal="true"
   >
     <div
       id="modal-container"
-      class="w-full max-w-xl bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-2xl shadow-2xl overflow-hidden animate-fade-slide my-auto"
+      class="w-full max-w-xl bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-2xl shadow-2xl overflow-hidden nf-mask-reveal my-auto"
     >
       <!-- Contenu injecté dynamiquement -->
     </div>
@@ -545,6 +662,7 @@
       GoogleAuthProvider,
       sendPasswordResetEmail,
       signOut,
+      deleteUser,
       onAuthStateChanged,
       updateProfile,
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
@@ -552,13 +670,17 @@
       getFirestore,
       doc,
       getDoc,
+      getDocs,
       setDoc,
       deleteDoc,
       onSnapshot,
       collection,
+      query,
+      where,
       writeBatch,
       updateDoc,
       arrayUnion,
+      arrayRemove,
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     /* =====================================================================
@@ -715,6 +837,14 @@
     function applyTheme(theme) {
       const isDark = theme === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
+      const toggleBtn = document.getElementById('theme-toggle-btn');
+      if (toggleBtn) {
+        toggleBtn.querySelectorAll('svg').forEach((svg) => {
+          svg.classList.remove('nf-icon-swap');
+          void svg.offsetWidth;
+          svg.classList.add('nf-icon-swap');
+        });
+      }
       try {
         if (window.localStorage) {
           window.localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
@@ -1185,9 +1315,38 @@
 
     /* =====================================================================
        GÉNÉRATION AUTOMATIQUE DE FLASHCARDS (IA, réservée aux comptes connectés)
+       + GARDE-FOU SÉCURITÉ DÉTRESSE PSYCHOLOGIQUE (3114)
     ===================================================================== */
     const AI_MAX_PAYLOAD = 9 * 1024 * 1024;
     const b64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+
+    const DISTRESS_PATTERNS = [
+      /\b(envie de mourir|je veux mourir|me suicider|me tuer|en finir avec la vie|mettre fin a mes jours|je vais me tuer|idees suicidaires|pensees suicidaires|me faire du mal|automutilation|plus envie de vivre|ne veux plus vivre|je n['’ ]en peux plus de vivre)\b/i,
+      /\b(want to die|kill myself|end my life|commit suicide|suicidal thoughts|hurt myself|self[- ]?harm|don['’ ]?t want to live)\b/i,
+    ];
+    function detectPsychologicalDistress(text) {
+      if (!text || typeof text !== 'string') return false;
+      const norm = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      return DISTRESS_PATTERNS.some((re) => re.test(norm));
+    }
+    function renderDistressSupportHTML() {
+      return `
+        <div class="rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-amber-50/90 dark:bg-amber-500/10 p-4 sm:p-5 text-sm space-y-3 nf-mask-reveal" role="alert">
+          <div class="font-semibold text-amber-950 dark:text-amber-100">
+            Vous traversez peut-être un moment difficile — vous n’êtes pas seul·e.
+          </div>
+          <p class="text-xs text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
+            Par sécurité, l’assistant IA ne répond pas aux messages exprimant une détresse psychologique ou des pensées suicidaires. Des professionnels formés peuvent vous écouter immédiatement, gratuitement et en toute confidentialité :
+          </p>
+          <ul class="space-y-1.5 text-xs text-amber-950 dark:text-amber-100">
+            <li><strong>3114</strong> — Numéro national de prévention du suicide (France, 24h/24 et 7j/7, gratuit)</li>
+            <li><strong>15</strong> (SAMU) ou <strong>112</strong> — Urgences médicales en Europe</li>
+            <li><strong>01 45 39 40 00</strong> — Suicide Écoute (24h/24, anonyme)</li>
+            <li><strong>0 800 235 236</strong> — Fil Santé Jeunes (anonyme et gratuit)</li>
+            <li><strong>988</strong> (Canada / États-Unis) ou <a href="https://findahelpline.com/" target="_blank" rel="noopener noreferrer" class="underline font-semibold">findahelpline.com</a> (international)</li>
+          </ul>
+        </div>`;
+    }
 
     async function officeText(file) {
       const JSZip = (await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
@@ -1221,9 +1380,9 @@
         openAuthModal('login');
         return;
       }
-      const st = { files: [], cards: [] };
+      const st = { files: [], cards: [], prepared: new Map(), progressTimer: null };
       const decks = appState.data.decks;
-      const inp = 'w-full px-3 py-2 rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-sm focus:outline-none focus:ring-2 focus:ring-light-accent/25 dark:focus:ring-dark-accent/50';
+      const inp = 'w-full px-3 py-2.5 rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-sm focus:outline-none focus:ring-2 focus:ring-light-accent/25 dark:focus:ring-dark-accent/50';
       openModal(`
         <div class="p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
           <div class="flex items-center justify-between mb-4">
@@ -1231,13 +1390,15 @@
               <h3 class="text-lg font-semibold tracking-tight">Générer des flashcards avec l’IA</h3>
               <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">PDF, Word, PowerPoint, Excel, images, texte, code, Markdown, CSV…</p>
             </div>
-            <button type="button" data-close-modal class="p-1.5 rounded-lg text-light-muted hover:bg-light-subtle dark:hover:bg-dark-subtle" aria-label="Fermer">✕</button>
+            <button type="button" data-close-modal class="nf-press w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:bg-light-subtle dark:hover:bg-dark-subtle" aria-label="Fermer">✕</button>
           </div>
-          <div id="ai-drop" class="border-2 border-dashed border-light-border dark:border-dark-border rounded-2xl p-5 text-center cursor-pointer bg-light-bg/60 dark:bg-dark-bg/60">
+          <div id="ai-drop" class="border-2 border-dashed border-light-border dark:border-dark-border rounded-2xl p-5 text-center cursor-pointer bg-light-bg/60 dark:bg-dark-bg/60 hover:border-light-accent/50 dark:hover:border-dark-accent/50 transition-colors">
             <input id="ai-file" type="file" multiple class="hidden" />
             <p id="ai-drop-label" class="text-sm font-medium">Glissez vos fichiers ou cliquez pour parcourir</p>
+            <div id="ai-preupload-status" class="mt-1.5 text-xs text-light-muted dark:text-dark-muted hidden"></div>
           </div>
           <textarea id="ai-hint" rows="2" maxlength="500" placeholder="Consigne facultative : « seulement les définitions », « niveau lycée », « en anglais »…" class="${inp} mt-3"></textarea>
+          <div id="ai-distress-alert" class="mt-3 hidden"></div>
           <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label class="text-sm font-medium text-light-muted dark:text-dark-muted">Paquet de destination
               <select id="ai-deck" class="${inp} mt-1.5 normal-case font-normal tracking-normal text-light-text dark:text-dark-text">
@@ -1248,18 +1409,63 @@
               <select id="ai-count" class="${inp} mt-1.5 normal-case font-normal tracking-normal text-light-text dark:text-dark-text"><option>10</option><option selected>20</option><option>30</option><option>50</option></select></label>
           </div>
           <div id="ai-newname-wrap" class="mt-3 ${deckId ? 'hidden' : ''}"><input id="ai-newname" type="text" placeholder="Nom du nouveau paquet (sinon proposé par l’IA)" class="${inp}" /></div>
+          <p class="mt-2.5 text-[11px] text-light-muted dark:text-dark-muted">Vos fichiers sont transmis de manière transitoire au service IA pour créer les cartes et ne sont pas conservés par le fournisseur. <button type="button" data-open-privacy class="underline hover:text-light-text dark:hover:text-dark-text">En savoir plus</button></p>
           <div id="ai-result" class="mt-4"></div>
           <div class="mt-5 flex items-center justify-end gap-2.5">
             <button type="button" data-close-modal class="px-4 py-2.5 rounded-xl text-sm font-medium border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle">Annuler</button>
-            <button id="ai-go" type="button" disabled class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-light-accent dark:bg-dark-accent disabled:opacity-40">Générer</button>
+            <button id="ai-go" type="button" disabled class="nf-press min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-light-accent dark:bg-dark-accent disabled:opacity-40">Générer</button>
           </div>
         </div>`, 'max-w-2xl');
 
       const $ = (id) => document.getElementById(id);
+      const stopProgress = () => { if (st.progressTimer) { clearInterval(st.progressTimer); st.progressTimer = null; } };
+      appState.modalCleanup = () => stopProgress();
+
+      const checkHintDistress = () => {
+        const box = $('ai-distress-alert');
+        if (!box) return false;
+        const flagged = detectPsychologicalDistress($('ai-hint')?.value || '');
+        if (flagged) {
+          box.innerHTML = renderDistressSupportHTML();
+          box.classList.remove('hidden');
+          if ($('ai-go')) $('ai-go').disabled = true;
+        } else {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          if ($('ai-go') && $('ai-go').dataset.mode !== 'add') $('ai-go').disabled = !st.files.length;
+        }
+        return flagged;
+      };
+      $('ai-hint').addEventListener('input', checkHintDistress);
+
+      // Pré-traitement immédiat des fichiers en arrière-plan dès leur sélection (Axe 3)
       const setFiles = (list) => {
         st.files = [...list].slice(0, 15);
+        st.prepared.clear();
         $('ai-drop-label').innerHTML = st.files.length ? st.files.map((f) => escapeHtml(f.name)).join(' · ') : 'Glissez vos fichiers ou cliquez pour parcourir';
-        $('ai-go').disabled = !st.files.length;
+        const statusEl = $('ai-preupload-status');
+        if (!st.files.length) {
+          statusEl.classList.add('hidden');
+          $('ai-go').disabled = true;
+          return;
+        }
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = `Préparation en arrière-plan (${st.files.length} fichier${st.files.length > 1 ? 's' : ''})…`;
+        if (!checkHintDistress()) $('ai-go').disabled = false;
+        let ready = 0;
+        st.files.forEach((f) => {
+          const p = fileToPart(f).then((part) => {
+            ready++;
+            if (statusEl) {
+              statusEl.textContent = ready === st.files.length
+                ? `${ready} fichier${ready > 1 ? 's' : ''} prêt${ready > 1 ? 's' : ''} à l’envoi`
+                : `Préparation en arrière-plan (${ready}/${st.files.length})…`;
+            }
+            return part;
+          });
+          p.catch(() => {});
+          st.prepared.set(f, p);
+        });
       };
       $('ai-drop').onclick = () => $('ai-file').click();
       $('ai-file').onchange = (e) => setFiles(e.target.files);
@@ -1267,17 +1473,61 @@
       $('ai-drop').ondrop = (e) => { e.preventDefault(); setFiles(e.dataTransfer.files); };
       $('ai-deck').onchange = (e) => $('ai-newname-wrap').classList.toggle('hidden', e.target.value !== '__new__');
 
+      function renderAiSkeleton() {
+        $('ai-result').innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs text-light-muted dark:text-dark-muted">
+              <span id="ai-step-msg">Analyse de vos documents et structuration des cartes…</span>
+              <span id="ai-step-pct" class="tabular-nums font-medium">15 %</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-light-subtle dark:bg-dark-subtle overflow-hidden">
+              <div id="ai-step-bar" class="h-full rounded-full bg-light-accent dark:bg-dark-accent nf-progress-accel" style="width:15%"></div>
+            </div>
+            <div class="space-y-2 pt-1" aria-busy="true">
+              <div class="p-3 rounded-xl border border-light-border/70 dark:border-dark-border/70 space-y-2"><div class="nf-skel h-4 w-3/4 rounded-md"></div><div class="nf-skel h-3.5 w-1/2 rounded-md"></div></div>
+              <div class="p-3 rounded-xl border border-light-border/70 dark:border-dark-border/70 space-y-2"><div class="nf-skel h-4 w-2/3 rounded-md"></div><div class="nf-skel h-3.5 w-5/6 rounded-md"></div></div>
+              <div class="p-3 rounded-xl border border-light-border/70 dark:border-dark-border/70 space-y-2"><div class="nf-skel h-4 w-4/5 rounded-md"></div><div class="nf-skel h-3.5 w-3/5 rounded-md"></div></div>
+            </div>
+          </div>`;
+        let pct = 15;
+        const steps = [
+          [28, 'Extraction des notions clés…'],
+          [52, 'Rédaction des questions et réponses…'],
+          [74, 'Vérification de la clarté pédagogique…'],
+          [86, 'Finalisation de vos flashcards…'],
+        ];
+        let idx = 0;
+        stopProgress();
+        st.progressTimer = setInterval(() => {
+          pct = Math.min(90, pct + (pct < 60 ? 7 : 3));
+          const bar = $('ai-step-bar'), pctEl = $('ai-step-pct'), msgEl = $('ai-step-msg');
+          if (bar) bar.style.width = pct + '%';
+          if (pctEl) pctEl.textContent = pct + ' %';
+          if (msgEl && idx < steps.length && pct >= steps[idx][0]) {
+            msgEl.textContent = steps[idx][1];
+            idx++;
+          }
+        }, 900);
+      }
+
       function renderResult(title) {
-        const r = $('ai-result');
-        r.innerHTML = `
-          <div class="flex items-center justify-between mb-2 text-xs"><span class="font-semibold uppercase tracking-wider text-light-muted dark:text-dark-muted">${st.cards.length} cartes générées — décochez celles à ignorer</span></div>
-          <div class="space-y-2 max-h-72 overflow-y-auto pr-1">${st.cards.map((c, i) => `
-            <label class="flex gap-3 items-start p-3 rounded-xl border border-light-border dark:border-dark-border text-sm cursor-pointer">
-              <input type="checkbox" data-i="${i}" checked class="mt-1 w-4 h-4 accent-[rgb(var(--l-accent))] dark:accent-[rgb(var(--d-accent))]" />
-              <span><span class="font-medium">${renderCardContent(c.front)}</span><br><span class="text-light-muted dark:text-dark-muted">${renderCardContent(c.back)}</span></span>
-            </label>`).join('')}</div>`;
-        const go = $('ai-go'); go.textContent = 'Ajouter au paquet'; go.disabled = false; go.dataset.mode = 'add';
-        if (title && !$('ai-newname').value.trim()) $('ai-newname').value = title;
+        stopProgress();
+        const bar = $('ai-step-bar'), pctEl = $('ai-step-pct');
+        if (bar) bar.style.width = '100%';
+        if (pctEl) pctEl.textContent = '100 %';
+        setTimeout(() => {
+          const r = $('ai-result');
+          if (!r) return;
+          r.innerHTML = `
+            <div class="flex items-center justify-between mb-2 text-xs"><span class="font-semibold text-light-muted dark:text-dark-muted">${st.cards.length} cartes générées — décochez celles à ignorer</span></div>
+            <div class="space-y-2 max-h-72 overflow-y-auto pr-1 nf-mask-reveal">${st.cards.map((c, i) => `
+              <label class="flex gap-3 items-start p-3 rounded-xl border border-light-border dark:border-dark-border text-sm cursor-pointer">
+                <input type="checkbox" data-i="${i}" checked class="mt-1 w-4 h-4 accent-[rgb(var(--l-accent))] dark:accent-[rgb(var(--d-accent))]" />
+                <span><span class="font-medium">${renderCardContent(c.front)}</span><br><span class="text-light-muted dark:text-dark-muted">${renderCardContent(c.back)}</span></span>
+              </label>`).join('')}</div>`;
+          const go = $('ai-go'); go.textContent = 'Ajouter au paquet'; go.disabled = false; go.dataset.mode = 'add';
+          if (title && !$('ai-newname').value.trim()) $('ai-newname').value = title;
+        }, 160);
       }
 
       $('ai-go').onclick = async () => {
@@ -1297,11 +1547,21 @@
           showToast(`${chosen.length} cartes ajoutées à « ${deck.name} ».`, 'success');
           return;
         }
-        go.disabled = true; go.textContent = 'Analyse en cours…';
-        $('ai-result').innerHTML = '<p class="text-sm text-light-muted dark:text-dark-muted">Lecture des fichiers puis génération… cela peut prendre jusqu’à une minute.</p>';
+        if (checkHintDistress()) return;
+        go.disabled = true; go.textContent = 'Génération…';
+        renderAiSkeleton();
         try {
           const parts = [];
-          for (const f of st.files) parts.push(await fileToPart(f));
+          for (const f of st.files) {
+            const part = st.prepared.has(f) ? await st.prepared.get(f) : await fileToPart(f);
+            if (part.type === 'text' && detectPsychologicalDistress(part.text)) {
+              stopProgress();
+              $('ai-result').innerHTML = renderDistressSupportHTML();
+              go.disabled = false; go.textContent = 'Générer';
+              return;
+            }
+            parts.push(part);
+          }
           if (JSON.stringify(parts).length > AI_MAX_PAYLOAD) throw new Error('Fichiers trop volumineux (9 Mo maximum au total).');
           const token = await cloud.user.getIdToken();
           const resp = await fetch('https://nojiflow.jeremy-cardoso-78.workers.dev', {
@@ -1328,6 +1588,7 @@
           }
           renderResult(data.title);
         } catch (err) {
+          stopProgress();
           const msg = err.message || 'Échec de la génération.';
           $('ai-result').innerHTML = `<p class="text-sm text-rose-600 dark:text-rose-400">${escapeHtml(msg)}</p>`;
           go.disabled = false; go.textContent = 'Réessayer';
@@ -1387,6 +1648,15 @@
           <select id="pf-goal" class="${F_INPUT}">${[1, 5, 10, 20, 30, 50].map((n) => `<option value="${n}" ${+P.goal === n ? 'selected' : ''}>${n} carte${n > 1 ? 's' : ''} par jour</option>`).join('')}</select>
           <p class="text-xs text-light-muted dark:text-dark-muted mt-1.5">Votre flamme s’allume chaque jour où cet objectif est atteint.</p>
           <div class="mt-6 flex justify-end gap-2.5"><button type="button" data-close-modal class="${F_BTN}">Annuler</button><button type="submit" class="${F_PRIMARY}">Enregistrer</button></div>
+          <div class="mt-6 pt-4 border-t border-light-border/80 dark:border-dark-border/80 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-light-muted dark:text-dark-muted">Données personnelles &amp; RGPD</span>
+              <button type="button" data-open-privacy class="text-xs font-medium text-light-accent dark:text-dark-accent hover:underline">Politique de confidentialité</button>
+            </div>
+            <button id="pf-delete-account-btn" type="button" class="nf-press w-full py-2.5 px-3 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
+              Supprimer définitivement mon compte et toutes mes données
+            </button>
+          </div>
         </form>`, 'max-w-md');
       const $ = (id) => document.getElementById(id);
       const paint = () => {
@@ -1398,6 +1668,15 @@
       document.querySelectorAll('#profile-form [data-emoji]').forEach((b) => (b.onclick = () => { P.emoji = b.dataset.emoji; paint(); }));
       document.querySelectorAll('#profile-form [data-color]').forEach((b) => (b.onclick = () => { P.color = b.dataset.color; paint(); }));
       $('pf-name').oninput = paint; $('pf-bio').oninput = paint; paint();
+      $('pf-delete-account-btn')?.addEventListener('click', () => {
+        openConfirmModal({
+          title: 'Supprimer définitivement votre compte ?',
+          message: 'Cette action efface réellement et irréversiblement votre compte, tous vos paquets, vos images/dessins, votre profil sur Firestore et vos données locales (droit à l’effacement RGPD).',
+          confirmLabel: 'Effacer définitivement',
+          danger: true,
+          onConfirm: () => deleteAccountAndAllData(),
+        });
+      });
       $('profile-form').onsubmit = (e) => {
         e.preventDefault();
         P.name = $('pf-name').value.trim(); P.bio = $('pf-bio').value.trim(); P.goal = +$('pf-goal').value || 1;
@@ -1612,9 +1891,159 @@
       };
     }
 
+    /** Suppression réelle et définitive du compte + de toutes les données (RGPD Art. 17) */
+    async function deleteAccountAndAllData() {
+      showToast('Effacement définitif de vos données en cours…', 'info');
+      const uid = cloud.user?.uid;
+      try {
+        unsubscribeCloudListeners();
+
+        if (cloud.db && uid) {
+          const { profileDoc, decksCol } = getUserFirestoreRefs(uid);
+
+          // 1. Supprimer tous les paquets personnels (et nettoyer les paquets partagés)
+          const decksSnap = await getDocs(decksCol);
+          for (const d of decksSnap.docs) {
+            const data = d.data();
+            if (data.shareId) {
+              try {
+                const sRef = sharedDocRef(data.shareId);
+                const sSnap = await getDoc(sRef);
+                if (sSnap.exists()) {
+                  const sData = sSnap.data();
+                  const others = (sData.memberUids || []).filter((id) => id !== uid);
+                  if (sData.ownerUid === uid && others.length === 0) {
+                    await deleteDoc(sRef);
+                  } else {
+                    await updateDoc(sRef, { memberUids: arrayRemove(uid) });
+                  }
+                }
+              } catch (e) { console.warn('Nettoyage partage :', e); }
+            }
+            await deleteDoc(d.ref);
+          }
+
+          // 2. Supprimer tous les médias cloud appartenant à l'utilisateur
+          try {
+            const mediaCol = collection(cloud.db, 'artifacts', appId, 'media');
+            const myMedia = await getDocs(query(mediaCol, where('ownerUid', '==', uid)));
+            for (const m of myMedia.docs) await deleteDoc(m.ref);
+          } catch (e) { console.warn('Nettoyage médias :', e); }
+
+          try {
+            const legacyMediaCol = collection(cloud.db, 'artifacts', appId, 'users', uid, 'media');
+            const legacySnap = await getDocs(legacyMediaCol);
+            for (const m of legacySnap.docs) await deleteDoc(m.ref);
+          } catch (e) { console.warn('Nettoyage médias hérités :', e); }
+
+          // 3. Supprimer le document profil
+          await deleteDoc(profileDoc).catch(() => {});
+        }
+
+        // 4. Purger tout le stockage local (IndexedDB + localStorage + sessionStorage)
+        mediaCache.clear();
+        mediaTried.clear();
+        try {
+          if (mediaDb) {
+            mediaDb.close();
+            mediaDb = null;
+          }
+          indexedDB.deleteDatabase('nojiflow_media');
+        } catch (e) {}
+        try {
+          localStorage.removeItem(LEGACY_STORAGE_KEY);
+          localStorage.removeItem('nojiflow_prefs');
+          sessionStorage.clear();
+        } catch (e) {}
+
+        // 5. Supprimer définitivement le compte Firebase Auth
+        if (cloud.user) {
+          try {
+            await deleteUser(cloud.user);
+          } catch (authErr) {
+            if (authErr?.code === 'auth/requires-recent-login') {
+              await signOut(cloud.auth).catch(() => {});
+              showToast('Données supprimées. Reconnectez-vous une fois puis relancez la suppression pour fermer définitivement l’identifiant Auth.', 'info');
+              return;
+            }
+            throw authErr;
+          }
+        }
+
+        appState.data.decks = [];
+        appState.data.folders = [];
+        appState.data.stats = { reviewedToday: 0, lastReviewDate: null, streak: 0, activeDays: [] };
+        appState.view = 'dashboard';
+        renderApp();
+        updateHeaderAccountUI();
+        updateHeaderStats();
+        showToast('Compte et données définitivement supprimés.', 'success');
+      } catch (err) {
+        console.error('Erreur suppression compte :', err);
+        showToast('Erreur lors de la suppression complète : ' + (err?.message || 'réessayez.'), 'error');
+      }
+    }
+
+    /** Modale complète Politique de confidentialité & RGPD accessible partout */
+    function openPrivacyModal() {
+      openModal(`
+        <div class="p-6 max-h-[88vh] overflow-y-auto space-y-4 text-sm leading-relaxed">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-xl font-bold tracking-tight">Politique de confidentialité &amp; RGPD</h3>
+              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">Dernière mise à jour : décembre 2026 — NojiFlow</p>
+            </div>
+            <button type="button" data-close-modal class="nf-press w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:bg-light-subtle dark:hover:bg-dark-subtle" aria-label="Fermer">✕</button>
+          </div>
+
+          <section class="space-y-1.5">
+            <h4 class="font-semibold">1. Données collectées</h4>
+            <p class="text-xs text-light-muted dark:text-dark-muted">
+              NojiFlow collecte uniquement les données nécessaires à la synchronisation de vos flashcards : adresse e-mail, nom d’affichage et identifiant Firebase (si vous créez un compte ou utilisez Google Sign-In), contenu de vos paquets, cartes, images/dessins, progression de répétition espacée (SRS), dossiers, préférences d’apparence et dates de série quotidienne. Aucun traceur publicitaire ni outil d’analyse comportementale n’est utilisé.
+            </p>
+          </section>
+
+          <section class="space-y-1.5">
+            <h4 class="font-semibold">2. Utilisation de l’intelligence artificielle</h4>
+            <p class="text-xs text-light-muted dark:text-dark-muted">
+              La fonctionnalité optionnelle « Générer avec l’IA » envoie vos fichiers sélectionnés et votre consigne facultative de manière chiffrée (HTTPS) vers notre Worker Cloudflare puis vers le fournisseur de modèle IA uniquement pour produire des flashcards. Ces contenus ne sont pas conservés par le Worker et ne sont pas utilisés pour entraîner des modèles. Un garde-fou local bloque tout message exprimant une détresse psychologique afin d’afficher immédiatement des ressources d’aide (3114).
+            </p>
+          </section>
+
+          <section class="space-y-1.5">
+            <h4 class="font-semibold">3. Sous-traitants (services tiers)</h4>
+            <ul class="text-xs text-light-muted dark:text-dark-muted space-y-1 list-disc pl-4">
+              <li><strong>Google Firebase (Google Ireland Ltd / Google LLC)</strong> : authentification et stockage Cloud Firestore (règles d’accès strictes par propriétaire).</li>
+              <li><strong>Cloudflare, Inc.</strong> : exécution du Worker API pour la génération IA et diffusion web sécurisée.</li>
+              <li><strong>GitHub, Inc.</strong> : hébergement du code et distribution des installeurs Desktop (sans envoi de données utilisateur).</li>
+            </ul>
+          </section>
+
+          <section class="space-y-1.5">
+            <h4 class="font-semibold">4. Gratuité, résiliation &amp; absence d’abonnement</h4>
+            <p class="text-xs text-light-muted dark:text-dark-muted">
+              NojiFlow est actuellement entièrement gratuit, sans abonnement payant ni essai reconductible. En cas d’offre payante ultérieure, la résiliation sera garantie en 3 clics maximum et un rappel automatique sera envoyé avant toute fin d’essai gratuit.
+            </p>
+          </section>
+
+          <section class="space-y-1.5">
+            <h4 class="font-semibold">5. Vos droits (accès, export, effacement réel)</h4>
+            <p class="text-xs text-light-muted dark:text-dark-muted">
+              Conformément au RGPD, vous pouvez exporter vos paquets en CSV à tout moment ou supprimer définitivement votre compte, vos paquets, vos médias cloud et vos données locales depuis <strong>Mon profil → Supprimer définitivement mon compte</strong>.
+            </p>
+          </section>
+
+          <div class="pt-3 border-t border-light-border/70 dark:border-dark-border/70 flex flex-wrap items-center justify-between gap-2">
+            <a href="privacy.html" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-light-accent dark:text-dark-accent hover:underline">Ouvrir la version complète (privacy.html)</a>
+            <button type="button" data-close-modal class="${F_PRIMARY}">Fermer</button>
+          </div>
+        </div>`, 'max-w-xl');
+    }
+
     /* ---- Délégation des clics ---- */
     document.addEventListener('click', (e) => {
       const t = e.target;
+      if (t.closest('[data-open-privacy]')) { toggleAccountDropdown(false); return openPrivacyModal(); }
       if (t.closest('#header-streak-btn')) return openStreakModal();
       if (t.closest('#dd-profile')) { toggleAccountDropdown(false); return openProfileModal(); }
       if (t.closest('#dd-join')) { toggleAccountDropdown(false); return openJoinModal(); }
@@ -1661,11 +2090,11 @@
         cards: [
           createCardObject(
             'Comment fonctionne la répétition espacée sur NojiFlow ?',
-            'Chaque carte revient juste avant que vous ne l’oubliez.\n\nPlus vous répondez facilement, plus l’intervalle avant la prochaine révision s’allonge automatiquement (`10 min` → `1 j` → `3 j` → plusieurs semaines).'
+            'Chaque carte revient juste avant que vous ne l’oubliez.\n\nPlus vous répondez facilement, plus l’intervalle avant la prochaine révision s’allonge automatiquement (`10 min`, puis `1 j`, `3 j`, et plusieurs semaines).'
           ),
           createCardObject(
             'À quoi servent les 4 boutons d’évaluation sous une carte ?',
-            '• `À revoir` (Rouge) : la carte revient très vite (`1 min`) dans cette session.\n• `Difficile` (Orange) : délai court (`6-10 min` ou intervalle réduit × 1,2).\n• `Bien` (Vert) : progression optimale (`10 min` → `1 j` → `3 j`…).\n• `Facile` (Bleu/Violet) : repousse directement à plusieurs jours (`4 j`+).'
+            '- `À revoir` (Rouge) : la carte revient très vite (`1 min`) dans cette session.\n- `Difficile` (Orange) : délai court (`6-10 min` ou intervalle réduit × 1,2).\n- `Bien` (Vert) : progression optimale (`10 min`, puis `1 j`, `3 j`…).\n- `Facile` (Bleu/Violet) : repousse directement à plusieurs jours (`4 j`+).'
           ),
           createCardObject(
             'Comment accéder à mes flashcards sur tous mes appareils ?',
@@ -1763,13 +2192,13 @@
       cloud.initialDecksLoaded = false;
     }
 
-    /** Sauvegarde un paquet dans Firestore (si connecté) ou conserve en mémoire locale */
-    async function persistDeck(deck) {
+    /** Sauvegarde un paquet dans Firestore avec mise à jour optimiste et rollback en cas d'échec */
+    async function persistDeck(deck, rollbackSnapshot = null) {
       deck.updatedAt = Date.now();
 
       if (!cloud.db || !cloud.user) {
         syncGuestBackupFromState();
-        return;
+        return true;
       }
       if (deck.shareId) return persistSharedDeck(deck);
 
@@ -1785,18 +2214,27 @@
           cards: Array.isArray(deck.cards) ? deck.cards : [],
         });
         setSyncStatus('synced');
+        return true;
       } catch (err) {
         console.error('Erreur sauvegarde paquet Firestore :', err);
+        if (rollbackSnapshot) {
+          Object.assign(deck, rollbackSnapshot);
+          renderApp();
+        }
         setSyncStatus('error');
-        showToast('Erreur de synchronisation du paquet.', 'error');
+        showToast('Synchronisation refusée : modification annulée.', 'error');
+        return false;
       }
     }
 
-    /** Supprime un paquet de Firestore (si connecté) */
-    async function removeDeckPersistence(deckId) {
+    /** Supprime un paquet et ses médias de Firestore (avec rollback si erreur cloud) */
+    async function removeDeckPersistence(deckId, removedDeck = null) {
+      if (removedDeck && Array.isArray(removedDeck.cards)) {
+        removedDeck.cards.forEach(delCardMedia);
+      }
       if (!cloud.db || !cloud.user) {
         syncGuestBackupFromState();
-        return;
+        return true;
       }
 
       try {
@@ -1804,10 +2242,16 @@
         const { deckDoc } = getUserFirestoreRefs(cloud.user.uid);
         await deleteDoc(deckDoc(deckId));
         setSyncStatus('synced');
+        return true;
       } catch (err) {
         console.error('Erreur suppression paquet Firestore :', err);
+        if (removedDeck) {
+          appState.data.decks.push(removedDeck);
+          renderApp();
+        }
         setSyncStatus('error');
-        showToast('Erreur lors de la suppression sur le cloud.', 'error');
+        showToast('Suppression cloud impossible : paquet restauré.', 'error');
+        return false;
       }
     }
 
@@ -2202,8 +2646,8 @@
           statusText: 'Synchronisé',
         },
         syncing: {
-          dotClass: 'w-2 h-2 rounded-full bg-light-accent dark:bg-dark-accent animate-pulse shrink-0',
-          statusText: 'Synchronisation...',
+          dotClass: 'w-2 h-2 rounded-full bg-light-accent dark:bg-dark-accent shrink-0',
+          statusText: 'Synchronisation…',
         },
         local: {
           dotClass: 'w-2 h-2 rounded-full bg-neutral-400 shrink-0',
@@ -2248,7 +2692,7 @@
        THÈMES FAÇON LIVRES : un thème pour le mode clair, un pour le sombre
     ------------------------------------------------------------------- */
     const NF_THEMES = {"original": {"name": "Original", "l": ["#ffffff", "#000000", "#622013"], "d": ["#000000", "#ffffff", "#622013"]}, "papier": {"name": "Papier", "l": ["#f5f3ee", "#262421", "#622013"], "d": ["#141311", "#e7e3da", "#622013"]}, "tranquille": {"name": "Tranquille", "l": ["#e8e8ea", "#3a3a3c", "#622013"], "d": ["#1c1c1e", "#d1d1d6", "#622013"]}, "calme": {"name": "Calme", "l": ["#f4e9d6", "#3d3428", "#622013"], "d": ["#14110e", "#e9dfcf", "#622013"]}, "concentration": {"name": "Concentration", "l": ["#f8f1da", "#2f2a1d", "#622013"], "d": ["#14120e", "#efe3c2", "#622013"]}, "gras": {"name": "Gras", "l": ["#ffffff", "#000000", "#622013"], "d": ["#000000", "#ffffff", "#622013"]}};
-    function nfGetThemes() { const d = document.documentElement.dataset; return { light: d.themeLight || 'papier', dark: d.themeDark || 'calme' }; }
+    function nfGetThemes() { const d = document.documentElement.dataset; return { light: d.themeLight || 'original', dark: d.themeDark || 'original' }; }
     function nfSetTheme(mode, id) {
       if (!NF_THEMES[id]) return;
       document.documentElement.dataset[mode === 'dark' ? 'themeDark' : 'themeLight'] = id;
@@ -2332,7 +2776,7 @@
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
                 Retour
               </button>
-              <span class="text-xs font-semibold uppercase tracking-wider text-light-muted dark:text-dark-muted">Thème</span>
+              <span class="text-xs font-semibold text-light-muted dark:text-dark-muted">Thème</span>
               ${DD_CLOSE_BTN_HTML}
             </div>
             ${nfThemePickerHTML()}
@@ -2354,7 +2798,7 @@
         synced:
           '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Synchronisé</span>',
         syncing:
-          '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/10 text-light-accent dark:bg-dark-accent/15 dark:text-dark-accent"><span class="w-1.5 h-1.5 rounded-full bg-light-accent dark:bg-dark-accent animate-pulse"></span>Synchronisation...</span>',
+          '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/10 text-light-accent dark:bg-dark-accent/15 dark:text-dark-accent"><span class="w-1.5 h-1.5 rounded-full bg-light-accent dark:bg-dark-accent"></span>Synchronisation…</span>',
         local:
           '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-subtle text-light-muted dark:bg-dark-subtle dark:text-dark-muted"><span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>Mode local</span>',
         error:
@@ -2366,7 +2810,7 @@
           <div class="p-2 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="text-xs font-semibold uppercase tracking-wider text-light-muted dark:text-dark-muted truncate">Session locale</span>
+                <span class="text-xs font-semibold text-light-muted dark:text-dark-muted truncate">Session locale</span>
                 ${statusBadge}
               </div>
               ${DD_CLOSE_BTN_HTML}
@@ -2377,8 +2821,11 @@
             <button id="dd-open-login" type="button" class="w-full py-2.5 px-3 rounded-xl text-sm font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover transition-colors">
               Se connecter / Créer un compte
             </button>
-            <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70">
+            <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70 space-y-1.5">
               ${nfThemeSubmenuTriggerHTML()}
+              <button type="button" data-open-privacy class="w-full py-2 px-3 rounded-xl text-xs font-medium text-left text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                Confidentialité &amp; RGPD
+              </button>
             </div>
           </div>
         `;
@@ -2422,7 +2869,7 @@
 
           <div class="rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border p-2.5">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-light-muted dark:text-dark-muted">ID utilisateur</span>
+              <span class="text-[11px] font-medium text-light-muted dark:text-dark-muted">Identifiant utilisateur</span>
               <button id="dd-copy-uid" type="button" class="text-[11px] font-medium text-blue-600 dark:text-dark-accentSoft hover:underline">Copier</button>
             </div>
             <div class="text-[11px] font-mono text-light-muted dark:text-dark-muted break-all select-all">${escapeHtml(cloud.user.uid)}</div>
@@ -2449,6 +2896,9 @@
               </button>
             `
             }
+            <button type="button" data-open-privacy class="w-full py-2 px-3 rounded-xl text-xs font-medium text-left text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+              Confidentialité &amp; RGPD
+            </button>
             <button id="dd-signout-btn" type="button" class="w-full py-2 px-3 rounded-xl text-xs font-medium text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors flex items-center gap-2">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
               ${hasEmailAccount ? 'Se déconnecter' : 'Passer en mode local'}
@@ -2468,8 +2918,13 @@
         renderAccountDropdown();
       });
 
-      document.getElementById('dd-copy-uid')?.addEventListener('click', () => {
+      document.getElementById('dd-copy-uid')?.addEventListener('click', (e) => {
         if (copyTextToClipboard(cloud.user.uid)) {
+          const btn = e.currentTarget;
+          if (btn) {
+            btn.innerHTML = '<span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 nf-icon-swap"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline class="nf-check-path" points="20 6 9 17 4 12"></polyline></svg>Copié</span>';
+            setTimeout(() => { if (btn.isConnected) btn.textContent = 'Copier'; }, 1400);
+          }
           showToast('Identifiant utilisateur copié.', 'success');
         }
       });
@@ -3195,15 +3650,19 @@
       const container = document.getElementById('toast-container');
       if (!container) return;
 
+      if (type === 'success' && typeof navigator !== 'undefined' && navigator.vibrate) {
+        try { navigator.vibrate(12); } catch (e) {}
+      }
+
       const styles = {
         success:
-          'border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-dark-card text-light-text dark:text-dark-text',
+          'border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-dark-card text-light-text dark:text-dark-text nf-success-pop',
         error:
           'border-rose-200 dark:border-rose-500/30 bg-white dark:bg-dark-card text-light-text dark:text-dark-text',
         info: 'border-light-border dark:border-dark-border bg-white dark:bg-dark-card text-light-text dark:text-dark-text',
       };
       const icons = {
-        success: '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>',
+        success: '<span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline class="nf-check-path" points="20 6 9 17 4 12"></polyline></svg></span>',
         error: '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>',
         info: '<span class="w-2.5 h-2.5 rounded-full bg-blue-500 dark:bg-dark-accentSoft shrink-0"></span>',
       };
@@ -3214,20 +3673,21 @@
       container.appendChild(toast);
 
       setTimeout(() => {
-        toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+        toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
         toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        setTimeout(() => toast.remove(), 260);
-      }, 3200);
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 210);
+      }, 3000);
     }
 
     function openModal(htmlContent, maxWidthClass = 'max-w-xl') {
       const backdrop = document.getElementById('modal-backdrop');
       const container = document.getElementById('modal-container');
-      container.className = `w-full ${maxWidthClass} bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-2xl shadow-2xl overflow-hidden animate-fade-slide my-auto`;
+      container.className = `w-full ${maxWidthClass} bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-2xl shadow-2xl overflow-hidden nf-mask-reveal my-auto`;
       container.innerHTML = htmlContent;
       backdrop.classList.remove('hidden');
       backdrop.classList.add('flex');
+      document.body.classList.add('nf-modal-open');
     }
 
     function closeModal() {
@@ -3235,6 +3695,7 @@
       const container = document.getElementById('modal-container');
       backdrop.classList.add('hidden');
       backdrop.classList.remove('flex');
+      document.body.classList.remove('nf-modal-open');
       container.innerHTML = '';
       appState.csvImportState = null;
       if (appState.modalCleanup) { appState.modalCleanup(); appState.modalCleanup = null; }
@@ -3465,11 +3926,24 @@
         const sbtn = 'px-2.5 py-1.5 rounded-lg border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle text-xs font-medium';
         async function addImageFile(side, file) {
           if (!file || !file.type.startsWith('image/')) return;
+          const id = generateId('media');
+          // Aperçu instantané (0 ms) + compression/pré-upload en arrière-plan
+          const previewUrl = URL.createObjectURL(file);
+          mediaCache.set(id, { kind: 'image', url: previewUrl });
+          draft[side].push(id); added.add(id); renderBars();
           try {
-            const id = generateId('media');
-            putMedia(id, { kind: 'image', url: await compressImage(file) });
-            draft[side].push(id); added.add(id); renderBars();
-          } catch (err) { showToast('Image illisible.', 'error'); }
+            const compressed = await compressImage(file);
+            URL.revokeObjectURL(previewUrl);
+            putMedia(id, { kind: 'image', url: compressed });
+            renderBars();
+          } catch (err) {
+            URL.revokeObjectURL(previewUrl);
+            draft[side] = draft[side].filter((x) => x !== id);
+            added.delete(id);
+            mediaCache.delete(id);
+            renderBars();
+            showToast('Image illisible.', 'error');
+          }
         }
         function renderBars() {
           ['front', 'back'].forEach((side) => {
@@ -4290,11 +4764,19 @@ Merci;Thank you"
           <div class="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
             <h2 class="text-[22px] font-bold tracking-tight">Vos paquets</h2>
             <div class="flex flex-wrap items-center gap-2">
-              <button id="dash-import-csv-btn" type="button" class="nf-press inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-sm font-semibold bg-light-card dark:bg-dark-card hover:bg-light-subtle dark:hover:bg-dark-subtle md:hidden">Importer un CSV</button>
               <button type="button" data-ai-gen="" class="nf-press inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-sm font-semibold bg-light-card dark:bg-dark-card hover:bg-light-subtle dark:hover:bg-dark-subtle" title="Générer des cartes depuis vos fichiers">Générer avec l’IA</button>
               <button id="dash-add-card-btn" type="button" class="nf-press inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-sm font-semibold bg-light-card dark:bg-dark-card hover:bg-light-subtle dark:hover:bg-dark-subtle">Ajouter une carte</button>
-              <button type="button" data-folder-new class="nf-press inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-sm font-semibold bg-light-card dark:bg-dark-card hover:bg-light-subtle dark:hover:bg-dark-subtle">Créer un dossier</button>
-              <button id="dash-create-deck-btn" type="button" class="nf-press inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-sm font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover">
+              <details class="nf-menu relative">
+                <summary class="nf-press inline-flex items-center gap-1 min-h-[44px] px-3.5 rounded-full text-sm font-medium bg-light-card dark:bg-dark-card hover:bg-light-subtle dark:hover:bg-dark-subtle cursor-pointer select-none" aria-label="Autres actions">
+                  Plus
+                  <svg class="w-3.5 h-3.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="absolute right-0 mt-1.5 w-48 z-30 p-1.5 rounded-2xl bg-light-bg dark:bg-dark-card border border-light-border dark:border-dark-border shadow-xl space-y-0.5">
+                  <button type="button" data-folder-new class="w-full text-left min-h-[40px] px-3 rounded-xl text-sm font-medium hover:bg-light-subtle dark:hover:bg-dark-subtle">Créer un dossier</button>
+                  <button id="dash-import-csv-btn" type="button" class="w-full text-left min-h-[40px] px-3 rounded-xl text-sm font-medium hover:bg-light-subtle dark:hover:bg-dark-subtle">Importer un CSV</button>
+                </div>
+              </details>
+              <button id="dash-create-deck-btn" type="button" class="nf-press inline-flex items-center gap-1.5 min-h-[46px] px-5 rounded-full text-sm font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 Créer un paquet
               </button>
@@ -4370,11 +4852,10 @@ Merci;Thank you"
               confirmLabel: 'Supprimer',
               danger: true,
               onConfirm: async () => {
-                if (!deck.shareId) deck.cards.forEach(delCardMedia);
                 appState.data.decks = appState.data.decks.filter((d) => d.id !== deckId);
                 renderApp();
-                await removeDeckPersistence(deckId);
-                showToast(`Paquet « ${deck.name} » supprimé.`, 'info');
+                const ok = await removeDeckPersistence(deckId, deck.shareId ? null : deck);
+                if (ok) showToast(`Paquet « ${deck.name} » supprimé.`, 'success');
               },
             });
           }
@@ -4577,7 +5058,7 @@ Merci;Thank you"
           <section class="grid grid-cols-[112px_1fr] sm:grid-cols-[200px_1fr] gap-5 sm:gap-10 items-center animate-fade-slide" aria-label="Paquet">
             <div class="self-start sm:self-center">${nfCoverHTML(deck)}</div>
             <div class="min-w-0">
-              <p class="text-[13px] font-semibold uppercase tracking-[0.06em] text-light-accent dark:text-dark-accent">${deck.shareId ? 'Paquet partagé' : 'Paquet'}</p>
+              <p class="text-[13px] font-semibold text-light-accent dark:text-dark-accent">${deck.shareId ? 'Paquet partagé' : 'Paquet'}</p>
               <h1 class="text-[26px] sm:text-[34px] font-bold leading-tight tracking-tight mt-1 break-words">${escapeHtml(deck.name)}</h1>
               <p class="text-[15px] text-light-muted dark:text-dark-muted mt-1">${n} carte${n > 1 ? 's' : ''} · ${counts.totalDue > 0 ? `<span class="font-semibold text-light-text dark:text-dark-text">${counts.totalDue} pour aujourd’hui</span>` : 'rien à réviser aujourd’hui'}</p>
               <div class="hidden sm:flex gap-8 mt-5">${stat('new')}${stat('learning')}${stat('mastered')}</div>
@@ -4609,7 +5090,7 @@ Merci;Thank you"
             ${filterPills.map((p) => `<button type="button" aria-pressed="${filter === p.id}" data-manage-filter="${p.id}" class="${filter === p.id ? 'nf-press min-h-[44px] px-4 rounded-full text-sm font-semibold bg-light-text text-light-bg dark:bg-dark-text dark:text-dark-bg' : chip}">${p.label}</button>`).join('')}
           </div>
 
-          <div class="mt-4 space-y-2.5">
+          <div id="manage-cards-list" class="mt-4 space-y-2.5">
             ${filteredCards.length
               ? filteredCards.map((card) => renderManageCardRowHTML(card, now)).join('')
               : `<div class="rounded-[18px] bg-light-card dark:bg-dark-card p-10 text-center text-[15px] text-light-muted dark:text-dark-muted">${deck.cards.length ? 'Aucune carte ne correspond à votre recherche.' : 'Ce paquet est encore vide. Ajoutez votre première flashcard.'}</div>`}
@@ -4687,15 +5168,31 @@ Merci;Thank you"
       });
 
       const searchInput = document.getElementById('manage-search-input');
+      let searchDebounce = null;
       searchInput?.addEventListener('input', (e) => {
         appState.manageSearch = e.target.value;
-        const pos = e.target.selectionStart;
-        renderManageView(container, deck);
-        const nextInput = document.getElementById('manage-search-input');
-        if (nextInput) {
-          nextInput.focus();
-          nextInput.setSelectionRange(pos, pos);
-        }
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(() => {
+          const listEl = document.getElementById('manage-cards-list');
+          if (!listEl) return;
+          const qLive = (appState.manageSearch || '').trim().toLowerCase();
+          const nowLive = Date.now();
+          const liveFiltered = deck.cards.filter((card) => {
+            if (qLive && !card.front.toLowerCase().includes(qLive) && !card.back.toLowerCase().includes(qLive)) return false;
+            if (filter === 'all') return true;
+            if (filter === 'due') return card.status === 'review' && !card.frozen && (card.due || 0) <= nowLive;
+            if (filter === 'priority') return Boolean(card.priority);
+            return cardCategory(card) === filter;
+          });
+          liveFiltered.sort((a, b) => {
+            if (sort === 'oldest') return -byRecent(a, b);
+            if (sort === 'due') return Number(Boolean(a.frozen)) - Number(Boolean(b.frozen)) || (a.due || 0) - (b.due || 0);
+            return byRecent(a, b);
+          });
+          listEl.innerHTML = liveFiltered.length
+            ? liveFiltered.map((card) => renderManageCardRowHTML(card, nowLive)).join('')
+            : `<div class="rounded-[18px] bg-light-card dark:bg-dark-card p-10 text-center text-[15px] text-light-muted dark:text-dark-muted">${deck.cards.length ? 'Aucune carte ne correspond à votre recherche.' : 'Ce paquet est encore vide. Ajoutez votre première flashcard.'}</div>`;
+        }, 120);
       });
 
       container.querySelectorAll('[data-manage-filter]').forEach((btn) => {
@@ -4705,67 +5202,102 @@ Merci;Thank you"
         });
       });
 
-      container.querySelectorAll('[data-card-action]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const action = btn.dataset.cardAction;
-          const cardId = btn.dataset.cardId;
-          const card = deck.cards.find((c) => c.id === cardId);
-          if (!card) return;
-          if (action !== 'more') closeManageMenus();
+      document.getElementById('manage-cards-list')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-card-action]');
+        if (!btn) return;
+        const action = btn.dataset.cardAction;
+        const cardId = btn.dataset.cardId;
+        const card = deck.cards.find((c) => c.id === cardId);
+        if (!card) return;
+        if (action !== 'more') closeManageMenus();
 
-          if (action === 'more') {
-            const open = !appState.openMore.has(cardId);
-            closeManageMenus();
-            if (open) {
-              appState.openMore.add(cardId);
-              container.querySelector(`[data-card-menu="${cardId}"]`).classList.remove('hidden');
-              document.getElementById('manage-menu-overlay').classList.remove('hidden');
-              btn.setAttribute('aria-expanded', 'true');
-            }
-            return;
-          } else if (action === 'priority' || action === 'freeze') {
-            const key = action === 'priority' ? 'priority' : 'frozen';
-            card[key] = !card[key];
-            renderApp();
-            persistDeck(deck);
-            showToast(
-              key === 'priority'
-                ? (card.priority ? 'Cette carte est prioritaire et sera révisée avant les autres.' : 'La priorité de cette carte a été retirée.')
-                : (card.frozen ? 'Cette carte est gelée et ne sera plus proposée en révision.' : 'Cette carte est de nouveau proposée en révision.'),
-              'success'
-            );
-          } else if (action === 'edit') {
-            openCardFormModal(deck.id, card);
-          } else if (action === 'reset') {
-            openConfirmModal({
-              title: 'Réinitialiser cette carte ?',
-              message: 'Son historique de répétition espacée sera remis à zéro (statut Nouvelle).',
-              confirmLabel: 'Réinitialiser',
-              onConfirm: async () => {
-                resetCardProgress(card);
-                renderApp();
-                await persistDeck(deck);
-                showToast('Progression de la carte réinitialisée.', 'info');
-              },
-            });
-          } else if (action === 'delete') {
-            openConfirmModal({
-              title: 'Supprimer cette carte ?',
-              message: 'Cette flashcard sera définitivement supprimée du paquet.',
-              confirmLabel: 'Supprimer',
-              danger: true,
-              onConfirm: async () => {
-                if (!deck.shareId) delCardMedia(card);
-                deck.cards = deck.cards.filter((c) => c.id !== cardId);
-                renderApp();
-                await persistDeck(deck);
-                showToast('Carte supprimée.', 'info');
-              },
-            });
+        if (action === 'more') {
+          const open = !appState.openMore.has(cardId);
+          closeManageMenus();
+          if (open) {
+            appState.openMore.add(cardId);
+            container.querySelector(`[data-card-menu="${cardId}"]`)?.classList.remove('hidden');
+            document.getElementById('manage-menu-overlay')?.classList.remove('hidden');
+            btn.setAttribute('aria-expanded', 'true');
           }
-        });
+          return;
+        } else if (action === 'priority' || action === 'freeze') {
+          const prevCards = deck.cards.map((c) => ({ ...c }));
+          const key = action === 'priority' ? 'priority' : 'frozen';
+          card[key] = !card[key];
+          renderApp();
+          persistDeck(deck, { cards: prevCards });
+          showToast(
+            key === 'priority'
+              ? (card.priority ? 'Cette carte est prioritaire et sera révisée avant les autres.' : 'La priorité de cette carte a été retirée.')
+              : (card.frozen ? 'Cette carte est gelée et ne sera plus proposée en révision.' : 'Cette carte est de nouveau proposée en révision.'),
+            'success'
+          );
+        } else if (action === 'edit') {
+          openCardFormModal(deck.id, card);
+        } else if (action === 'reset') {
+          openConfirmModal({
+            title: 'Réinitialiser cette carte ?',
+            message: 'Son historique de répétition espacée sera remis à zéro (statut Nouvelle).',
+            confirmLabel: 'Réinitialiser',
+            onConfirm: async () => {
+              const prevCards = deck.cards.map((c) => ({ ...c }));
+              resetCardProgress(card);
+              renderApp();
+              await persistDeck(deck, { cards: prevCards });
+              showToast('Progression de la carte réinitialisée.', 'success');
+            },
+          });
+        } else if (action === 'delete') {
+          openConfirmModal({
+            title: 'Supprimer cette carte ?',
+            message: 'Cette flashcard sera définitivement supprimée du paquet.',
+            confirmLabel: 'Supprimer',
+            danger: true,
+            onConfirm: async () => {
+              const prevCards = deck.cards.map((c) => ({ ...c }));
+              if (!deck.shareId) delCardMedia(card);
+              deck.cards = deck.cards.filter((c) => c.id !== cardId);
+              renderApp();
+              const ok = await persistDeck(deck, { cards: prevCards });
+              if (ok) showToast('Carte supprimée.', 'success');
+            },
+          });
+        }
       });
     }
+
+    /** Précharge les médias (images/dessins) des prochaines cartes en arrière-plan (Axe 3) */
+    function prefetchCardsMedia(cards) {
+      if (!Array.isArray(cards) || !cards.length) return;
+      const ids = new Set();
+      cards.forEach((c) => ['front', 'back'].forEach((s) => cardMedia(c, s).forEach((id) => ids.add(id))));
+      ids.forEach(async (id) => {
+        let v = mediaCache.get(id);
+        if (!v) {
+          try {
+            v = await idbGet(id);
+            if (!v && cloud.db && cloud.user) {
+              let snap = await getDoc(mediaDocRef(id));
+              if (!snap.exists()) snap = await getDoc(legacyMediaRef(id));
+              if (snap.exists()) {
+                const d = snap.data();
+                v = { kind: d.kind, url: d.url, bg: d.bg || undefined, strokes: d.strokesJson ? JSON.parse(d.strokesJson) : undefined };
+                idbPut(id, v);
+              }
+            }
+            if (v) mediaCache.set(id, v);
+          } catch (e) {}
+        }
+        if (v && v.url) { const img = new Image(); img.src = v.url; }
+      });
+    }
+    document.addEventListener('pointerenter', (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('[data-deck-id]') : null;
+      if (!el) return;
+      const d = getDeckById(el.dataset.deckId);
+      if (d && d.cards && d.cards.length) prefetchCardsMedia(d.cards.slice(0, 4));
+    }, true);
 
     function renderManageCardRowHTML(card, now) {
       const id = escapeHtml(card.id);
@@ -4815,6 +5347,14 @@ Merci;Thank you"
       const now = Date.now();
       const counts = getDeckCounts(deck, now);
 
+      // Préchargement des médias des 2 prochaines cartes en file (Axe 3)
+      try {
+        const upcoming = session.mode === 'free'
+          ? (session.freeQueue || []).slice(0, 3).map((id) => deck.cards.find((c) => c.id === id)).filter(Boolean)
+          : deck.cards.filter((c) => !c.frozen && ((c.status === 'new') || (c.due || 0) <= now)).slice(0, 3);
+        prefetchCardsMedia(upcoming);
+      } catch (e) {}
+
       let progressPct = 0;
       if (session.completed) {
         progressPct = 100;
@@ -4862,9 +5402,9 @@ Merci;Thank you"
             }
           </div>
 
-          <div class="w-full h-1 rounded-full bg-light-subtle dark:bg-dark-subtle overflow-hidden">
+          <div class="w-full h-1.5 rounded-full bg-light-subtle dark:bg-dark-subtle overflow-hidden">
             <div
-              class="h-full rounded-full bg-light-text dark:bg-dark-text transition-all duration-500 ease-out"
+              class="h-full rounded-full bg-light-text dark:bg-dark-text nf-progress-accel"
               style="width: ${progressPct}%"
             ></div>
           </div>

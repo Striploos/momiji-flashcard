@@ -162,7 +162,7 @@ function createWindow() {
     minHeight: 600,
     title: 'NojiFlow',
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
-    backgroundColor: '#F5F3EE',
+    backgroundColor: '#FFFFFF',
     autoHideMenuBar: process.platform !== 'darwin',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

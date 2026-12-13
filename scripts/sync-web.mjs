@@ -12,7 +12,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const target = resolve(ROOT, process.argv[2] ?? 'NojiFlow-Android');
 const www = join(target, 'www');
 
-const WEB_FILES = ['index.html', 'manifest.webmanifest', 'sw.js', 'icons'];
+const WEB_FILES = ['index.html', 'privacy.html', 'manifest.webmanifest', 'sw.js', 'icons'];
 
 rmSync(www, { recursive: true, force: true });
 mkdirSync(www, { recursive: true });

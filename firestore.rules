@@ -1,0 +1,341 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (NojiFlow)
+// ===============================================================
+//
+// This security rules file assumes the following Firestore paths
+// and document structures under `artifacts/{appId}`:
+//
+// 1. Collection: artifacts/{appId}/users/{userId}/profile/{docId}
+//    Document ID: 'main' (strictly enforced on create/update)
+//    Access: Owner-only read, create, update, delete
+//    Fields:
+//      - stats: map (required)
+//          - reviewedToday: number (0..100000)
+//          - lastReviewDate: string (<=20 chars) | null
+//          - streak: number (0..100000)
+//          - activeDays: list (<=1000 entries) | null
+//      - profile: map (optional)
+//          - name: string (0..100 chars)
+//          - emoji: string (0..16 chars)
+//          - color: string (0..32 chars)
+//          - bio: string (0..300 chars)
+//          - goal: number (1..1000)
+//      - folders: list (optional, <=200 entries)
+//      - theme: string (required, enum: 'light' | 'dark')
+//      - initialized: bool (required)
+//      - createdAt: number (optional, >=0, immutable once set)
+//      - updatedAt: number (required, >=0)
+//
+// 2. Collection: artifacts/{appId}/users/{userId}/decks/{deckId}
+//    Document ID: deckId (must match `id` field)
+//    Access: Owner-only read, create, update, delete
+//    Fields:
+//      - id: string (required, == deckId, 1..128 chars, immutable)
+//      - name: string (required, 1..200 chars)
+//      - cards: list (required, <=5000 entries)
+//      - folderId: string (<=128 chars) | null (optional)
+//      - shareId: string (<=128 chars) | null (optional)
+//      - progress: map (<=5000 entries) | null (optional)
+//      - createdAt: number (required, >=0, immutable once > 0)
+//      - updatedAt: number (required, >=0)
+//
+// 3. Collection: artifacts/{appId}/users/{userId}/media/{mediaId}
+//    Document ID: mediaId (legacy per-user media storage)
+//    Access: Owner-only read, create, update, delete
+//    Fields:
+//      - ownerUid: string (optional, == request.auth.uid, immutable)
+//      - kind: string (required, enum: 'image' | 'drawing')
+//      - url: string (required, safe raster data URI or https://, <=950000 chars)
+//      - strokesJson: string (<=900000 chars) | null (optional)
+//      - bg: string (enum: 'blank' | 'grid' | 'lines' | 'dots') | null (optional)
+//      - updatedAt: number (required, >=0)
+//
+// 4. Collection: artifacts/{appId}/media/{mediaId}
+//    Document ID: mediaId (shared-compatible card media; contains no PII)
+//    Access:
+//      - get: any authenticated user (needed for shared deck collaborators)
+//      - list: owner-only query (`where('ownerUid', '==', uid)` for RGPD deletion)
+//      - create/update/delete: owner-only (`ownerUid == request.auth.uid`)
+//    Fields:
+//      - ownerUid: string (required, == request.auth.uid, 1..128 chars, immutable)
+//      - kind: string (required, enum: 'image' | 'drawing')
+//      - url: string (required, safe raster data URI or https://, <=950000 chars)
+//      - strokesJson: string (<=900000 chars) | null (optional)
+//      - bg: string (enum: 'blank' | 'grid' | 'lines' | 'dots') | null (optional)
+//      - updatedAt: number (required, >=0)
+//
+// 5. Collection: artifacts/{appId}/shared/{shareId}
+//    Document ID: shareId (128-bit random lowercase hex string, 32 chars)
+//    Access:
+//      - get: any authenticated user (invite-link inspection/joining)
+//      - list: only where user is in `memberUids` or is `ownerUid` (RGPD cleanup)
+//      - create: non-anonymous authenticated owner with `memberUids == [uid]`
+//      - update:
+//          a) Existing non-anonymous member updating `name`, `cards`, `updatedAt`, `updatedBy`
+//          b) Existing member removing ONLY themselves from `memberUids` (leave / RGPD)
+//          c) Non-anonymous user joining by ONLY adding their own UID to `memberUids`
+//      - delete: owner-only (`resource.data.ownerUid == request.auth.uid`)
+//    Fields:
+//      - id: string (required, == shareId, 1..128 chars, immutable)
+//      - ownerUid: string (required, 1..128 chars, immutable)
+//      - ownerName: string (optional, 0..100 chars, immutable)
+//      - name: string (required, 1..200 chars)
+//      - cards: list (required, <=5000 entries)
+//      - memberUids: list (required, unique UIDs, <=100 entries)
+//      - createdAt: number (required, >=0, immutable)
+//      - updatedAt: number (required, >=0)
+//      - updatedBy: string (optional, == request.auth.uid on edits, 1..128 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isNonAnonymous() {
+      return isAuthenticated() &&
+             'firebase' in request.auth.token &&
+             'sign_in_provider' in request.auth.token.firebase &&
+             request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged(field) {
+      return !(field in request.resource.data) ||
+             request.resource.data[field] == request.auth.uid;
+    }
+
+    function uidNotModified(field) {
+      return !(field in resource.data) ||
+             (field in request.resource.data &&
+              request.resource.data[field] == resource.data[field]);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // O(1) prefix & size validation for image data URLs and HTTPS URLs.
+    // Avoids regex over large base64 strings and blocks javascript:/SVG/HTML URIs.
+    function isValidMediaUrl(url) {
+      return url is string &&
+             url.size() <= 950000 &&
+             ((url.size() >= 24 && (url[0:23] == 'data:image/jpeg;base64,' ||
+                                    url[0:22] == 'data:image/png;base64,' ||
+                                    url[0:23] == 'data:image/webp;base64,' ||
+                                    url[0:22] == 'data:image/gif;base64,')) ||
+              (url.size() >= 12 && url[0:8] == 'https://'));
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidStats(stats) {
+      return stats is map &&
+             stats.keys().hasOnly(['reviewedToday', 'lastReviewDate', 'streak', 'activeDays']) &&
+             (!('reviewedToday' in stats) || (stats.reviewedToday is number && stats.reviewedToday >= 0 && stats.reviewedToday <= 100000)) &&
+             (!('lastReviewDate' in stats) || stats.lastReviewDate == null || (stats.lastReviewDate is string && stats.lastReviewDate.size() <= 20)) &&
+             (!('streak' in stats) || (stats.streak is number && stats.streak >= 0 && stats.streak <= 100000)) &&
+             (!('activeDays' in stats) || stats.activeDays == null || (stats.activeDays is list && stats.activeDays.size() <= 1000));
+    }
+
+    function isValidProfileInfo(profile) {
+      return profile is map &&
+             profile.keys().hasOnly(['name', 'emoji', 'color', 'bio', 'goal']) &&
+             (!('name' in profile) || (profile.name is string && profile.name.size() <= 100)) &&
+             (!('emoji' in profile) || (profile.emoji is string && profile.emoji.size() <= 16)) &&
+             (!('color' in profile) || (profile.color is string && profile.color.size() <= 32)) &&
+             (!('bio' in profile) || (profile.bio is string && profile.bio.size() <= 300)) &&
+             (!('goal' in profile) || (profile.goal is number && profile.goal >= 1 && profile.goal <= 1000));
+    }
+
+    function isValidProfileDoc(data) {
+      return hasOnlyAllowedFields(['stats', 'profile', 'folders', 'theme', 'initialized', 'createdAt', 'updatedAt']) &&
+             hasRequiredFields(['stats', 'theme', 'initialized', 'updatedAt']) &&
+             isValidStats(data.stats) &&
+             (!('profile' in data) || isValidProfileInfo(data.profile)) &&
+             (!('folders' in data) || (data.folders is list && data.folders.size() <= 200)) &&
+             data.theme is string && data.theme in ['light', 'dark'] &&
+             data.initialized is bool &&
+             (!('createdAt' in data) || (data.createdAt is number && data.createdAt >= 0)) &&
+             data.updatedAt is number && data.updatedAt >= 0;
+    }
+
+    function isValidDeck(data, deckId) {
+      return hasOnlyAllowedFields(['id', 'name', 'cards', 'folderId', 'shareId', 'progress', 'createdAt', 'updatedAt']) &&
+             hasRequiredFields(['id', 'name', 'cards', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id == deckId && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.cards is list && data.cards.size() <= 5000 &&
+             (!('folderId' in data) || data.folderId == null || (data.folderId is string && data.folderId.size() <= 128)) &&
+             (!('shareId' in data) || data.shareId == null || (data.shareId is string && data.shareId.size() <= 128)) &&
+             (!('progress' in data) || data.progress == null || (data.progress is map && data.progress.size() <= 5000)) &&
+             data.createdAt is number && data.createdAt >= 0 &&
+             data.updatedAt is number && data.updatedAt >= 0;
+    }
+
+    function isValidLegacyMedia(data) {
+      return hasOnlyAllowedFields(['ownerUid', 'kind', 'url', 'strokesJson', 'bg', 'updatedAt']) &&
+             hasRequiredFields(['kind', 'url', 'updatedAt']) &&
+             uidUnchanged('ownerUid') &&
+             data.kind is string && data.kind in ['image', 'drawing'] &&
+             isValidMediaUrl(data.url) &&
+             (!('strokesJson' in data) || data.strokesJson == null || (data.strokesJson is string && data.strokesJson.size() <= 900000)) &&
+             (!('bg' in data) || data.bg == null || (data.bg is string && data.bg in ['blank', 'grid', 'lines', 'dots'])) &&
+             data.updatedAt is number && data.updatedAt >= 0;
+    }
+
+    function isValidMedia(data) {
+      return hasOnlyAllowedFields(['ownerUid', 'kind', 'url', 'strokesJson', 'bg', 'updatedAt']) &&
+             hasRequiredFields(['ownerUid', 'kind', 'url', 'updatedAt']) &&
+             data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128 &&
+             data.kind is string && data.kind in ['image', 'drawing'] &&
+             isValidMediaUrl(data.url) &&
+             (!('strokesJson' in data) || data.strokesJson == null || (data.strokesJson is string && data.strokesJson.size() <= 900000)) &&
+             (!('bg' in data) || data.bg == null || (data.bg is string && data.bg in ['blank', 'grid', 'lines', 'dots'])) &&
+             data.updatedAt is number && data.updatedAt >= 0;
+    }
+
+    function isValidSharedDeck(data, shareId) {
+      return hasOnlyAllowedFields(['id', 'ownerUid', 'ownerName', 'name', 'cards', 'memberUids', 'createdAt', 'updatedAt', 'updatedBy']) &&
+             hasRequiredFields(['id', 'ownerUid', 'name', 'cards', 'memberUids', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id == shareId && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128 &&
+             (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 100)) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.cards is list && data.cards.size() <= 5000 &&
+             data.memberUids is list && data.memberUids.size() <= 100 &&
+             data.createdAt is number && data.createdAt >= 0 &&
+             data.updatedAt is number && data.updatedAt >= 0 &&
+             (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() > 0 && data.updatedBy.size() <= 128));
+    }
+
+    function isSharedContentUpdate() {
+      return isNonAnonymous() &&
+             request.auth.uid in resource.data.memberUids &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'cards', 'updatedAt', 'updatedBy']) &&
+             (!('updatedBy' in request.resource.data) || request.resource.data.updatedBy == request.auth.uid);
+    }
+
+    function isSharedSelfLeave() {
+      return isAuthenticated() &&
+             request.auth.uid in resource.data.memberUids &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
+             request.resource.data.memberUids.toSet() == resource.data.memberUids.toSet().difference([request.auth.uid].toSet()) &&
+             request.resource.data.memberUids.size() == request.resource.data.memberUids.toSet().size();
+    }
+
+    function isSharedSelfJoin() {
+      return isNonAnonymous() &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids']) &&
+             request.resource.data.memberUids.toSet() == resource.data.memberUids.toSet().union([request.auth.uid].toSet()) &&
+             request.resource.data.memberUids.size() == request.resource.data.memberUids.toSet().size();
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /artifacts/{appId} {
+
+      // 1. User private profile (`profile/main`)
+      match /users/{userId}/profile/{docId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         docId == 'main' &&
+                         isValidProfileDoc(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         docId == 'main' &&
+                         isValidProfileDoc(request.resource.data) &&
+                         (!('createdAt' in resource.data) ||
+                          ('createdAt' in request.resource.data &&
+                           request.resource.data.createdAt == resource.data.createdAt));
+        allow delete: if isOwner(userId);
+      }
+
+      // 2. User private decks
+      match /users/{userId}/decks/{deckId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidDeck(request.resource.data, deckId);
+        allow update: if isOwner(userId) &&
+                         isValidDeck(request.resource.data, deckId) &&
+                         request.resource.data.id == resource.data.id &&
+                         (resource.data.createdAt == 0 ||
+                          request.resource.data.createdAt == resource.data.createdAt);
+        allow delete: if isOwner(userId);
+      }
+
+      // 3. Legacy user private media
+      match /users/{userId}/media/{mediaId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidLegacyMedia(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         isValidLegacyMedia(request.resource.data) &&
+                         uidNotModified('ownerUid');
+        allow delete: if isOwner(userId);
+      }
+
+      // 4. Shared-compatible card media (images & vector drawings)
+      match /media/{mediaId} {
+        allow get: if isAuthenticated();
+        allow list: if isAuthenticated() &&
+                       resource.data.ownerUid == request.auth.uid;
+        allow create: if isAuthenticated() &&
+                         request.resource.data.ownerUid == request.auth.uid &&
+                         isValidMedia(request.resource.data);
+        allow update: if isAuthenticated() &&
+                         resource.data.ownerUid == request.auth.uid &&
+                         uidNotModified('ownerUid') &&
+                         isValidMedia(request.resource.data);
+        allow delete: if isAuthenticated() &&
+                         resource.data.ownerUid == request.auth.uid;
+      }
+
+      // 5. Collaborative shared decks (128-bit random shareId)
+      match /shared/{shareId} {
+        allow get: if isAuthenticated();
+        allow list: if isAuthenticated() &&
+                       (request.auth.uid in resource.data.memberUids ||
+                        resource.data.ownerUid == request.auth.uid);
+        allow create: if isNonAnonymous() &&
+                         shareId.matches('^[a-f0-9]{32}$') &&
+                         request.resource.data.ownerUid == request.auth.uid &&
+                         request.resource.data.memberUids == [request.auth.uid] &&
+                         isValidSharedDeck(request.resource.data, shareId);
+        allow update: if isValidSharedDeck(request.resource.data, shareId) &&
+                         areImmutableFieldsUnchanged(['id', 'ownerUid', 'ownerName', 'createdAt']) &&
+                         (isSharedContentUpdate() || isSharedSelfLeave() || isSharedSelfJoin());
+        allow delete: if isAuthenticated() &&
+                         resource.data.ownerUid == request.auth.uid;
+      }
+    }
+
+    // 6. Default deny-all fallback
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
