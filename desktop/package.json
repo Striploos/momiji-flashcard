@@ -16,7 +16,7 @@
     "build:win": "npm run sync-www && electron-builder --win"
   },
   "devDependencies": {
-    "electron": "^35.1.5",
+    "electron": "^45.7.0",
     "electron-builder": "^26.0.12"
   },
   "build": {
