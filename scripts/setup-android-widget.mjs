@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,9 +20,6 @@ cpSync(join(srcNative, 'res'), resDst, { recursive: true });
 
 // 3. Patch AndroidManifest.xml (deep link intent-filter + AppWidget receiver + Config Activity)
 const manifestPath = join(androidDir, 'app', 'src', 'main', 'AndroidManifest.xml');
-if (!existsSync(manifestPath)) {
-  throw new Error(`AndroidManifest.xml introuvable : ${manifestPath}`);
-}
 let manifest = readFileSync(manifestPath, 'utf8');
 
 if (!manifest.includes('android:scheme="com.nojiflow.app"')) {
