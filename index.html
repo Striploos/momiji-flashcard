@@ -7050,7 +7050,12 @@ Merci;Thank you"
       ];
       const COOLDOWN_MS = { press: 85, swipe: 95, success: 110, open: 100, close: 100, error: 140 };
 
-      let prefs = { enabled: true, respectSilentMode: true, pack: 'soft', volume: 0.55 };
+      const isNativeOrDesktopApp = Boolean(
+        window.NojiFlowDesktop?.isDesktop ||
+        window.Capacitor?.isNativePlatform?.() ||
+        /Electron/i.test(navigator.userAgent || '')
+      );
+      let prefs = { enabled: isNativeOrDesktopApp, respectSilentMode: true, pack: 'soft', volume: 0.55 };
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
