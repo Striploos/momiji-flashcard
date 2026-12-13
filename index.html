@@ -4000,7 +4000,7 @@ Merci;Thank you"
       if (fl) { fl.setAttribute('fill', lit ? 'currentColor' : 'none'); fl.style.color = lit ? '#f97316' : '#a3a3a3'; }
       if (streakEl) streakEl.style.color = lit ? '' : '#a3a3a3';
     }
-
+    let nfLastViewKey = '';
     function renderApp() {
       setTimeout(loadMissingMedia, 0);
       updateHeaderStats();
@@ -4008,6 +4008,18 @@ Merci;Thank you"
       clearWaitingTimer();
 
       if (!appState.ready) return;
+      
+      // Nouvelle vue (accueil, paquet, révision) : on repart du haut ; au retour sur l'accueil, on retrouve sa position
+      const viewKey = `${appState.view}:${appState.activeDeckId || ''}`;
+      if (viewKey !== nfLastViewKey) {
+        if (nfLastViewKey.startsWith('dashboard')) appState.dashScroll = window.scrollY;
+        if (appState.view === 'dashboard') {
+          requestAnimationFrame(() => window.scrollTo(0, appState.dashScroll || 0));
+        } else {
+          window.scrollTo(0, 0);
+        }
+        nfLastViewKey = viewKey;
+      }
 
       const main = document.getElementById('app-main');
       if (!main) return;
