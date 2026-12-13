@@ -651,6 +651,41 @@
       border-color: rgba(255, 255, 255, 0.14);
       box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.6);
     }
+
+    /* Adaptation fluide aux écrans larges & Ultra-Wide (21:9, 32:9, 1536px -> 3440px+) */
+    .nf-shell {
+      width: 100%;
+      max-width: 72rem;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    @media (min-width: 1536px) {
+      .nf-shell { max-width: 90rem; padding-left: 2.5rem; padding-right: 2.5rem; }
+      .nf-deck-grid { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+      .nf-manage-wrap { max-width: 82rem !important; }
+      .nf-cards-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.875rem; align-items: start; }
+      .nf-cards-grid > * { margin-top: 0 !important; }
+      .nf-study-wrap { max-width: 1120px !important; }
+      .nf-faq-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; align-items: start; }
+    }
+    @media (min-width: 1920px) {
+      .nf-shell { max-width: 110rem; padding-left: 3.5rem; padding-right: 3.5rem; }
+      .nf-deck-grid { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 2rem 1.5rem; }
+      .nf-manage-wrap { max-width: 98rem !important; }
+      .nf-study-wrap { max-width: 1200px !important; }
+      .nf-spread { min-height: 500px; }
+      .nf-q { font-size: 34px; }
+      .nf-a { font-size: 23px; }
+    }
+    @media (min-width: 2400px) {
+      .nf-shell { max-width: 136rem; padding-left: 4.5rem; padding-right: 4.5rem; }
+      .nf-deck-grid { grid-template-columns: repeat(10, minmax(0, 1fr)) !important; }
+      .nf-manage-wrap { max-width: 120rem !important; }
+      .nf-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+      .nf-study-wrap { max-width: 1280px !important; }
+    }
+    html[dir="rtl"] #account-dropdown { right: auto; left: 0; transform-origin: top left; }
+    html[dir="rtl"] .text-left { text-align: right; }
   </style>
 
   <!-- Initialisation immédiate du thème selon la préférence système (évite tout flash visuel) -->
@@ -690,7 +725,7 @@
   <!-- EN-TÊTE PRINCIPAL (NAVIGATION, STATS, SYNCHRO, COMPTE & THÈME)        -->
   <!-- ===================================================================== -->
   <header class="sticky top-0 z-30 border-b-[0.5px] border-light-border dark:border-dark-border bg-light-bg/80 dark:bg-dark-bg/80 backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 max-w-full">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+    <div class="nf-shell px-3 sm:px-6 h-14 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
       <!-- Logo et retour accueil -->
       <button
         id="brand-home-btn"
@@ -840,12 +875,12 @@
   <!-- ===================================================================== -->
   <!-- BANDEAU DISCRET DE MIGRATION LOCALE (SI PAQUETS LOCAUX DÉTECTÉS)      -->
   <!-- ===================================================================== -->
-  <div id="migration-banner-root" class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 hidden"></div>
+  <div id="migration-banner-root" class="nf-shell px-4 sm:px-6 pt-4 hidden"></div>
 
   <!-- ===================================================================== -->
   <!-- CONTENEUR PRINCIPAL DES VUES (TABLEAU DE BORD / GESTION / RÉVISION)   -->
   <!-- ===================================================================== -->
-  <main id="app-main" class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-h-[calc(100dvh-7.5rem)]">
+  <main id="app-main" class="nf-shell px-4 sm:px-6 py-6 sm:py-10 min-h-[calc(100dvh-7.5rem)]">
     <!-- Skeleton screen structuré (remplace le spinner générique) -->
     <div aria-busy="true" aria-label="Ouverture de votre bibliothèque">
       <div class="flex flex-wrap items-end justify-between gap-4 pt-1 pb-6">
@@ -879,8 +914,9 @@
   </main>
 
   <!-- Section FAQ interactive (accordéon natif accessible) -->
-  <section id="faq-section" class="nf-faq max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-8 border-t border-light-border/60 dark:border-dark-border/60" aria-labelledby="faq-heading">
+  <section id="faq-section" class="nf-faq nf-shell px-4 sm:px-6 pt-6 pb-8 border-t border-light-border/60 dark:border-dark-border/60" aria-labelledby="faq-heading">
     <h2 id="faq-heading" class="text-lg font-bold tracking-tight mb-2">Questions fréquentes</h2>
+    <div class="nf-faq-list">
     <details>
       <summary>Comment fonctionne la répétition espacée dans NojiFlow ?</summary>
       <p class="pb-4 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Chaque flashcard réapparaît juste avant que vous ne l’oubliiez. Selon votre évaluation (À revoir, Difficile, Bien ou Facile), l’algorithme ajuste automatiquement le prochain intervalle de révision.</p>
@@ -897,10 +933,11 @@
       <summary>Puis-je importer mes paquets existants depuis Anki, Noji ou Excel ?</summary>
       <p class="pb-4 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Oui, le bouton « Importer un CSV » accepte les fichiers .csv et .txt (séparateurs virgule, point-virgule ou tabulation) avec aperçu instantané, et vous pouvez exporter chaque paquet en CSV UTF-8.</p>
     </details>
+    </div>
   </section>
 
   <!-- Pied de page discret (Conformité RGPD, mentions légales & date de mise à jour — masqué dans l'app) -->
-  <footer id="app-footer" class="max-w-6xl mx-auto px-4 sm:px-6 pb-24 pt-5 border-t border-light-border/60 dark:border-dark-border/60 flex flex-wrap items-center justify-between gap-3 text-xs text-light-muted dark:text-dark-muted">
+  <footer id="app-footer" class="nf-shell px-4 sm:px-6 pb-24 pt-5 border-t border-light-border/60 dark:border-dark-border/60 flex flex-wrap items-center justify-between gap-3 text-xs text-light-muted dark:text-dark-muted">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span class="font-medium text-light-text dark:text-dark-text">NojiFlow</span>
       <span>Dernière mise à jour : <time datetime="2026-12-13">13 décembre 2026</time></span>
@@ -2092,7 +2129,7 @@
     /* ---- Dossiers ---- */
     function renderFolderSections(decks, now) {
       const folders = appState.data.folders || [];
-      const grid = (list) => (list.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 sm:gap-x-5 gap-y-8">${list.map((d) => renderDeckCardHTML(d, now)).join('')}</div>` : '');
+      const grid = (list) => (list.length ? `<div class="nf-deck-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 sm:gap-x-5 gap-y-8">${list.map((d) => renderDeckCardHTML(d, now)).join('')}</div>` : '');
       const loose = decks.filter((d) => !folders.some((f) => f.id === d.folderId));
       const ib = 'p-1.5 rounded-lg text-xs text-light-muted dark:text-dark-muted hover:bg-light-subtle dark:hover:bg-dark-subtle';
       const sections = folders.map((f) => {
@@ -3621,11 +3658,13 @@
               ${pref === 'auto' ? '<svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
             </button>
 
-            <div class="grid grid-cols-2 gap-1.5">
+            <input id="nf-lang-search" type="search" placeholder="Rechercher une langue…" class="w-full px-3 py-2 rounded-xl text-xs bg-light-card dark:bg-dark-bg border border-light-border dark:border-dark-border focus:outline-none focus:ring-2 focus:ring-light-accent/30 dark:focus:ring-dark-accent/45" />
+
+            <div id="nf-lang-grid" class="grid grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-0.5">
               ${langs
                 .map(
                   (l) => `
-                <button type="button" data-nf-lang="${l.id}" class="nf-press text-left p-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2 ${pref === l.id ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                <button type="button" data-nf-lang="${l.id}" data-lang-search="${escapeHtml((l.native + ' ' + l.id + ' ' + l.short).toLowerCase())}" class="nf-press text-left p-2 rounded-xl border transition-colors flex items-center justify-between gap-1.5 ${pref === l.id ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
                   <span class="text-xs font-semibold truncate" data-no-i18n>${escapeHtml(l.native)}</span>
                   <span class="text-[10px] font-mono text-light-muted dark:text-dark-muted shrink-0" data-no-i18n>${l.short}</span>
                 </button>`
@@ -3634,6 +3673,13 @@
             </div>
           </div>
         `;
+        document.getElementById('nf-lang-search')?.addEventListener('input', (e) => {
+          const q = (e.target.value || '').trim().toLowerCase();
+          dd.querySelectorAll('#nf-lang-grid [data-nf-lang]').forEach((el) => {
+            const hay = el.dataset.langSearch || '';
+            el.classList.toggle('hidden', Boolean(q && !hay.includes(q)));
+          });
+        });
         document.getElementById('dd-back-main')?.addEventListener('click', (e) => {
           e.stopPropagation();
           cloud.dropdownView = 'main';
@@ -6194,7 +6240,7 @@ Merci;Thank you"
       const studyLabel = counts.totalDue > 0 ? `Réviser ${counts.totalDue} carte${counts.totalDue > 1 ? 's' : ''}` : n ? 'Relire en révision libre' : 'Ajouter des cartes';
 
       container.innerHTML = `
-        <div class="max-w-3xl mx-auto pb-28">
+        <div class="nf-manage-wrap max-w-3xl mx-auto pb-28">
           <div class="flex items-center justify-between -mx-2 mb-2">
             <button id="manage-back-btn" type="button" class="nf-press inline-flex items-center gap-1 min-h-[44px] pl-1 pr-3 rounded-full text-[17px] text-light-accent dark:text-dark-accent hover:bg-light-card dark:hover:bg-dark-card" aria-label="Retour à l’accueil">${svgIcon('<path d="M15 18l-6-6 6-6"></path>', 'w-6 h-6')}Accueil</button>
             <div class="relative flex items-center">
@@ -6257,10 +6303,10 @@ Merci;Thank you"
             ${filterPills.map((p) => `<button type="button" aria-pressed="${filter === p.id}" data-manage-filter="${p.id}" class="${filter === p.id ? 'nf-press min-h-[44px] px-4 rounded-full text-sm font-semibold bg-light-text text-light-bg dark:bg-dark-text dark:text-dark-bg' : chip}">${p.label}</button>`).join('')}
           </div>
 
-          <div id="manage-cards-list" class="mt-4 space-y-2.5">
+          <div id="manage-cards-list" class="nf-cards-grid mt-4 space-y-2.5">
             ${filteredCards.length
               ? filteredCards.map((card) => renderManageCardRowHTML(card, now)).join('')
-              : `<div class="rounded-[18px] bg-light-card dark:bg-dark-card p-10 text-center text-[15px] text-light-muted dark:text-dark-muted">${deck.cards.length ? 'Aucune carte ne correspond à votre recherche.' : 'Ce paquet est encore vide. Ajoutez votre première flashcard.'}</div>`}
+              : `<div class="col-span-full rounded-[18px] bg-light-card dark:bg-dark-card p-10 text-center text-[15px] text-light-muted dark:text-dark-muted">${deck.cards.length ? 'Aucune carte ne correspond à votre recherche.' : 'Ce paquet est encore vide. Ajoutez votre première flashcard.'}</div>`}
           </div>
         </div>
 
@@ -6536,7 +6582,7 @@ Merci;Thank you"
       }
 
       const topBarHtml = `
-        <div class="max-w-[960px] mx-auto mb-6">
+        <div class="nf-study-wrap max-w-[960px] mx-auto mb-6">
           <div class="flex items-center justify-between gap-3 mb-3">
             <button id="study-exit-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-full text-sm font-medium text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -6718,7 +6764,7 @@ Merci;Thank you"
         <div class="animate-fade-slide">
           ${topBarHtml}
 
-          <div class="w-full max-w-[960px] mx-auto">
+          <div class="nf-study-wrap w-full max-w-[960px] mx-auto">
             <div
               id="study-flip-inner"
               class="nf-spread cursor-pointer select-text ${session.isFlipped ? 'is-flipped' : ''} ${turning ? 'turn' : ''}"
@@ -6746,7 +6792,7 @@ Merci;Thank you"
             </div>
           </div>
 
-          <div id="study-controls-wrap" class="max-w-[960px] mx-auto mt-7"></div>
+          <div id="study-controls-wrap" class="nf-study-wrap max-w-[960px] mx-auto mt-7"></div>
         </div>
       `;
 

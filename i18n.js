@@ -1,18 +1,44 @@
 /* =========================================================================
-   NojiFlow i18n — Détection automatique de la langue de l'appareil + 6 langues
-   Langues supportées : fr, en, es, de, it, pt (défaut : 'auto')
+   NojiFlow i18n — Détection automatique + 30 langues mondiales (avec RTL)
+   Langues : fr, en, es, de, it, pt, nl, pl, ru, uk, tr, ar, he, zh, zh-TW,
+             ja, ko, hi, sv, da, no, fi, cs, el, ro, hu, vi, th, id, ca
    ========================================================================= */
 (function () {
   const STORAGE_KEY = 'nojiflow_lang';
-  const SUPPORTED = ['fr', 'en', 'es', 'de', 'it', 'pt'];
   const LANG_META = {
-    fr: { native: 'Français', locale: 'fr-FR', short: 'FR', days: ['L', 'M', 'M', 'J', 'V', 'S', 'D'], title: 'NojiFlow — Flashcards & Répétition Espacée' },
-    en: { native: 'English', locale: 'en-US', short: 'EN', days: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], title: 'NojiFlow — Flashcards & Spaced Repetition' },
-    es: { native: 'Español', locale: 'es-ES', short: 'ES', days: ['L', 'M', 'X', 'J', 'V', 'S', 'D'], title: 'NojiFlow — Tarjetas y Repetición Espaciada' },
-    de: { native: 'Deutsch', locale: 'de-DE', short: 'DE', days: ['M', 'D', 'M', 'D', 'F', 'S', 'S'], title: 'NojiFlow — Karteikarten & Spaced Repetition' },
-    it: { native: 'Italiano', locale: 'it-IT', short: 'IT', days: ['L', 'M', 'M', 'G', 'V', 'S', 'D'], title: 'NojiFlow — Flashcard e Ripetizione Dilazionata' },
-    pt: { native: 'Português', locale: 'pt-PT', short: 'PT', days: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'], title: 'NojiFlow — Flashcards e Repetição Espaçada' },
+    fr: { native: 'Français', locale: 'fr-FR', short: 'FR', rtl: false, days: ['L', 'M', 'M', 'J', 'V', 'S', 'D'], title: 'NojiFlow — Flashcards & Répétition Espacée' },
+    en: { native: 'English', locale: 'en-US', short: 'EN', rtl: false, days: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], title: 'NojiFlow — Flashcards & Spaced Repetition' },
+    es: { native: 'Español', locale: 'es-ES', short: 'ES', rtl: false, days: ['L', 'M', 'X', 'J', 'V', 'S', 'D'], title: 'NojiFlow — Tarjetas y Repetición Espaciada' },
+    de: { native: 'Deutsch', locale: 'de-DE', short: 'DE', rtl: false, days: ['M', 'D', 'M', 'D', 'F', 'S', 'S'], title: 'NojiFlow — Karteikarten & Spaced Repetition' },
+    it: { native: 'Italiano', locale: 'it-IT', short: 'IT', rtl: false, days: ['L', 'M', 'M', 'G', 'V', 'S', 'D'], title: 'NojiFlow — Flashcard e Ripetizione Dilazionata' },
+    pt: { native: 'Português', locale: 'pt-PT', short: 'PT', rtl: false, days: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'], title: 'NojiFlow — Flashcards e Repetição Espaçada' },
+    nl: { native: 'Nederlands', locale: 'nl-NL', short: 'NL', rtl: false, days: ['M', 'D', 'W', 'D', 'V', 'Z', 'Z'], title: 'NojiFlow — Flashcards & Gespreide Herhaling' },
+    pl: { native: 'Polski', locale: 'pl-PL', short: 'PL', rtl: false, days: ['P', 'W', 'Ś', 'C', 'P', 'S', 'N'], title: 'NojiFlow — Fiszki i Powtórki' },
+    ru: { native: 'Русский', locale: 'ru-RU', short: 'RU', rtl: false, days: ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'], title: 'NojiFlow — Карточки и интервальное повторение' },
+    uk: { native: 'Українська', locale: 'uk-UA', short: 'UK', rtl: false, days: ['П', 'В', 'С', 'Ч', 'П', 'С', 'Н'], title: 'NojiFlow — Картки та інтервальне повторення' },
+    tr: { native: 'Türkçe', locale: 'tr-TR', short: 'TR', rtl: false, days: ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'], title: 'NojiFlow — Bilgi Kartları ve Aralıklı Tekrar' },
+    ar: { native: 'العربية', locale: 'ar-SA', short: 'AR', rtl: true, days: ['ن', 'ث', 'ر', 'خ', 'ج', 'س', 'ح'], title: 'NojiFlow — بطاقات المراجعة والتكرار المتباعد' },
+    he: { native: 'עברית', locale: 'he-IL', short: 'HE', rtl: true, days: ['ב', 'ג', 'ד', 'ה', 'ו', 'ש', 'א'], title: 'NojiFlow — כרטיסיות וחזרה מרווחת' },
+    zh: { native: '中文 (简体)', locale: 'zh-CN', short: 'ZH', rtl: false, days: ['一', '二', '三', '四', '五', '六', '日'], title: 'NojiFlow — 闪卡与间隔重复' },
+    'zh-TW': { native: '繁體中文', locale: 'zh-TW', short: 'TW', rtl: false, days: ['一', '二', '三', '四', '五', '六', '日'], title: 'NojiFlow — 閃卡與間隔重複' },
+    ja: { native: '日本語', locale: 'ja-JP', short: 'JA', rtl: false, days: ['月', '火', '水', '木', '金', '土', '日'], title: 'NojiFlow — フラッシュカード・間隔反復' },
+    ko: { native: '한국어', locale: 'ko-KR', short: 'KO', rtl: false, days: ['월', '화', '수', '목', '금', '토', '일'], title: 'NojiFlow — 플래시카드 & 간격 반복' },
+    hi: { native: 'हिन्दी', locale: 'hi-IN', short: 'HI', rtl: false, days: ['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'], title: 'NojiFlow — फ़्लैशकार्ड और पुनरावृत्ति' },
+    sv: { native: 'Svenska', locale: 'sv-SE', short: 'SV', rtl: false, days: ['M', 'T', 'O', 'T', 'F', 'L', 'S'], title: 'NojiFlow — Flashcards & Spaced Repetition' },
+    da: { native: 'Dansk', locale: 'da-DK', short: 'DA', rtl: false, days: ['M', 'T', 'O', 'T', 'F', 'L', 'S'], title: 'NojiFlow — Flashcards & Spaced Repetition' },
+    no: { native: 'Norsk', locale: 'nb-NO', short: 'NO', rtl: false, days: ['M', 'T', 'O', 'T', 'F', 'L', 'S'], title: 'NojiFlow — Flashcards & Spaced Repetition' },
+    fi: { native: 'Suomi', locale: 'fi-FI', short: 'FI', rtl: false, days: ['M', 'T', 'K', 'T', 'P', 'L', 'S'], title: 'NojiFlow — Muistikortit ja kertaus' },
+    cs: { native: 'Čeština', locale: 'cs-CZ', short: 'CS', rtl: false, days: ['P', 'Ú', 'S', 'Č', 'P', 'S', 'N'], title: 'NojiFlow — Kartičky a opakování' },
+    el: { native: 'Ελληνικά', locale: 'el-GR', short: 'EL', rtl: false, days: ['Δ', 'Τ', 'Τ', 'Π', 'Π', 'Σ', 'Κ'], title: 'NojiFlow — Κάρτες μελέτης' },
+    ro: { native: 'Română', locale: 'ro-RO', short: 'RO', rtl: false, days: ['L', 'M', 'M', 'J', 'V', 'S', 'D'], title: 'NojiFlow — Cartonașe și repetiție spațiată' },
+    hu: { native: 'Magyar', locale: 'hu-HU', short: 'HU', rtl: false, days: ['H', 'K', 'S', 'C', 'P', 'S', 'V'], title: 'NojiFlow — Tanulókártyák' },
+    vi: { native: 'Tiếng Việt', locale: 'vi-VN', short: 'VI', rtl: false, days: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'], title: 'NojiFlow — Thẻ ghi nhớ & Lặp lại ngắt quãng' },
+    th: { native: 'ไทย', locale: 'th-TH', short: 'TH', rtl: false, days: ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'], title: 'NojiFlow — แฟลชการ์ดและทบทวนแบบเว้นระยะ' },
+    id: { native: 'Bahasa Indonesia', locale: 'id-ID', short: 'ID', rtl: false, days: ['S', 'S', 'R', 'K', 'J', 'S', 'M'], title: 'NojiFlow — Kartu Belajar & Pengulangan' },
+    ca: { native: 'Català', locale: 'ca-ES', short: 'CA', rtl: false, days: ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'], title: 'NojiFlow — Targetes i Repetició Espaiada' },
   };
+  const SUPPORTED = Object.keys(LANG_META);
+  const TARGETS = SUPPORTED.filter((k) => k !== 'fr'); // 29 langues cibles dans l'ordre exact ci-dessus
 
   function detectDeviceLang() {
     const candidates = [];
@@ -21,7 +47,12 @@
       if (navigator.language) candidates.push(navigator.language);
     } catch (e) {}
     for (const raw of candidates) {
-      const base = String(raw || '').toLowerCase().split(/[-_]/)[0];
+      const norm = String(raw || '').toLowerCase().replace('_', '-');
+      if (norm === 'zh-tw' || norm === 'zh-hk' || norm === 'zh-mo' || norm.startsWith('zh-hant')) return 'zh-TW';
+      const base = norm.split('-')[0];
+      if (base === 'nb' || base === 'nn') return 'no';
+      if (base === 'iw') return 'he';
+      if (base === 'in') return 'id';
       if (SUPPORTED.includes(base)) return base;
     }
     return 'en';
@@ -32,537 +63,179 @@
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'auto' || SUPPORTED.includes(saved)) pref = saved;
   } catch (e) {}
-
   let activeLang = pref === 'auto' ? detectDeviceLang() : pref;
 
-  // Dictionnaire : clé française exacte -> { en, es, de, it, pt }
-  const DICT = {
-    // En-tête & navigation
-    'Aller au contenu principal': { en: 'Skip to main content', es: 'Ir al contenido principal', de: 'Zum Hauptinhalt springen', it: 'Vai al contenuto principale', pt: 'Ir para o conteúdo principal' },
-    'Retour au tableau de bord': { en: 'Back to dashboard', es: 'Volver al panel', de: 'Zurück zur Übersicht', it: 'Torna alla dashboard', pt: 'Voltar ao painel' },
-    'aujourd’hui': { en: 'today', es: 'hoy', de: 'heute', it: 'oggi', pt: 'hoje' },
-    'j': { en: 'd', es: 'd', de: 'T', it: 'g', pt: 'd' },
-    'App PC': { en: 'Desktop App', es: 'App PC', de: 'Desktop-App', it: 'App PC', pt: 'App PC' },
-    'Importer un CSV': { en: 'Import CSV', es: 'Importar CSV', de: 'CSV importieren', it: 'Importa CSV', pt: 'Importar CSV' },
-    'Connexion': { en: 'Sign in', es: 'Iniciar sesión', de: 'Anmelden', it: 'Accedi', pt: 'Entrar' },
-    'Accueil': { en: 'Home', es: 'Inicio', de: 'Start', it: 'Home', pt: 'Início' },
-    'Retour': { en: 'Back', es: 'Volver', de: 'Zurück', it: 'Indietro', pt: 'Voltar' },
-    'Quitter': { en: 'Exit', es: 'Salir', de: 'Beenden', it: 'Esci', pt: 'Sair' },
-    'Fermer': { en: 'Close', es: 'Cerrar', de: 'Schließen', it: 'Chiudi', pt: 'Fechar' },
-    'Annuler': { en: 'Cancel', es: 'Cancelar', de: 'Abbrechen', it: 'Annulla', pt: 'Cancelar' },
-    'Enregistrer': { en: 'Save', es: 'Guardar', de: 'Speichern', it: 'Salva', pt: 'Guardar' },
-    'Confirmer': { en: 'Confirm', es: 'Confirmar', de: 'Bestätigen', it: 'Conferma', pt: 'Confirmar' },
-    'Supprimer': { en: 'Delete', es: 'Eliminar', de: 'Löschen', it: 'Elimina', pt: 'Eliminar' },
-    'Copier': { en: 'Copy', es: 'Copiar', de: 'Kopieren', it: 'Copia', pt: 'Copiar' },
-    'Copié': { en: 'Copied', es: 'Copiado', de: 'Kopiert', it: 'Copiato', pt: 'Copiado' },
-    'Envoyer': { en: 'Send', es: 'Enviar', de: 'Senden', it: 'Invia', pt: 'Enviar' },
-    'Télécharger': { en: 'Download', es: 'Descargar', de: 'Herunterladen', it: 'Scarica', pt: 'Descarregar' },
-    'Voir les versions': { en: 'View releases', es: 'Ver versiones', de: 'Versionen ansehen', it: 'Vedi versioni', pt: 'Ver versões' },
-    'Remonter en haut': { en: 'Back to top', es: 'Volver arriba', de: 'Nach oben', it: 'Torna su', pt: 'Voltar ao topo' },
-    'Contact': { en: 'Contact', es: 'Contacto', de: 'Kontakt', it: 'Contatto', pt: 'Contacto' },
-    'Confidentialité & RGPD': { en: 'Privacy & GDPR', es: 'Privacidad y RGPD', de: 'Datenschutz & DSGVO', it: 'Privacy e GDPR', pt: 'Privacidade e RGPD' },
-    'Page légale': { en: 'Legal page', es: 'Página legal', de: 'Rechtliches', it: 'Pagina legale', pt: 'Página legal' },
-    'Page légale complète': { en: 'Full legal page', es: 'Página legal completa', de: 'Vollständige Datenschutzseite', it: 'Pagina legale completa', pt: 'Página legal completa' },
+  // Table compacte : clé FR -> tableau aligné sur TARGETS (29 langues)
+  // Ordre : en, es, de, it, pt, nl, pl, ru, uk, tr, ar, he, zh, zh-TW, ja, ko, hi, sv, da, no, fi, cs, el, ro, hu, vi, th, id, ca
+  const T = {
+    'Aller au contenu principal': ['Skip to main content','Ir al contenido principal','Zum Hauptinhalt springen','Vai al contenuto principale','Ir para o conteúdo principal','Naar hoofdinhoud','Przejdź do treści','К основному содержанию','До основного вмісту','Ana içeriğe geç','انتقل إلى المحتوى الرئيسي','דלג לתוכן הראשי','跳至主要内容','跳至主要內容','メインコンテンツへ','본문으로 건너뛰기','मुख्य सामग्री पर जाएं','Hoppa till innehåll','Spring til indhold','Hopp til innhold','Siirry sisältöön','Přejít na obsah','Μετάβαση στο περιεχόμενο','Sari la conținut','Ugrás a tartalomra','Bỏ qua tới nội dung','ข้ามไปยังเนื้อหาหลัก','Lompat ke konten utama','Vés al contingut principal'],
+    'aujourd’hui': ['today','hoy','heute','oggi','hoje','vandaag','dzisiaj','сегодня','сьогодні','bugün','اليوم','היום','今天','今天','今日','오늘','आज','idag','i dag','i dag','tänään','dnes','σήμερα','azi','ma','hôm nay','วันนี้','hari ini','avui'],
+    'Aujourd’hui': ['Today','Hoy','Heute','Oggi','Hoje','Vandaag','Dzisiaj','Сегодня','Сьогодні','Bugün','اليوم','היום','今天','今天','今日','오늘','आज','Idag','I dag','I dag','Tänään','Dnes','Σήμερα','Azi','Ma','Hôm nay','วันนี้','Hari ini','Avui'],
+    'j': ['d','d','T','g','d','d','d','д','д','g','ي','י','天','天','日','일','दि','d','d','d','pv','d','η','z','n','ng','ว','h','d'],
+    'App PC': ['Desktop App','App PC','Desktop-App','App PC','App PC','Desktop-app','Aplikacja PC','Приложение ПК','Додаток ПК','PC Uygulaması','تطبيق الكمبيوتر','אפליקציית מחשב','桌面应用','桌面應用','PCアプリ','PC 앱','पीसी ऐप','Datorapp','PC-app','PC-app','Työpöytäsovellus','Aplikace PC','Εφαρμογή PC','Aplicație PC','Asztali app','Ứng dụng PC','แอปคอมพิวเตอร์','Aplikasi PC','App PC'],
+    'Importer un CSV': ['Import CSV','Importar CSV','CSV importieren','Importa CSV','Importar CSV','CSV importeren','Importuj CSV','Импорт CSV','Імпорт CSV','CSV içe aktar','استيراد CSV','ייבא CSV','导入 CSV','匯入 CSV','CSVを読み込む','CSV 가져오기','CSV आयात करें','Importera CSV','Importér CSV','Importer CSV','Tuo CSV','Importovat CSV','Εισαγωγή CSV','Importă CSV','CSV importálása','Nhập CSV','นำเข้า CSV','Impor CSV','Importar CSV'],
+    'Connexion': ['Sign in','Iniciar sesión','Anmelden','Accedi','Entrar','Inloggen','Zaloguj się','Войти','Увійти','Giriş yap','تسجيل الدخول','התחבר','登录','登入','ログイン','로그인','साइन इन','Logga in','Log ind','Logg inn','Kirjaudu','Přihlásit se','Σύνδεση','Conectare','Bejelentkezés','Đăng nhập','เข้าสู่ระบบ','Masuk','Inicia sessió'],
+    'Accueil': ['Home','Inicio','Start','Home','Início','Start','Start','Главная','Головна','Ana sayfa','الرئيسية','בית','首页','首頁','ホーム','홈','होम','Hem','Hjem','Hjem','Etusivu','Domů','Αρχική','Acasă','Kezdőlap','Trang chủ','หน้าแรก','Beranda','Inici'],
+    'Retour': ['Back','Volver','Zurück','Indietro','Voltar','Terug','Wstecz','Назад','Назад','Geri','رجوع','חזור','返回','返回','戻る','뒤로','वापस','Tillbaka','Tilbage','Tilbake','Takaisin','Zpět','Πίσω','Înapoi','Vissza','Quay lại','กลับ','Kembali','Enrere'],
+    'Quitter': ['Exit','Salir','Beenden','Esci','Sair','Sluiten','Wyjdź','Выйти','Вийти','Çıkış','خروج','יציאה','退出','退出','終了','나가기','बाहर निकलें','Avsluta','Afslut','Avslutt','Poistu','Odejít','Έξοδος','Ieșire','Kilépés','Thoát','ออก','Keluar','Surt'],
+    'Fermer': ['Close','Cerrar','Schließen','Chiudi','Fechar','Sluiten','Zamknij','Закрыть','Закрити','Kapat','إغلاق','סגור','关闭','關閉','閉じる','닫기','बंद करें','Stäng','Luk','Lukk','Sulje','Zavřít','Κλείσιμο','Închide','Bezárás','Đóng','ปิด','Tutup','Tanca'],
+    'Annuler': ['Cancel','Cancelar','Abbrechen','Annulla','Cancelar','Annuleren','Anuluj','Отмена','Скасувати','İptal','إلغاء','ביטול','取消','取消','キャンセル','취소','रद्द करें','Avbryt','Annuller','Avbryt','Peruuta','Zrušit','Ακύρωση','Anulează','Mégse','Hủy','ยกเลิก','Batal','Cancel·la'],
+    'Enregistrer': ['Save','Guardar','Speichern','Salva','Guardar','Opslaan','Zapisz','Сохранить','Зберегти','Kaydet','حفظ','שמור','保存','儲存','保存','저장','सहेजें','Spara','Gem','Lagre','Tallenna','Uložit','Αποθήκευση','Salvează','Mentés','Lưu','บันทึก','Simpan','Desa'],
+    'Confirmer': ['Confirm','Confirmar','Bestätigen','Conferma','Confirmar','Bevestigen','Potwierdź','Подтвердить','Підтвердити','Onayla','تأكيد','אשר','确认','確認','確認','확인','पुष्टि करें','Bekräfta','Bekræft','Bekreft','Vahvista','Potvrdit','Επιβεβαίωση','Confirmă','Megerősítés','Xác nhận','ยืนยัน','Konfirmasi','Confirma'],
+    'Supprimer': ['Delete','Eliminar','Löschen','Elimina','Eliminar','Verwijderen','Usuń','Удалить','Видалити','Sil','حذف','מחק','删除','刪除','削除','삭제','हटाएं','Ta bort','Slet','Slett','Poista','Smazat','Διαγραφή','Șterge','Törlés','Xóa','ลบ','Hapus','Elimina'],
+    'Copier': ['Copy','Copiar','Kopieren','Copia','Copiar','Kopiëren','Kopiuj','Копировать','Копіювати','Kopyala','نسخ','העתק','复制','複製','コピー','복사','कॉपी','Kopiera','Kopiér','Kopier','Kopioi','Kopírovat','Αντιγραφή','Copiază','Másolás','Sao chép','คัดลอก','Salin','Copia'],
+    'Copié': ['Copied','Copiado','Kopiert','Copiato','Copiado','Gekopieerd','Skopiowano','Скопировано','Скопійовано','Kopyalandı','تم النسخ','הועתק','已复制','已複製','コピーしました','복사됨','कॉपी किया गया','Kopierad','Kopieret','Kopiert','Kopioitu','Zkopírováno','Αντιγράφηκε','Copiat','Másolva','Đã sao chép','คัดลอกแล้ว','Disalin','Copiat'],
+    'Envoyer': ['Send','Enviar','Senden','Invia','Enviar','Verzenden','Wyślij','Отправить','Надіслати','Gönder','إرسال','שלח','发送','傳送','送信','보내기','भेजें','Skicka','Send','Send','Lähetä','Odeslat','Αποστολή','Trimite','Küldés','Gửi','ส่ง','Kirim','Envia'],
+    'Télécharger': ['Download','Descargar','Herunterladen','Scarica','Descarregar','Downloaden','Pobierz','Скачать','Завантажити','İndir','تنزيل','הורד','下载','下載','ダウンロード','다운로드','डाउनलोड','Ladda ner','Download','Last ned','Lataa','Stáhnout','Λήψη','Descarcă','Letöltés','Tải xuống','ดาวน์โหลด','Unduh','Descarrega'],
+    'Contact': ['Contact','Contacto','Kontakt','Contatto','Contacto','Contact','Kontakt','Контакты','Контакти','İletişim','اتصل بنا','צור קשר','联系我们','聯絡我們','お問い合わせ','문의하기','संपर्क','Kontakt','Kontakt','Kontakt','Yhteystiedot','Kontakt','Επικοινωνία','Contact','Kapcsolat','Liên hệ','ติดต่อ','Kontak','Contacte'],
+    'Confidentialité & RGPD': ['Privacy & GDPR','Privacidad y RGPD','Datenschutz & DSGVO','Privacy e GDPR','Privacidade e RGPD','Privacy & AVG','Prywatność i RODO','Конфиденциальность','Конфіденційність','Gizlilik ve KVKK','الخصوصية والبيانات','פרטיות','隐私与数据保护','隱私與資料保護','プライバシー','개인정보 보호','गोपनीयता','Integritet & GDPR','Privatliv & GDPR','Personvern','Tietosuoja','Soukromí a GDPR','Απόρρητο','Confidențialitate','Adatvédelem','Quyền riêng tư','ความเป็นส่วนตัว','Privasi','Privacitat i RGPD'],
+    'Page légale': ['Legal page','Página legal','Rechtliches','Pagina legale','Página legal','Juridisch','Informacje prawne','Правовая страница','Правова сторінка','Yasal sayfa','الصفحة القانونية','עמוד משפטי','法律声明','法律聲明','法的情報','법적 고지','कानूनी जानकारी','Juridisk sida','Juridisk side','Juridisk side','Oikeudelliset tiedot','Právní informace','Νομικά','Pagină legală','Jogi oldal','Trang pháp lý','ข้อมูลทางกฎหมาย','Halaman legal','Pàgina legal'],
+    'Page légale complète': ['Full legal page','Página legal completa','Vollständige Datenschutzseite','Pagina legale completa','Página legal completa','Volledige juridische pagina','Pełna strona prawna','Полная правовая страница','Повна правова сторінка','Tam yasal sayfa','الصفحة القانونية الكاملة','דף משפטי מלא','完整法律页面','完整法律頁面','法的情報の全文','전체 법적 고지','पूर्ण कानूनी पृष्ठ','Fullständig juridisk sida','Fuld juridisk side','Full juridisk side','Koko tietosuojasivu','Úplná právní stránka','Πλήρης νομική σελίδα','Pagină legală completă','Teljes jogi oldal','Trang pháp lý đầy đủ','หน้ากฎหมายฉบับเต็ม','Halaman legal lengkap','Pàgina legal completa'],
 
     // Tableau de bord
-    'Reprendre': { en: 'Continue', es: 'Retomar', de: 'Fortsetzen', it: 'Riprendi', pt: 'Retomar' },
-    'Paquet en cours': { en: 'Up next', es: 'Mazo actual', de: 'Aktueller Stapel', it: 'Mazzo in corso', pt: 'Baralho atual' },
-    'Reprendre la révision': { en: 'Resume study', es: 'Retomar repaso', de: 'Lernen fortsetzen', it: 'Riprendi ripasso', pt: 'Retomar revisão' },
-    'Voir les cartes': { en: 'View cards', es: 'Ver tarjetas', de: 'Karten ansehen', it: 'Vedi carte', pt: 'Ver cartões' },
-    'Tout est à jour': { en: 'All caught up', es: 'Todo al día', de: 'Alles erledigt', it: 'Tutto aggiornato', pt: 'Tudo em dia' },
-    'Rien à réviser pour aujourd’hui': { en: 'Nothing left to review today', es: 'Nada por repasar hoy', de: 'Heute nichts mehr zu lernen', it: 'Niente da ripassare oggi', pt: 'Nada para rever hoje' },
-    'Vos paquets': { en: 'Your decks', es: 'Tus mazos', de: 'Deine Stapel', it: 'I tuoi mazzi', pt: 'Os seus baralhos' },
-    'Générer avec l’IA': { en: 'Generate with AI', es: 'Generar con IA', de: 'Mit KI erstellen', it: 'Genera con IA', pt: 'Gerar com IA' },
-    'Ajouter une carte': { en: 'Add card', es: 'Añadir tarjeta', de: 'Karte hinzufügen', it: 'Aggiungi carta', pt: 'Adicionar cartão' },
-    'Plus': { en: 'More', es: 'Más', de: 'Mehr', it: 'Altro', pt: 'Mais' },
-    'Créer un dossier': { en: 'Create folder', es: 'Crear carpeta', de: 'Ordner erstellen', it: 'Crea cartella', pt: 'Criar pasta' },
-    'Créer un paquet': { en: 'Create deck', es: 'Crear mazo', de: 'Stapel erstellen', it: 'Crea mazzo', pt: 'Criar baralho' },
-    'À jour': { en: 'Up to date', es: 'Al día', de: 'Aktuell', it: 'Aggiornato', pt: 'Em dia' },
-    'Paquet vide': { en: 'Empty deck', es: 'Mazo vacío', de: 'Leerer Stapel', it: 'Mazzo vuoto', pt: 'Baralho vazio' },
-    'Partagé': { en: 'Shared', es: 'Compartido', de: 'Geteilt', it: 'Condiviso', pt: 'Partilhado' },
-    'Paquet partagé': { en: 'Shared deck', es: 'Mazo compartido', de: 'Geteilter Stapel', it: 'Mazzo condiviso', pt: 'Baralho partilhado' },
-    'Paquet': { en: 'Deck', es: 'Mazo', de: 'Stapel', it: 'Mazzo', pt: 'Baralho' },
-    'Carte': { en: 'Card', es: 'Tarjeta', de: 'Karte', it: 'Carta', pt: 'Cartão' },
-    'Sans dossier': { en: 'No folder', es: 'Sin carpeta', de: 'Ohne Ordner', it: 'Senza cartella', pt: 'Sem pasta' },
-    '+ Paquet': { en: '+ Deck', es: '+ Mazo', de: '+ Stapel', it: '+ Mazzo', pt: '+ Baralho' },
-    'Renommer': { en: 'Rename', es: 'Renombrar', de: 'Umbenennen', it: 'Rinomina', pt: 'Renomear' },
-    'Gérer les cartes': { en: 'Manage cards', es: 'Gestionar tarjetas', de: 'Karten verwalten', it: 'Gestisci carte', pt: 'Gerir cartões' },
-    'Révision libre, ordre aléatoire': { en: 'Free study, shuffled', es: 'Repaso libre, aleatorio', de: 'Freies Lernen, gemischt', it: 'Ripasso libero, casuale', pt: 'Revisão livre, aleatória' },
-    'Révision libre': { en: 'Free study', es: 'Repaso libre', de: 'Freies Lernen', it: 'Ripasso libero', pt: 'Revisão livre' },
-    'Mode Révision Libre': { en: 'Free Study Mode', es: 'Modo Repaso Libre', de: 'Freier Lernmodus', it: 'Modalità Ripasso Libero', pt: 'Modo Revisão Livre' },
-    'Exporter en CSV': { en: 'Export CSV', es: 'Exportar CSV', de: 'Als CSV exportieren', it: 'Esporta CSV', pt: 'Exportar CSV' },
-    'Partager': { en: 'Share', es: 'Compartir', de: 'Teilen', it: 'Condividi', pt: 'Partilhar' },
-    'Rechercher un paquet ou une carte…': { en: 'Search decks or cards…', es: 'Buscar mazos o tarjetas…', de: 'Stapel oder Karten suchen…', it: 'Cerca mazzi o carte…', pt: 'Pesquisar baralhos ou cartões…' },
-    'Rechercher une question ou une réponse...': { en: 'Search a question or answer…', es: 'Buscar pregunta o respuesta…', de: 'Frage oder Antwort suchen…', it: 'Cerca domanda o risposta…', pt: 'Pesquisar pergunta ou resposta…' },
-    'Aucun paquet ni carte ne correspond à cette recherche.': { en: 'No matching decks or cards.', es: 'Ningún mazo ni tarjeta coincide.', de: 'Keine passenden Stapel oder Karten.', it: 'Nessun mazzo o carta trovata.', pt: 'Nenhum baralho ou cartão encontrado.' },
-    'Aucun paquet pour le moment': { en: 'No decks yet', es: 'Aún no hay mazos', de: 'Noch keine Stapel', it: 'Nessun mazzo ancora', pt: 'Ainda sem baralhos' },
-    'Créez un paquet personnalisé ou importez directement vos flashcards depuis un fichier CSV.': { en: 'Create a custom deck or import your flashcards directly from a CSV file.', es: 'Crea un mazo personalizado o importa tus tarjetas directamente desde un archivo CSV.', de: 'Erstelle einen eigenen Stapel oder importiere Karteikarten direkt aus einer CSV-Datei.', it: 'Crea un mazzo personalizzato o importa le tue flashcard da un file CSV.', pt: 'Crie um baralho personalizado ou importe os seus cartões de um ficheiro CSV.' },
-    'Ouverture de votre bibliothèque et vérification de la synchronisation…': { en: 'Opening your library and checking sync…', es: 'Abriendo tu biblioteca y comprobando la sincronización…', de: 'Bibliothek wird geöffnet und Synchronisierung geprüft…', it: 'Apertura della libreria e verifica sincronizzazione…', pt: 'A abrir a biblioteca e a verificar a sincronização…' },
+    'Reprendre': ['Continue','Retomar','Fortsetzen','Riprendi','Retomar','Hervatten','Wznów','Продолжить','Продовжити','Devam et','متابعة','המשך','继续学习','繼續學習','再開する','이어하기','जारी रखें','Fortsätt','Fortsæt','Fortsett','Jatka','Pokračovat','Συνέχεια','Continuă','Folytatás','Tiếp tục','เรียนต่อ','Lanjutkan','Reprèn'],
+    'Paquet en cours': ['Up next','Mazo actual','Aktueller Stapel','Mazzo in corso','Baralho atual','Huidige set','Bieżąca talia','Текущая колода','Поточна колода','Güncel deste','المجموعة الحالية','חפיסה נוכחית','当前卡组','目前卡組','現在のデッキ','진행 중인 덱','वर्तमान डेक','Nästa kortlek','Aktuelt sæt','Aktuell kortstokk','Nykyinen pakka','Aktuální balíček','Τρέχουσα τράπουλα','Pachet curent','Aktuális pakli','Bộ thẻ hiện tại','ชุดการ์ดปัจจุบัน','Dek saat ini','Paquet en curs'],
+    'Reprendre la révision': ['Resume study','Retomar repaso','Lernen fortsetzen','Riprendi ripasso','Retomar revisão','Oefenen hervatten','Wznów naukę','Продолжить изучение','Продовжити навчання','Çalışmaya devam et','متابعة المراجعة','המשך ללמוד','继续复习','繼續複習','復習を再開','복습 이어하기','अध्ययन जारी रखें','Fortsätt öva','Fortsæt øvelse','Fortsett øving','Jatka opiskelua','Pokračovat v učení','Συνέχεια μελέτης','Reia recapitularea','Tanulás folytatása','Tiếp tục ôn tập','ทบทวนต่อ','Lanjut belajar','Reprèn el repàs'],
+    'Voir les cartes': ['View cards','Ver tarjetas','Karten ansehen','Vedi carte','Ver cartões','Kaarten bekijken','Zobacz fiszki','Смотреть карточки','Переглянути картки','Kartları gör','عرض البطاقات','הצג כרטיסיות','查看卡片','查看卡片','カードを見る','카드 보기','कार्ड देखें','Visa kort','Se kort','Vis kort','Näytä kortit','Zobrazit karty','Προβολή καρτών','Vezi cartonașele','Kártyák megtekintése','Xem thẻ','ดูการ์ด','Lihat kartu','Mostra les targetes'],
+    'Tout est à jour': ['All caught up','Todo al día','Alles erledigt','Tutto aggiornato','Tudo em dia','Helemaal bij','Wszystko gotowe','Всё изучено','Усе вивчено','Her şey tamam','كل شيء محدّث','הכל מעודכן','全部已完成','全部已完成','すべて完了','모두 완료','सब अद्यतित है','Allt klart','Alt er opdateret','Alt er oppdatert','Kaikki ajan tasalla','Vše hotovo','Όλα έτοιμα','Totul la zi','Minden kész','Đã hoàn thành','ทบทวนครบแล้ว','Semua selesai','Tot al dia'],
+    'Rien à réviser pour aujourd’hui': ['Nothing left to review today','Nada por repasar hoy','Heute nichts mehr zu lernen','Niente da ripassare oggi','Nada para rever hoje','Vandaag niets te herhalen','Nic do powtórki na dziś','На сегодня повторений нет','На сьогодні повторень немає','Bugün tekrar edilecek kart yok','لا توجد مراجعات لليوم','אין מה לתרגל היום','今天没有需要复习的卡片','今天沒有需要複習的卡片','今日の復習はありません','오늘 복습할 카드가 없습니다','आज दोहराने के लिए कुछ नहीं','Inget mer att repetera idag','Intet at repetere i dag','Ingenting å repetere i dag','Ei kerrattavaa tänään','Dnes není co opakovat','Τίποτα για επανάληψη σήμερα','Nimic de recapitulat azi','Ma nincs mit ismételni','Không còn thẻ nào hôm nay','ไม่มีการ์ดที่ต้องทบทวนวันนี้','Tidak ada yang perlu diulang hari ini','Res per repassar avui'],
+    'Vos paquets': ['Your decks','Tus mazos','Deine Stapel','I tuoi mazzi','Os seus baralhos','Jouw sets','Twoje talie','Ваши колоды','Ваші колоди','Desteleriniz','مجموعاتك','החפיסות שלך','我的卡组','我的卡組','あなたのデッキ','내 덱','आपके डेक','Dina kortlekar','Dine sæt','Dine kortstokker','Pakkasi','Vaše balíčky','Οι τράπουλές σας','Pachetele tale','Paklijaid','Bộ thẻ của bạn','ชุดการ์ดของคุณ','Dek Anda','Els teus paquets'],
+    'Générer avec l’IA': ['Generate with AI','Generar con IA','Mit KI erstellen','Genera con IA','Gerar com IA','Genereren met AI','Generuj z AI','Создать с ИИ','Створити з ШІ','YZ ile oluştur','إنشاء بالذكاء الاصطناعي','צור עם בינה מלאכותית','用 AI 生成','用 AI 生成','AIで作成','AI로 생성','AI से बनाएं','Skapa med AI','Generer med AI','Generer med KI','Luo tekoälyllä','Vytvořit s AI','Δημιουργία με AI','Generează cu AI','Létrehozás AI-val','Tạo bằng AI','สร้างด้วย AI','Buat dengan AI','Genera amb IA'],
+    'Ajouter une carte': ['Add card','Añadir tarjeta','Karte hinzufügen','Aggiungi carta','Adicionar cartão','Kaart toevoegen','Dodaj fiszkę','Добавить карточку','Додати картку','Kart ekle','إضافة بطاقة','הוסף כרטיסייה','添加卡片','新增卡片','カードを追加','카드 추가','कार्ड जोड़ें','Lägg till kort','Tilføj kort','Legg til kort','Lisää kortti','Přidat kartu','Προσθήκη κάρτας','Adaugă cartonaș','Kártya hozzáadása','Thêm thẻ','เพิ่มการ์ด','Tambah kartu','Afegeix targeta'],
+    'Plus': ['More','Más','Mehr','Altro','Mais','Meer','Więcej','Ещё','Ще','Daha fazla','المزيد','עוד','更多','更多','その他','더보기','अधिक','Mer','Mere','Mer','Lisää','Více','Περισσότερα','Mai mult','Több','Thêm','เพิ่มเติม','Lainnya','Més'],
+    'Créer un dossier': ['Create folder','Crear carpeta','Ordner erstellen','Crea cartella','Criar pasta','Map maken','Utwórz folder','Создать папку','Створити папку','Klasör oluştur','إنشاء مجلد','צור תיקייה','创建文件夹','建立資料夾','フォルダを作成','폴더 만들기','फ़ोल्डर बनाएं','Skapa mapp','Opret mappe','Opprett mappe','Luo kansio','Vytvořit složku','Δημιουργία φακέλου','Creează folder','Mappa létrehozása','Tạo thư mục','สร้างโฟลเดอร์','Buat folder','Crea carpeta'],
+    'Créer un paquet': ['Create deck','Crear mazo','Stapel erstellen','Crea mazzo','Criar baralho','Set maken','Utwórz talię','Создать колоду','Створити колоду','Deste oluştur','إنشاء مجموعة','צור חפיסה','创建卡组','建立卡組','デッキを作成','덱 만들기','डेक बनाएं','Skapa kortlek','Opret sæt','Opprett kortstokk','Luo pakka','Vytvořit balíček','Δημιουργία τράπουλας','Creează pachet','Pakli létrehozása','Tạo bộ thẻ','สร้างชุดการ์ด','Buat dek','Crea paquet'],
+    'À jour': ['Up to date','Al día','Aktuell','Aggiornato','Em dia','Bijgewerkt','Aktualna','Готово','Готово','Güncel','محدّث','מעודכן','已完成','已完成','完了','완료','अद्यतित','Klar','Opdateret','Oppdatert','Ajan tasalla','Hotovo','Ενημερωμένο','La zi','Kész','Đã xong','ครบแล้ว','Selesai','Al dia'],
+    'Paquet vide': ['Empty deck','Mazo vacío','Leerer Stapel','Mazzo vuoto','Baralho vazio','Lege set','Pusta talia','Пустая колода','Порожня колода','Boş deste','مجموعة فارغة','חפיסה ריקה','空卡组','空卡組','空のデッキ','빈 덱','खाली डेक','Tom kortlek','Tomt sæt','Tom kortstokk','Tyhjä pakka','Prázdný balíček','Κενή τράπουλα','Pachet gol','Üres pakli','Bộ thẻ trống','ชุดการ์ดว่าง','Dek kosong','Paquet buit'],
+    'Partagé': ['Shared','Compartido','Geteilt','Condiviso','Partilhado','Gedeeld','Udostępniona','Общая','Спільна','Paylaşılan','مشتركة','משותפת','共享','共享','共有','공유됨','साझा','Delad','Delt','Delt','Jaettu','Sdílený','Κοινόχρηστη','Partajat','Megosztott','Đã chia sẻ','แชร์แล้ว','Dibagikan','Compartit'],
+    'Paquet partagé': ['Shared deck','Mazo compartido','Geteilter Stapel','Mazzo condiviso','Baralho partilhado','Gedeelde set','Udostępniona talia','Общая колода','Спільна колода','Paylaşılan deste','مجموعة مشتركة','חפיסה משותפת','共享卡组','共享卡組','共有デッキ','공유 덱','साझा डेक','Delad kortlek','Delt sæt','Delt kortstokk','Jaettu pakka','Sdílený balíček','Κοινόχρηστη τράπουλα','Pachet partajat','Megosztott pakli','Bộ thẻ chia sẻ','ชุดการ์ดที่แชร์','Dek bersama','Paquet compartit'],
+    'Paquet': ['Deck','Mazo','Stapel','Mazzo','Baralho','Set','Talia','Колода','Колода','Deste','مجموعة','חפיסה','卡组','卡組','デッキ','덱','डेक','Kortlek','Sæt','Kortstokk','Pakka','Balíček','Τράπουλα','Pachet','Pakli','Bộ thẻ','ชุดการ์ด','Dek','Paquet'],
+    'Carte': ['Card','Tarjeta','Karte','Carta','Cartão','Kaart','Fiszka','Карточка','Картка','Kart','بطاقة','כרטיסייה','卡片','卡片','カード','카드','कार्ड','Kort','Kort','Kort','Kortti','Karta','Κάρτα','Cartonaș','Kártya','Thẻ','การ์ด','Kartu','Targeta'],
+    'Sans dossier': ['No folder','Sin carpeta','Ohne Ordner','Senza cartella','Sem pasta','Geen map','Bez folderu','Без папки','Без папки','Klasörsüz','بدون مجلد','ללא תיקייה','未分类','未分類','フォルダなし','폴더 없음','बिना फ़ोल्डर','Ingen mapp','Ingen mappe','Ingen mappe','Ei kansiota','Bez složky','Χωρίς φάκελο','Fără folder','Mappa nélkül','Không có thư mục','ไม่มีโฟลเดอร์','Tanpa folder','Sense carpeta'],
+    'Renommer': ['Rename','Renombrar','Umbenennen','Rinomina','Renomear','Hernoemen','Zmień nazwę','Переименовать','Перейменувати','Yeniden adlandır','إعادة تسمية','שנה שם','重命名','重新命名','名前を変更','이름 바꾸기','नाम बदलें','Byt namn','Omdøb','Gi nytt navn','Nimeä uudelleen','Přejmenovat','Μετονομασία','Redenumește','Átnevezés','Đổi tên','เปลี่ยนชื่อ','Ubah nama','Reanomena'],
+    'Gérer les cartes': ['Manage cards','Gestionar tarjetas','Karten verwalten','Gestisci carte','Gerir cartões','Kaarten beheren','Zarządzaj fiszkami','Управление карточками','Керувати картками','Kartları yönet','إدارة البطاقات','נהל כרטיסיות','管理卡片','管理卡片','カードを管理','카드 관리','कार्ड प्रबंधित करें','Hantera kort','Administrer kort','Administrer kort','Hallitse kortteja','Spravovat karty','Διαχείριση καρτών','Gestionează cartonașele','Kártyák kezelése','Quản lý thẻ','จัดการการ์ด','Kelola kartu','Gestiona targetes'],
+    'Révision libre': ['Free study','Repaso libre','Freies Lernen','Ripasso libero','Revisão livre','Vrij oefenen','Swobodna nauka','Свободное повторение','Вільне повторення','Serbest çalışma','مراجعة حرة','לימוד חופשי','自由复习','自由複習','フリー学習','자유 복습','मुक्त अध्ययन','Fri övning','Fri øvelse','Fri øving','Vapaa opiskelu','Volné učení','Ελεύθερη μελέτη','Recapitulare liberă','Szabad gyakorlás','Ôn tập tự do','ทบทวนอิสระ','Belajar bebas','Repàs lliure'],
+    'Révision libre, ordre aléatoire': ['Free study, shuffled','Repaso libre, aleatorio','Freies Lernen, gemischt','Ripasso libero, casuale','Revisão livre, aleatória','Vrij oefenen, willekeurig','Swobodna nauka, losowo','Свободное, вразброс','Вільне, випадково','Serbest, karışık','مراجعة حرة عشوائية','לימוד חופשי אקראי','自由随机复习','自由隨機複習','ランダム学習','무작위 자유 복습','मुक्त यादृच्छिक अध्ययन','Fri övning, blandat','Fri øvelse, blandet','Fri øving, blandet','Vapaa, satunnainen','Volné, náhodně','Ελεύθερη, τυχαία','Liber, aleatoriu','Szabad, keverve','Tự do, ngẫu nhiên','ทบทวนแบบสุ่ม','Belajar acak','Repàs lliure, aleatori'],
+    'Mode Révision Libre': ['Free Study Mode','Modo Repaso Libre','Freier Lernmodus','Modalità Ripasso Libero','Modo Revisão Livre','Vrije oefenmodus','Tryb swobodny','Свободный режим','Вільний режим','Serbest Mod','وضع المراجعة الحرة','מצב לימוד חופשי','自由复习模式','自由複習模式','フリー学習モード','자유 복습 모드','मुक्त अध्ययन मोड','Fritt läge','Fri tilstand','Fri modus','Vapaa tila','Volný režim','Ελεύθερη λειτουργία','Mod liber','Szabad mód','Chế độ tự do','โหมดทบทวนอิสระ','Mode Belajar Bebas','Mode Repàs Lliure'],
+    'Exporter en CSV': ['Export CSV','Exportar CSV','Als CSV exportieren','Esporta CSV','Exportar CSV','CSV exporteren','Eksportuj CSV','Экспорт CSV','Експорт CSV','CSV dışa aktar','تصدير CSV','ייצא CSV','导出 CSV','匯出 CSV','CSVに書き出す','CSV 내보내기','CSV निर्यात करें','Exportera CSV','Eksportér CSV','Eksporter CSV','Vie CSV','Exportovat CSV','Εξαγωγή CSV','Exportă CSV','CSV exportálás','Xuất CSV','ส่งออก CSV','Ekspor CSV','Exportar CSV'],
+    'Partager': ['Share','Compartir','Teilen','Condividi','Partilhar','Delen','Udostępnij','Поделиться','Поділитися','Paylaş','مشاركة','שתף','分享','分享','共有','공유','साझा करें','Dela','Del','Del','Jaa','Sdílet','Κοινοποίηση','Partajează','Megosztás','Chia sẻ','แชร์','Bagikan','Comparteix'],
+    'Rechercher un paquet ou une carte…': ['Search decks or cards…','Buscar mazos o tarjetas…','Stapel oder Karten suchen…','Cerca mazzi o carte…','Pesquisar baralhos ou cartões…','Zoek sets of kaarten…','Szukaj talii lub fiszek…','Поиск колод и карточек…','Пошук колод і карток…','Deste veya kart ara…','ابحث في المجموعات أو البطاقات…','חפש חפיסות או כרטיסיות…','搜索卡组或卡片…','搜尋卡組或卡片…','デッキやカードを検索…','덱 또는 카드 검색…','डेक या कार्ड खोजें…','Sök kortlekar eller kort…','Søg sæt eller kort…','Søk kortstokker eller kort…','Hae pakkoja tai kortteja…','Hledat balíčky nebo karty…','Αναζήτηση…','Caută pachete sau cartonașe…','Keresés paklikban vagy kártyákban…','Tìm bộ thẻ hoặc thẻ…','ค้นหาชุดการ์ดหรือการ์ด…','Cari dek atau kartu…','Cerca paquets o targetes…'],
+    'Rechercher une question ou une réponse...': ['Search a question or answer…','Buscar pregunta o respuesta…','Frage oder Antwort suchen…','Cerca domanda o risposta…','Pesquisar pergunta ou resposta…','Zoek vraag of antwoord…','Szukaj pytania lub odpowiedzi…','Поиск вопроса или ответа…','Пошук питання або відповіді…','Soru veya cevap ara…','ابحث في سؤال أو إجابة…','חפש שאלה או תשובה…','搜索问题或答案…','搜尋問題或答案…','質問や答えを検索…','질문이나 답변 검색…','प्रश्न या उत्तर खोजें…','Sök fråga eller svar…','Søg spørgsmål eller svar…','Søk spørsmål eller svar…','Hae kysymystä tai vastausta…','Hledat otázku nebo odpověď…','Αναζήτηση ερώτησης…','Caută întrebare sau răspuns…','Kérdés vagy válasz keresése…','Tìm câu hỏi hoặc đáp án…','ค้นหาคำถามหรือคำตอบ…','Cari pertanyaan atau jawaban…','Cerca pregunta o resposta…'],
 
-    // Gestion d'un paquet
-    'Renommer le paquet': { en: 'Rename deck', es: 'Renombrar mazo', de: 'Stapel umbenennen', it: 'Rinomina mazzo', pt: 'Renomear baralho' },
-    'Révision aléatoire': { en: 'Random study', es: 'Repaso aleatorio', de: 'Zufälliges Lernen', it: 'Ripasso casuale', pt: 'Revisão aleatória' },
-    'Réinitialiser la progression': { en: 'Reset progress', es: 'Reiniciar progreso', de: 'Fortschritt zurücksetzen', it: 'Reimposta progressi', pt: 'Repor progresso' },
-    'Dossier': { en: 'Folder', es: 'Carpeta', de: 'Ordner', it: 'Cartella', pt: 'Pasta' },
-    'Aucun': { en: 'None', es: 'Ninguno', de: 'Keiner', it: 'Nessuna', pt: 'Nenhum' },
-    '+ Nouveau dossier…': { en: '+ New folder…', es: '+ Nueva carpeta…', de: '+ Neuer Ordner…', it: '+ Nuova cartella…', pt: '+ Nova pasta…' },
-    'Cartes du paquet': { en: 'Deck cards', es: 'Tarjetas del mazo', de: 'Karten im Stapel', it: 'Carte del mazzo', pt: 'Cartões do baralho' },
-    'Le plus récent': { en: 'Newest first', es: 'Más recientes', de: 'Neueste zuerst', it: 'Più recenti', pt: 'Mais recentes' },
-    'Le plus ancien': { en: 'Oldest first', es: 'Más antiguos', de: 'Älteste zuerst', it: 'Più vecchie', pt: 'Mais antigos' },
-    'Prochaine révision': { en: 'Next review', es: 'Próximo repaso', de: 'Nächste Wiederholung', it: 'Prossimo ripasso', pt: 'Próxima revisão' },
-    'Filtres': { en: 'Filters', es: 'Filtros', de: 'Filter', it: 'Filtri', pt: 'Filtros' },
-    'Filtres · 1': { en: 'Filters · 1', es: 'Filtros · 1', de: 'Filter · 1', it: 'Filtri · 1', pt: 'Filtros · 1' },
-    'À étudier': { en: 'New', es: 'Nuevas', de: 'Neu', it: 'Nuove', pt: 'Novos' },
-    'En cours': { en: 'Learning', es: 'Aprendiendo', de: 'In Arbeit', it: 'In corso', pt: 'A aprender' },
-    'Maîtrisées': { en: 'Mastered', es: 'Dominadas', de: 'Gemeistert', it: 'Padroneggiate', pt: 'Dominados' },
-    'Gelées': { en: 'Frozen', es: 'Pausadas', de: 'Pausiert', it: 'Congelate', pt: 'Congelados' },
-    'Gelée': { en: 'Frozen', es: 'Pausada', de: 'Pausiert', it: 'Congelata', pt: 'Congelado' },
-    'Aujourd’hui': { en: 'Today', es: 'Hoy', de: 'Heute', it: 'Oggi', pt: 'Hoje' },
-    '★ Prioritaire': { en: '★ Priority', es: '★ Prioritaria', de: '★ Priorität', it: '★ Prioritaria', pt: '★ Prioritário' },
-    'Éditer': { en: 'Edit', es: 'Editar', de: 'Bearbeiten', it: 'Modifica', pt: 'Editar' },
-    'Prioriser': { en: 'Prioritize', es: 'Priorizar', de: 'Priorisieren', it: 'Dai priorità', pt: 'Priorizar' },
-    'Retirer la priorité': { en: 'Remove priority', es: 'Quitar prioridad', de: 'Priorität entfernen', it: 'Rimuovi priorità', pt: 'Remover prioridade' },
-    'Geler': { en: 'Freeze', es: 'Pausar', de: 'Pausieren', it: 'Congela', pt: 'Congelar' },
-    'Dégeler': { en: 'Unfreeze', es: 'Reanudar', de: 'Aktivieren', it: 'Scongela', pt: 'Descongelar' },
-    'Supprimer la carte': { en: 'Delete card', es: 'Eliminar tarjeta', de: 'Karte löschen', it: 'Elimina carta', pt: 'Eliminar cartão' },
-    'Relire en révision libre': { en: 'Free study review', es: 'Repaso libre', de: 'Frei wiederholen', it: 'Rileggi in ripasso libero', pt: 'Rever em modo livre' },
-    'Ajouter des cartes': { en: 'Add cards', es: 'Añadir tarjetas', de: 'Karten hinzufügen', it: 'Aggiungi carte', pt: 'Adicionar cartões' },
-    'Ce paquet est encore vide. Ajoutez votre première flashcard.': { en: 'This deck is empty. Add your first flashcard.', es: 'Este mazo está vacío. Añade tu primera tarjeta.', de: 'Dieser Stapel ist leer. Füge deine erste Karte hinzu.', it: 'Questo mazzo è vuoto. Aggiungi la tua prima flashcard.', pt: 'Este baralho está vazio. Adicione o primeiro cartão.' },
-    'Aucune carte ne correspond à votre recherche.': { en: 'No cards match your search.', es: 'Ninguna tarjeta coincide con tu búsqueda.', de: 'Keine Karte passt zu deiner Suche.', it: 'Nessuna carta corrisponde alla ricerca.', pt: 'Nenhum cartão corresponde à pesquisa.' },
+    // Étude & SRS
+    'Question': ['Question','Pregunta','Frage','Domanda','Pergunta','Vraag','Pytanie','Вопрос','Питання','Soru','السؤال','שאלה','问题','問題','質問','질문','प्रश्न','Fråga','Spørgsmål','Spørsmål','Kysymys','Otázka','Ερώτηση','Întrebare','Kérdés','Câu hỏi','คำถาม','Pertanyaan','Pregunta'],
+    'Réponse': ['Answer','Respuesta','Antwort','Risposta','Resposta','Antwoord','Odpowiedź','Ответ','Відповідь','Cevap','الإجابة','תשובה','答案','答案','答え','정답','उत्तर','Svar','Svar','Svar','Vastaus','Odpověď','Απάντηση','Răspuns','Válasz','Đáp án','คำตอบ','Jawaban','Resposta'],
+    'réponse': ['answer','respuesta','Antwort','risposta','resposta','antwoord','odpowiedź','ответ','відповідь','cevap','الإجابة','תשובה','答案','答案','答え','정답','उत्तर','svar','svar','svar','vastaus','odpověď','απάντηση','răspuns','válasz','đáp án','คำตอบ','jawaban','resposta'],
+    'Nouvelle': ['New','Nueva','Neu','Nuova','Novo','Nieuw','Nowa','Новая','Нова','Yeni','جديدة','חדשה','新卡片','新卡片','新規','새 카드','नया','Nytt','Ny','Ny','Uusi','Nová','Νέα','Nou','Új','Mới','ใหม่','Baru','Nova'],
+    'En apprentissage': ['Learning','Aprendiendo','Lernphase','In apprendimento','A aprender','Leren','Nauka','Изучение','Вивчення','Öğreniliyor','قيد التعلم','בלמידה','学习中','學習中','学習中','학습 중','सीख रहे हैं','Lär sig','Lærer','Lærer','Oppii','Učí se','Μάθηση','În învățare','Tanulás','Đang học','กำลังเรียน','Belajar','Aprenent'],
+    'À réapprendre': ['Relearning','Reaprendiendo','Neu lernen','Da ripassare','A reaprender','Herleren','Powtórka','Повторить','Повторити','Yeniden öğren','إعادة تعلم','למידה מחדש','重新学习','重新學習','再学習','재학습','पुनः सीखें','Lär om','Genlæring','Lær på nytt','Uudelleen','Znovu','Επανάληψη','Reînvățare','Újratanulás','Học lại','เรียนซ้ำ','Ulangi','Reaprenent'],
+    'Révision': ['Review','Repaso','Wiederholung','Ripasso','Revisão','Herhaling','Powtórka','Повторение','Повторення','Tekrar','مراجعة','חזרה','复习','複習','復習','복습','समीक्षा','Repetition','Repetition','Repetisjon','Kertaus','Opakování','Επανάληψη','Recapitulare','Ismétlés','Ôn tập','ทบทวน','Ulasan','Repàs'],
+    'Touchez la page pour lire la réponse': ['Tap the page to reveal the answer','Toca la página para ver la respuesta','Tippe auf die Seite für die Antwort','Tocca la pagina per la risposta','Toque na página para ver a resposta','Tik op de pagina voor het antwoord','Dotknij stronę, aby zobaczyć odpowiedź','Нажмите на страницу для ответа','Торкніться сторінки для відповіді','Cevabı görmek için dokunun','اضغط على الصفحة لعرض الإجابة','הקש על הדף כדי לראות את התשובה','点击页面查看答案','點擊頁面查看答案','ページをタップして答えを見る','페이지를 탭하여 정답 보기','उत्तर देखने के लिए टैप करें','Tryck på sidan för att se svaret','Tryk på siden for at se svaret','Trykk på siden for å se svaret','Napauta nähdäksesi vastauksen','Klepnutím zobrazíte odpověď','Πατήστε για την απάντηση','Atinge pagina pentru răspuns','Koppints a válaszhoz','Chạm để xem đáp án','แตะเพื่อดูคำตอบ','Ketuk untuk melihat jawaban','Toca la pàgina per veure la resposta'],
+    'Lire la réponse': ['Show answer','Mostrar respuesta','Antwort zeigen','Mostra risposta','Mostrar resposta','Antwoord tonen','Pokaż odpowiedź','Показать ответ','Показати відповідь','Cevabı göster','إظهار الإجابة','הצג תשובה','显示答案','顯示答案','答えを見る','정답 보기','उत्तर दिखाएं','Visa svar','Vis svar','Vis svar','Näytä vastaus','Zobrazit odpověď','Εμφάνιση απάντησης','Arată răspunsul','Válasz mutatása','Xem đáp án','แสดงคำตอบ','Tampilkan jawaban','Mostra la resposta'],
+    'À revoir': ['Again','Repetir','Nochmal','Ripeti','Repetir','Opnieuw','Powtórz','Снова','Знову','Tekrar','أعد','שוב','重来','重來','もう一度','다시','फिर से','Igen','Igen','Igjen','Uudelleen','Znovu','Ξανά','Din nou','Újra','Học lại','อีกครั้ง','Ulangi','Repeteix'],
+    'Difficile': ['Hard','Difícil','Schwer','Difficile','Difícil','Moeilijk','Trudne','Трудно','Важко','Zor','صعب','קשה','困难','困難','難しい','어려움','कठिन','Svårt','Svær','Vanskelig','Vaikea','Těžké','Δύσκολο','Greu','Nehéz','Khó','ยาก','Sulit','Difícil'],
+    'Bien': ['Good','Bien','Gut','Bene','Bom','Goed','Dobrze','Хорошо','Добре','İyi','جيد','טוב','良好','良好','普通','좋음','अच्छा','Bra','God','Bra','Hyvä','Dobře','Καλά','Bine','Jó','Tốt','ดี','Baik','Bé'],
+    'Facile': ['Easy','Fácil','Leicht','Facile','Fácil','Makkelijk','Łatwe','Легко','Легко','Kolay','سهل','קל','简单','簡單','簡単','쉬움','आसान','Lätt','Nem','Lett','Helppo','Snadné','Εύκολο','Ușor','Könnyű','Dễ','ง่าย','Mudah','Fàcil'],
+    'Acquis': ['Got it','Sabida','Gewusst','Acquisita','Sabido','Bekend','Umiem','Знаю','Знаю','Biliyorum','أتقنتها','יודע','已掌握','已掌握','覚えた','알아요','आ गया','Kan det','Kan den','Kan det','Osaan','Umím','Το ξέρω','Știu','Tudom','Đã nhớ','จำได้','Paham','Assolit'],
+    '— Fin du chapitre —': ['— End of chapter —','— Fin del capítulo —','— Ende des Kapitels —','— Fine del capitolo —','— Fim do capítulo —','— Einde van hoofdstuk —','— Koniec rozdziału —','— Конец главы —','— Кінець розділу —','— Bölüm sonu —','— نهاية الفصل —','— סוף הפרק —','— 章节结束 —','— 章節結束 —','— 章のおわり —','— 챕터 완료 —','— अध्याय समाप्त —','— Slut på kapitel —','— Slut på kapitel —','— Slutt på kapittel —','— Luku valmis —','— Konec kapitoly —','— Τέλος κεφαλαίου —','— Sfârșit de capitol —','— Fejezet vége —','— Hết chương —','— จบบท —','— Akhir bab —','— Fi del capítol —'],
+    'Paquet terminé pour aujourd’hui': ['Deck finished for today','Mazo completado por hoy','Stapel für heute fertig','Mazzo completato per oggi','Baralho concluído por hoje','Set klaar voor vandaag','Talia ukończona na dziś','Колода на сегодня завершена','Колоду на сьогодні завершено','Bugünlük deste tamamlandı','انتهت المجموعة لهذا اليوم','החפיסה הושלמה להיום','今日卡组已完成','今日卡組已完成','今日のデッキは完了しました','오늘 덱 완료','आज का डेक पूरा हुआ','Kortleken klar för idag','Sæt færdigt for i dag','Kortstokk ferdig for i dag','Pakka valmis tältä päivältä','Balíček pro dnešek hotov','Η τράπουλα ολοκληρώθηκε','Pachet finalizat pentru azi','A pakli mára kész','Đã hoàn thành bộ thẻ hôm nay','ทบทวนชุดนี้ครบแล้ววันนี้','Dek selesai untuk hari ini','Paquet acabat per avui'],
+    'Retour au paquet': ['Back to deck','Volver al mazo','Zurück zum Stapel','Torna al mazzo','Voltar ao baralho','Terug naar set','Powrót do talii','Назад к колоде','Назад до колоди','Desteye dön','العودة للمجموعة','חזרה לחפיסה','返回卡组','返回卡組','デッキに戻る','덱으로 돌아가기','डेक पर वापस','Tillbaka till kortlek','Tilbage til sæt','Tilbake til kortstokk','Takaisin pakkaan','Zpět do balíčku','Πίσω στην τράπουλα','Înapoi la pachet','Vissza a paklihoz','Quay lại bộ thẻ','กลับไปที่ชุดการ์ด','Kembali ke dek','Torna al paquet'],
+    'Relire en révision libre': ['Free study review','Repaso libre','Frei wiederholen','Rileggi in ripasso libero','Rever em modo livre','Vrij herhalen','Powtórz swobodnie','Свободный просмотр','Вільний перегляд','Serbest tekrar et','مراجعة حرة','לימוד חופשי','自由复习','自由複習','フリー復習','자유 복습하기','मुक्त रूप से दोहराएं','Öva fritt','Øv frit','Øv fritt','Kertaa vapaasti','Volné opakování','Ελεύθερη επανάληψη','Recapitulează liber','Szabad ismétlés','Ôn tập tự do','ทบทวนแบบอิสระ','Belajar bebas','Repassa lliurement'],
 
-    // Session de révision
-    'Question': { en: 'Question', es: 'Pregunta', de: 'Frage', it: 'Domanda', pt: 'Pergunta' },
-    'Réponse': { en: 'Answer', es: 'Respuesta', de: 'Antwort', it: 'Risposta', pt: 'Resposta' },
-    'réponse': { en: 'answer', es: 'respuesta', de: 'Antwort', it: 'risposta', pt: 'resposta' },
-    'Nouvelle': { en: 'New', es: 'Nueva', de: 'Neu', it: 'Nuova', pt: 'Novo' },
-    'En apprentissage': { en: 'Learning', es: 'Aprendiendo', de: 'Lernphase', it: 'In apprendimento', pt: 'A aprender' },
-    'À réapprendre': { en: 'Relearning', es: 'Reaprendiendo', de: 'Neu lernen', it: 'Da ripassare', pt: 'A reaprender' },
-    'Révision': { en: 'Review', es: 'Repaso', de: 'Wiederholung', it: 'Ripasso', pt: 'Revisão' },
-    'Touchez la page pour lire la réponse': { en: 'Tap the page to reveal the answer', es: 'Toca la página para ver la respuesta', de: 'Tippe auf die Seite, um die Antwort zu sehen', it: 'Tocca la pagina per leggere la risposta', pt: 'Toque na página para ver a resposta' },
-    'Lire la réponse': { en: 'Show answer', es: 'Mostrar respuesta', de: 'Antwort zeigen', it: 'Mostra risposta', pt: 'Mostrar resposta' },
-    'À revoir': { en: 'Again', es: 'Repetir', de: 'Nochmal', it: 'Ripeti', pt: 'Repetir' },
-    'Difficile': { en: 'Hard', es: 'Difícil', de: 'Schwer', it: 'Difficile', pt: 'Difícil' },
-    'Bien': { en: 'Good', es: 'Bien', de: 'Gut', it: 'Bene', pt: 'Bom' },
-    'Facile': { en: 'Easy', es: 'Fácil', de: 'Leicht', it: 'Facile', pt: 'Fácil' },
-    'Acquis': { en: 'Got it', es: 'Sabida', de: 'Gewusst', it: 'Acquisita', pt: 'Sabido' },
-    'remettre dans la file': { en: 'put back in queue', es: 'volver a la cola', de: 'zurück in Warteschlange', it: 'rimetti in coda', pt: 'voltar à fila' },
-    'carte suivante': { en: 'next card', es: 'siguiente tarjeta', de: 'nächste Karte', it: 'carta successiva', pt: 'próximo cartão' },
-    '— Fin du chapitre —': { en: '— End of chapter —', es: '— Fin del capítulo —', de: '— Ende des Kapitels —', it: '— Fine del capitolo —', pt: '— Fim do capítulo —' },
-    'Révision libre terminée': { en: 'Free study complete', es: 'Repaso libre terminado', de: 'Freies Lernen beendet', it: 'Ripasso libero completato', pt: 'Revisão livre concluída' },
-    'Paquet terminé pour aujourd’hui': { en: 'Deck finished for today', es: 'Mazo completado por hoy', de: 'Stapel für heute fertig', it: 'Mazzo completato per oggi', pt: 'Baralho concluído por hoje' },
-    'Vous avez revu toutes les cartes prévues pour le moment.': { en: 'You have reviewed all scheduled cards for now.', es: 'Has repasado todas las tarjetas previstas por ahora.', de: 'Du hast alle fälligen Karten für jetzt gelernt.', it: 'Hai ripassato tutte le carte previste per ora.', pt: 'Reviu todos os cartões previstos por agora.' },
-    'Aucune carte n’est due pour le moment dans ce paquet.': { en: 'No cards are due right now in this deck.', es: 'No hay tarjetas pendientes en este mazo.', de: 'In diesem Stapel sind derzeit keine Karten fällig.', it: 'Nessuna carta in scadenza in questo mazzo.', pt: 'Não há cartões pendentes neste baralho.' },
-    'réussies': { en: 'correct', es: 'acertadas', de: 'richtig', it: 'corrette', pt: 'corretos' },
-    'de série': { en: 'streak', es: 'racha', de: 'Serie', it: 'serie', pt: 'sequência' },
-    'Retour au paquet': { en: 'Back to deck', es: 'Volver al mazo', de: 'Zurück zum Stapel', it: 'Torna al mazzo', pt: 'Voltar ao baralho' },
-    'Prochaine carte bientôt prête': { en: 'Next card ready soon', es: 'Próxima tarjeta pronto', de: 'Nächste Karte bald bereit', it: 'Prossima carta quasi pronta', pt: 'Próximo cartão quase pronto' },
-    'Réviser sans attendre': { en: 'Study now', es: 'Repasar sin esperar', de: 'Sofort weiterlernen', it: 'Ripassa subito', pt: 'Rever sem esperar' },
-    'Revenir plus tard': { en: 'Come back later', es: 'Volver más tarde', de: 'Später wiederkommen', it: 'Torna più tardi', pt: 'Voltar mais tarde' },
+    // Menu utilisateur, Notifications, Sons, Thème, Langue, Aide
+    'Session locale': ['Local session','Sesión local','Lokale Sitzung','Sessione locale','Sessão local','Lokale sessie','Sesja lokalna','Локальная сессия','Локальна сесія','Yerel oturum','جلسة محلية','הפעלה מקומית','本地会话','本地工作階段','ローカルセッション','로컬 세션','स्थानीय सत्र','Lokal session','Lokal session','Lokal økt','Paikallinen istunto','Místní relace','Τοπική συνεδρία','Sesiune locală','Helyi munkamenet','Phiên cục bộ','เซสชันในเครื่อง','Sesi lokal','Sessió local'],
+    'Synchronisé': ['Synced','Sincronizado','Synchronisiert','Sincronizzato','Sincronizado','Gesynchroniseerd','Zsynchronizowano','Синхронизировано','Синхронізовано','Senkronize','متزامن','מסונכרן','已同步','已同步','同期済み','동기화됨','सिंक किया गया','Synkad','Synkroniseret','Synkronisert','Synkronoitu','Synchronizováno','Συγχρονισμένο','Sincronizat','Szinkronizálva','Đã đồng bộ','ซิงค์แล้ว','Tersinkron','Sincronitzat'],
+    'Mode local': ['Local mode','Modo local','Lokaler Modus','Modalità locale','Modo local','Lokale modus','Tryb lokalny','Локальный режим','Локальний режим','Yerel mod','الوضع المحلي','מצב מקומי','本地模式','本地模式','ローカルモード','로컬 모드','स्थानीय मोड','Lokalt läge','Lokal tilstand','Lokal modus','Paikallinen tila','Místní režim','Τοπική λειτουργία','Mod local','Helyi mód','Chế độ cục bộ','โหมดออฟไลน์','Mode lokal','Mode local'],
+    'Se connecter / Créer un compte': ['Sign in / Create account','Iniciar sesión / Registrarse','Anmelden / Konto erstellen','Accedi / Crea account','Entrar / Criar conta','Inloggen / Account maken','Zaloguj / Utwórz konto','Войти / Регистрация','Увійти / Реєстрація','Giriş yap / Kayıt ol','تسجيل الدخول / إنشاء حساب','התחבר / צור חשבון','登录 / 注册账号','登入 / 建立帳號','ログイン / 新規登録','로그인 / 회원가입','साइन इन / खाता बनाएं','Logga in / Skapa konto','Log ind / Opret konto','Logg inn / Opprett konto','Kirjaudu / Luo tili','Přihlásit / Vytvořit účet','Σύνδεση / Εγγραφή','Conectare / Cont nou','Bejelentkezés / Regisztráció','Đăng nhập / Tạo tài khoản','เข้าสู่ระบบ / สร้างบัญชี','Masuk / Buat akun','Inicia sessió / Crea compte'],
+    'Mon profil': ['My profile','Mi perfil','Mein Profil','Il mio profilo','O meu perfil','Mijn profiel','Mój profil','Мой профиль','Мій профіль','Profilim','ملفي الشخصي','הפרופיל שלי','我的资料','我的個人資料','プロフィール','내 프로필','मेरी प्रोफ़ाइल','Min profil','Min profil','Min profil','Oma profiili','Můj profil','Το προφίλ μου','Profilul meu','Profilom','Hồ sơ của tôi','โปรไฟล์ของฉัน','Profil saya','El meu perfil'],
+    'Rejoindre un paquet': ['Join deck','Unirse a mazo','Stapel beitreten','Unisciti al mazzo','Aderir a baralho','Set toevoegen','Dołącz do talii','Присоединиться','Приєднатися','Desteye katıl','انضمام لمجموعة','הצטרף לחפיסה','加入卡组','加入卡組','デッキに参加','덱 참여','डेक से जुड़ें','Gå med i kortlek','Deltag i sæt','Bli med i kortstokk','Liity pakkaan','Připojit se','Συμμετοχή','Alătură-te','Csatlakozás','Tham gia bộ thẻ','เข้าร่วมชุดการ์ด','Gabung dek','Uneix-te a un paquet'],
+    'Notifications': ['Notifications','Notificaciones','Mitteilungen','Notifiche','Notificações','Meldingen','Powiadomienia','Уведомления','Сповіщення','Bildirimler','الإشعارات','התראות','通知','通知','通知','알림','सूचनाएं','Aviseringar','Notifikationer','Varsler','Ilmoitukset','Oznámení','Ειδοποιήσεις','Notificări','Értesítések','Thông báo','การแจ้งเตือน','Notifikasi','Notificacions'],
+    'Effets sonores': ['Sound effects','Efectos de sonido','Soundeffekte','Effetti sonori','Efeitos sonoros','Geluidseffecten','Efekty dźwiękowe','Звуковые эффекты','Звукові ефекти','Ses efektleri','المؤثرات الصوتية','אפקטים קוליים','音效','音效','効果音','효과음','ध्वनि प्रभाव','Ljudeffekter','Lydeffekter','Lydeffekter','Äänitehosteet','Zvukové efekty','Ηχητικά εφέ','Efecte sonore','Hangeffektek','Hiệu ứng âm thanh','เสียงประกอบ','Efek suara','Efectes sonors'],
+    'Modifier le thème': ['Appearance & theme','Cambiar tema','Design & Thema','Modifica tema','Alterar tema','Thema wijzigen','Zmień motyw','Тема оформления','Змінити тему','Temayı değiştir','تغيير المظهر','שנה ערכת נושא','外观与主题','外觀與主題','テーマを変更','테마 변경','थीम बदलें','Ändra tema','Skift tema','Endre tema','Vaihda teemaa','Změnit motiv','Αλλαγή θέματος','Schimbă tema','Téma módosítása','Đổi giao diện','เปลี่ยนธีม','Ubah tema','Canvia el tema'],
+    'Thème': ['Theme','Tema','Thema','Tema','Tema','Thema','Motyw','Тема','Тема','Tema','المظهر','ערכת נושא','主题','主題','テーマ','테마','थीम','Tema','Tema','Tema','Teema','Motiv','Θέμα','Temă','Téma','Giao diện','ธีม','Tema','Tema'],
+    'Langue': ['Language','Idioma','Sprache','Lingua','Idioma','Taal','Język','Язык','Мова','Dil','اللغة','שפה','语言','語言','言語','언어','भाषा','Språk','Sprog','Språk','Kieli','Jazyk','Γλώσσα','Limbă','Nyelv','Ngôn ngữ','ภาษา','Bahasa','Idioma'],
+    'Automatique (appareil)': ['Automatic (device)','Automático (dispositivo)','Automatisch (Gerät)','Automatica (dispositivo)','Automático (dispositivo)','Automatisch (apparaat)','Automatyczny (urządzenie)','Авто (язык устройства)','Авто (мова пристрою)','Otomatik (cihaz)','تلقائي (لغة الجهاز)','אוטומטי (מכשיר)','自动（跟随设备）','自動（跟隨裝置）','自動（端末の言語）','자동 (기기 언어)','स्वचालित (डिवाइस)','Automatisk (enhet)','Automatisk (enhed)','Automatisk (enhet)','Automaattinen (laite)','Automaticky (zařízení)','Αυτόματα (συσκευή)','Automat (dispozitiv)','Automatikus (eszköz)','Tự động (thiết bị)','อัตโนมัติ (ตามอุปกรณ์)','Otomatis (perangkat)','Automàtic (dispositiu)'],
+    'Rechercher une langue…': ['Search language…','Buscar idioma…','Sprache suchen…','Cerca lingua…','Pesquisar idioma…','Zoek taal…','Szukaj języka…','Поиск языка…','Пошук мови…','Dil ara…','ابحث عن لغة…','חפש שפה…','搜索语言…','搜尋語言…','言語を検索…','언어 검색…','भाषा खोजें…','Sök språk…','Søg sprog…','Søk språk…','Hae kieltä…','Hledat jazyk…','Αναζήτηση γλώσσας…','Caută limbă…','Nyelv keresése…','Tìm ngôn ngữ…','ค้นหาภาษา…','Cari bahasa…','Cerca idioma…'],
+    'Aide, raccourcis & légal': ['Help, shortcuts & legal','Ayuda, atajos y legal','Hilfe, Kürzel & Rechtliches','Aiuto, scorciatoie e note legali','Ajuda, atalhos e legal','Hulp, sneltoetsen & juridisch','Pomoc, skróty i prawo','Помощь и право','Допомога та право','Yardım ve yasal','المساعدة والقانون','עזרה ומשפטי','帮助、快捷键与法律','說明、快捷鍵與法律','ヘルプ・ショートカット','도움말 및 법적 고지','सहायता और कानूनी','Hjälp & juridik','Hjælp & jura','Hjelp & juridisk','Ohje ja oikeudelliset','Nápověda a právo','Βοήθεια & νομικά','Ajutor și legal','Súgó és jogi','Trợ giúp & pháp lý','ช่วยเหลือและกฎหมาย','Bantuan & legal','Ajuda, dreceres i legal'],
+    'Aide, contact & légal': ['Help, contact & legal','Ayuda, contacto y legal','Hilfe, Kontakt & Rechtliches','Aiuto, contatti e note legali','Ajuda, contacto e legal','Hulp, contact & juridisch','Pomoc, kontakt i prawo','Помощь и контакты','Допомога та контакти','Yardım ve iletişim','المساعدة والتواصل','עזרה ויצירת קשר','帮助、联系与法律','說明、聯絡與法律','ヘルプ・お問い合わせ','도움말 및 문의','सहायता और संपर्क','Hjälp & kontakt','Hjælp & kontakt','Hjelp & kontakt','Ohje ja yhteystiedot','Nápověda a kontakt','Βοήθεια & επικοινωνία','Ajutor și contact','Súgó és kapcsolat','Trợ giúp & liên hệ','ช่วยเหลือและติดต่อ','Bantuan & kontak','Ajuda, contacte i legal'],
+    'Aide & légal': ['Help & legal','Ayuda y legal','Hilfe & Rechtliches','Aiuto e note legali','Ajuda e legal','Hulp & juridisch','Pomoc i prawo','Помощь','Допомога','Yardım','المساعدة','עזרה','帮助与法律','說明與法律','ヘルプ','도움말','सहायता','Hjälp','Hjælp','Hjelp','Ohje','Nápověda','Βοήθεια','Ajutor','Súgó','Trợ giúp','ช่วยเหลือ','Bantuan','Ajuda i legal'],
+    'Changer de compte': ['Switch account','Cambiar de cuenta','Konto wechseln','Cambia account','Mudar de conta','Account wisselen','Zmień konto','Сменить аккаунт','Змінити акаунт','Hesap değiştir','تبديل الحساب','החלף חשבון','切换账号','切換帳號','アカウント切替','계정 전환','खाता बदलें','Byt konto','Skift konto','Bytt konto','Vaihda tiliä','Přepnout účet','Αλλαγή λογαριασμού','Schimbă contul','Fiókváltás','Đổi tài khoản','เปลี่ยนบัญชี','Ganti akun','Canvia de compte'],
+    'Se déconnecter': ['Sign out','Cerrar sesión','Abmelden','Esci','Terminar sessão','Uitloggen','Wyloguj się','Выйти','Вийти','Çıkış yap','تسجيل الخروج','התנתק','退出登录','登出','ログアウト','로그아웃','साइन आउट','Logga ut','Log ud','Logg ut','Kirjaudu ulos','Odhlásit se','Αποσύνδεση','Deconectare','Kijelentkezés','Đăng xuất','ออกจากระบบ','Keluar','Tanca sessió'],
+    'Passer en mode local': ['Switch to local mode','Pasar a modo local','In lokalen Modus wechseln','Passa a modalità locale','Mudar para modo local','Naar lokale modus','Tryb lokalny','Локальный режим','Локальний режим','Yerel moda geç','الانتقال للوضع المحلي','עבור למצב מקומי','切换本地模式','切換本地模式','ローカルモードへ','로컬 모드로 전환','स्थानीय मोड','Lokalt läge','Lokal tilstand','Lokal modus','Paikalliseen tilaan','Místní režim','Τοπική λειτουργία','Treci în mod local','Helyi módra váltás','Chuyển chế độ cục bộ','สลับเป็นออฟไลน์','Mode lokal','Passa a mode local'],
+    'Désactivées': ['Off','Desactivadas','Aus','Disattivate','Desativadas','Uit','Wyłączone','Выкл.','Вимк.','Kapalı','متوقفة','כבוי','已关闭','已關閉','オフ','꺼짐','बंद','Av','Fra','Av','Pois','Vypnuto','Ανενεργές','Oprite','Ki','Tắt','ปิด','Mati','Desactivades'],
+    'Désactivés': ['Off','Desactivados','Aus','Disattivati','Desativados','Uit','Wyłączone','Выкл.','Вимк.','Kapalı','متوقفة','כבוי','已关闭','已關閉','オフ','꺼짐','बंद','Av','Fra','Av','Pois','Vypnuto','Ανενεργά','Oprite','Ki','Tắt','ปิด','Mati','Desactivats'],
+    'Suivre le mode sourdine': ['Follow silent mode','Seguir modo silencio','Stummmodus folgen','Segui modalità silenziosa','Seguir modo silêncio','Stille modus volgen','Śledź tryb cichy','Учитывать беззвучный режим','Враховувати тихий режим','Sessiz moda uy','اتّباع الوضع الصامت','עקוב אחר מצב שקט','跟随静音模式','跟隨靜音模式','マナーモード連動','무음 모드 연동','साइलेंट मोड का पालन करें','Följ tyst läge','Følg lydløs tilstand','Følg lydløs modus','Seuraa äänetöntä tilaa','Sledovat tichý režim','Ακολούθηση σίγασης','Urmează modul silențios','Néma mód követése','Theo chế độ im lặng','ตามโหมดเงียบ','Ikuti mode senyap','Segueix mode silenci'],
+    'Rappels de révision': ['Study reminders','Recordatorios de estudio','Lernerinnerungen','Promemoria di studio','Lembretes de revisão','Oefenherinneringen','Przypomnienia o nauce','Напоминания об учёбе','Нагадування про навчання','Çalışma hatırlatıcıları','تذكيرات المراجعة','תזכורות לימוד','复习提醒','複習提醒','復習リマインダー','복습 알림','अध्ययन अनुस्मारक','Studiepåminnelser','Studiepåmindelser','Studiepåminnelser','Kertausmuistutukset','Připomenutí učení','Υπενθυμίσεις μελέτης','Memento-uri studiu','Tanulási emlékeztetők','Nhắc nhở ôn tập','การเตือนทบทวน','Pengingat belajar','Recordatoris de repàs'],
+    'Tester une notification maintenant': ['Send test notification','Probar notificación ahora','Test-Mitteilung senden','Invia notifica di prova','Testar notificação agora','Testmelding sturen','Wyślij test','Тест уведомления','Тест сповіщення','Test bildirimi gönder','اختبار الإشعار الآن','שלח התראת בדיקה','发送测试通知','傳送測試通知','テスト通知を送信','테스트 알림 보내기','परीक्षण सूचना भेजें','Skicka testnotis','Send testnotifikation','Send testvarsel','Lähetä testi-ilmoitus','Odeslat test','Δοκιμή ειδοποίησης','Trimite notificare test','Teszt értesítés','Gửi thông báo thử','ทดสอบการแจ้งเตือน','Kirim notifikasi uji','Prova una notificació'],
+    'En mode clair': ['Light mode','Modo claro','Heller Modus','Modalità chiara','Modo claro','Lichte modus','Tryb jasny','Светлая тема','Світла тема','Açık mod','الوضع الفاتح','מצב בהיר','浅色模式','淺色模式','ライトモード','라이트 모드','लाइट मोड','Ljust läge','Lys tilstand','Lys modus','Vaalea tila','Světlý režim','Φωτεινή λειτουργία','Mod luminos','Világos mód','Chế độ sáng','โหมดสว่าง','Mode terang','Mode clar'],
+    'En mode sombre': ['Dark mode','Modo oscuro','Dunkler Modus','Modalità scura','Modo escuro','Donkere modus','Tryb ciemny','Тёмная тема','Темна тема','Koyu mod','الوضع الداكن','מצב כהה','深色模式','深色模式','ダークモード','다크 모드','डार्क मोड','Mörkt läge','Mørk tilstand','Mørk modus','Tumma tila','Tmavý režim','Σκοτεινή λειτουργία','Mod întunecat','Sötét mód','Chế độ tối','โหมดมืด','Mode gelap','Mode fosc'],
+    'Actif': ['Active','Activo','Aktiv','Attivo','Ativo','Actief','Aktywny','Активно','Активно','Aktif','نشط','פעיל','当前','目前','使用中','활성','सक्रिय','Aktiv','Aktiv','Aktiv','Käytössä','Aktivní','Ενεργό','Activ','Aktív','Đang dùng','ใช้งานอยู่','Aktif','Actiu'],
+    'Activer': ['Enable','Activar','Aktivieren','Attiva','Ativar','Inschakelen','Włącz','Включить','Увімкнути','Etkinleştir','تفعيل','הפעל','启用','啟用','有効にする','활성화','सक्रिय करें','Aktivera','Aktivér','Aktiver','Ota käyttöön','Aktivovat','Ενεργοποίηση','Activează','Bekapcsolás','Bật','เปิดใช้','Aktifkan','Activa'],
+    'Questions fréquentes': ['Frequently Asked Questions','Preguntas frecuentes','Häufige Fragen','Domande frequenti','Perguntas frequentes','Veelgestelde vragen','Częste pytania','Частые вопросы','Часті запитання','Sık sorulan sorular','الأسئلة الشائعة','שאלות נפוצות','常见问题','常見問題','よくある質問','자주 묻는 질문','अक्सर पूछे जाने वाले प्रश्न','Vanliga frågor','Ofte stillede spørgsmål','Ofte stilte spørsmål','Usein kysytyt','Časté dotazy','Συχνές ερωτήσεις','Întrebări frecvente','Gyakori kérdések','Câu hỏi thường gặp','คำถามที่พบบ่อย','Pertanyaan umum','Preguntes freqüents'],
+    'Questions fréquentes (FAQ)': ['Frequently Asked Questions','Preguntas frecuentes (FAQ)','Häufige Fragen (FAQ)','Domande frequenti (FAQ)','Perguntas frequentes (FAQ)','Veelgestelde vragen','Częste pytania (FAQ)','Частые вопросы (FAQ)','Часті запитання (FAQ)','Sık sorulan sorular','الأسئلة الشائعة','שאלות נפוצות','常见问题','常見問題','よくある質問','자주 묻는 질문','अक्सर पूछे जाने वाले प्रश्न','Vanliga frågor','Ofte stillede spørgsmål','Ofte stilte spørsmål','Usein kysytyt (UKK)','Časté dotazy','Συχνές ερωτήσεις','Întrebări frecvente','Gyakori kérdések','Câu hỏi thường gặp','คำถามที่พบบ่อย','FAQ','Preguntes freqüents'],
+    'Contacter NojiFlow': ['Contact NojiFlow','Contactar con NojiFlow','NojiFlow kontaktieren','Contatta NojiFlow','Contactar NojiFlow','Contact NojiFlow','Kontakt z NojiFlow','Связаться с NojiFlow','Зв’язатися з NojiFlow','NojiFlow ile iletişim','التواصل مع NojiFlow','צור קשר עם NojiFlow','联系 NojiFlow','聯絡 NojiFlow','NojiFlowにお問い合わせ','NojiFlow 문의','NojiFlow से संपर्क करें','Kontakta NojiFlow','Kontakt NojiFlow','Kontakt NojiFlow','Ota yhteyttä','Kontaktovat NojiFlow','Επικοινωνία','Contactează NojiFlow','Kapcsolat','Liên hệ NojiFlow','ติดต่อ NojiFlow','Hubungi NojiFlow','Contacta amb NojiFlow'],
+    'Raccourcis souris & clavier': ['Mouse & keyboard shortcuts','Atajos de ratón y teclado','Maus- & Tastaturkürzel','Scorciatoie mouse e tastiera','Atalhos de rato e teclado','Muis- & sneltoetsen','Skróty myszy i klawiatury','Горячие клавиши и мышь','Клавіші та миша','Fare ve klavye kısayolları','اختصارات الفأرة ولوحة المفاتيح','קיצורי עכבר ומקלדת','鼠标与键盘快捷键','滑鼠與鍵盤快捷鍵','マウス＆キーボード操作','마우스 및 키보드 단축키','माउस और कीबोर्ड शॉर्टकट','Mus- & tangentbordsgenvägar','Mus- & tastaturgenveje','Mus- & tastatursnarveier','Hiiri- ja pikanäppäimet','Zkratky myši a klávesnice','Συντομεύσεις','Scurtături mouse & tastatură','Egér és billentyűparancsok','Phím tắt & chuột','คีย์ลัดและเมาส์','Pintasan mouse & keyboard','Dreceres de ratolí i teclat'],
 
-    // Menu utilisateur & sous-menus
-    'Session locale': { en: 'Local session', es: 'Sesión local', de: 'Lokale Sitzung', it: 'Sessione locale', pt: 'Sessão local' },
-    'Synchronisé': { en: 'Synced', es: 'Sincronizado', de: 'Synchronisiert', it: 'Sincronizzato', pt: 'Sincronizado' },
-    'Synchronisation…': { en: 'Syncing…', es: 'Sincronizando…', de: 'Synchronisiere…', it: 'Sincronizzazione…', pt: 'A sincronizar…' },
-    'Mode local': { en: 'Local mode', es: 'Modo local', de: 'Lokaler Modus', it: 'Modalità locale', pt: 'Modo local' },
-    'Erreur synchro': { en: 'Sync error', es: 'Error de sinc.', de: 'Sync-Fehler', it: 'Errore sync', pt: 'Erro de sinc.' },
-    'Connectez-vous ou créez un compte gratuit pour retrouver vos flashcards sur ordinateur, tablette et téléphone.': { en: 'Sign in or create a free account to sync your flashcards across desktop, tablet, and phone.', es: 'Inicia sesión o crea una cuenta gratuita para sincronizar tus tarjetas en PC, tablet y móvil.', de: 'Melde dich an oder erstelle ein kostenloses Konto, um deine Karten auf allen Geräten zu synchronisieren.', it: 'Accedi o crea un account gratuito per sincronizzare le tue flashcard su PC, tablet e telefono.', pt: 'Inicie sessão ou crie uma conta gratuita para sincronizar os cartões em todos os dispositivos.' },
-    'Se connecter / Créer un compte': { en: 'Sign in / Create account', es: 'Iniciar sesión / Registrarse', de: 'Anmelden / Konto erstellen', it: 'Accedi / Crea account', pt: 'Entrar / Criar conta' },
-    'Identifiant utilisateur': { en: 'User ID', es: 'ID de usuario', de: 'Benutzer-ID', it: 'ID utente', pt: 'ID de utilizador' },
-    'Mon profil': { en: 'My profile', es: 'Mi perfil', de: 'Mein Profil', it: 'Il mio profilo', pt: 'O meu perfil' },
-    'Rejoindre un paquet': { en: 'Join deck', es: 'Unirse a mazo', de: 'Stapel beitreten', it: 'Unisciti al mazzo', pt: 'Aderir a baralho' },
-    'Notifications': { en: 'Notifications', es: 'Notificaciones', de: 'Mitteilungen', it: 'Notifiche', pt: 'Notificações' },
-    'Effets sonores': { en: 'Sound effects', es: 'Efectos de sonido', de: 'Soundeffekte', it: 'Effetti sonori', pt: 'Efeitos sonoros' },
-    'Modifier le thème': { en: 'Appearance & theme', es: 'Cambiar tema', de: 'Design & Thema', it: 'Modifica tema', pt: 'Alterar tema' },
-    'Langue': { en: 'Language', es: 'Idioma', de: 'Sprache', it: 'Lingua', pt: 'Idioma' },
-    'Thème': { en: 'Theme', es: 'Tema', de: 'Thema', it: 'Tema', pt: 'Tema' },
-    'Aide, raccourcis & légal': { en: 'Help, shortcuts & legal', es: 'Ayuda, atajos y legal', de: 'Hilfe, Kürzel & Rechtliches', it: 'Aiuto, scorciatoie e note legali', pt: 'Ajuda, atalhos e legal' },
-    'Aide, contact & légal': { en: 'Help, contact & legal', es: 'Ayuda, contacto y legal', de: 'Hilfe, Kontakt & Rechtliches', it: 'Aiuto, contatti e note legali', pt: 'Ajuda, contacto e legal' },
-    'Aide & légal': { en: 'Help & legal', es: 'Ayuda y legal', de: 'Hilfe & Rechtliches', it: 'Aiuto e note legali', pt: 'Ajuda e legal' },
-    'Changer de compte': { en: 'Switch account', es: 'Cambiar de cuenta', de: 'Konto wechseln', it: 'Cambia account', pt: 'Mudar de conta' },
-    'Se déconnecter': { en: 'Sign out', es: 'Cerrar sesión', de: 'Abmelden', it: 'Esci', pt: 'Terminar sessão' },
-    'Passer en mode local': { en: 'Switch to local mode', es: 'Pasar a modo local', de: 'In lokalen Modus wechseln', it: 'Passa a modalità locale', pt: 'Mudar para modo local' },
-    'Compte personnel synchronisé': { en: 'Personal synced account', es: 'Cuenta personal sincronizada', de: 'Synchronisiertes Konto', it: 'Account personale sincronizzato', pt: 'Conta pessoal sincronizada' },
-
-    // Sous-menu Langue
-    'Langue de l’interface': { en: 'Interface language', es: 'Idioma de la interfaz', de: 'App-Sprache', it: 'Lingua dell’interfaccia', pt: 'Idioma da interface' },
-    'Automatique (appareil)': { en: 'Automatic (device)', es: 'Automático (dispositivo)', de: 'Automatisch (Gerät)', it: 'Automatica (dispositivo)', pt: 'Automático (dispositivo)' },
-    'Adapte la langue à votre appareil': { en: 'Matches your device language', es: 'Se adapta al idioma de tu dispositivo', de: 'Passt sich an dein Gerät an', it: 'Si adatta alla lingua del dispositivo', pt: 'Adapta-se ao idioma do dispositivo' },
-
-    // Sous-menu Notifications
-    'Rappels de révision': { en: 'Study reminders', es: 'Recordatorios de estudio', de: 'Lernerinnerungen', it: 'Promemoria di studio', pt: 'Lembretes de revisão' },
-    'Désactivées': { en: 'Off', es: 'Desactivadas', de: 'Aus', it: 'Disattivate', pt: 'Desativadas' },
-    'Désactivés': { en: 'Off', es: 'Desactivados', de: 'Aus', it: 'Disattivati', pt: 'Desativados' },
-    'Activés — désactivables en 1 clic': { en: 'On — 1-click toggle off', es: 'Activados — 1 clic para desactivar', de: 'Aktiv — mit 1 Klick deaktivierbar', it: 'Attivi — disattivabili in 1 clic', pt: 'Ativos — desativáveis em 1 clique' },
-    'Mode de rappel': { en: 'Reminder mode', es: 'Modo de recordatorio', de: 'Erinnerungsmodus', it: 'Modalità promemoria', pt: 'Modo de lembrete' },
-    'Rappels quotidiens (par défaut)': { en: 'Daily reminders (default)', es: 'Recordatorios diarios (por defecto)', de: 'Tägliche Erinnerungen (Standard)', it: 'Promemoria giornalieri (predefinito)', pt: 'Lembretes diários (predefinido)' },
-    'Dès qu’il y a des cartes à réviser': { en: 'As soon as cards are due', es: 'En cuanto haya tarjetas pendientes', de: 'Sobald Karten fällig sind', it: 'Appena ci sono carte da ripassare', pt: 'Assim que houver cartões por rever' },
-    'Dès qu’il y a des cartes': { en: 'When cards are due', es: 'Al haber tarjetas', de: 'Bei fälligen Karten', it: 'Appena ci sono carte', pt: 'Ao haver cartões' },
-    'Envoie une alerte dès qu’une carte devient due.': { en: 'Alerts you as soon as a card becomes due.', es: 'Te avisa en cuanto vence una tarjeta.', de: 'Benachrichtigt dich, sobald eine Karte fällig wird.', it: 'Invia un avviso appena una carta diventa disponibile.', pt: 'Envia um alerta assim que um cartão fica pendente.' },
-    'Fréquence par jour': { en: 'Daily frequency', es: 'Frecuencia diaria', de: 'Häufigkeit pro Tag', it: 'Frequenza giornaliera', pt: 'Frequência diária' },
-    'À partir de': { en: 'From', es: 'Desde', de: 'Ab', it: 'Dalle', pt: 'A partir das' },
-    'Jusqu’à (max)': { en: 'Until (max)', es: 'Hasta (máx.)', de: 'Bis (max.)', it: 'Fino alle (max)', pt: 'Até (máx.)' },
-    'Paquet rappelé': { en: 'Target deck', es: 'Mazo recordado', de: 'Zielstapel', it: 'Mazzo promemoria', pt: 'Baralho alvo' },
-    'Automatique (un paquet à réviser)': { en: 'Automatic (a deck due for review)', es: 'Automático (un mazo por repasar)', de: 'Automatisch (fälliger Stapel)', it: 'Automatico (un mazzo da ripassare)', pt: 'Automático (um baralho a rever)' },
-    'Tester une notification maintenant': { en: 'Send test notification now', es: 'Probar notificación ahora', de: 'Test-Mitteilung senden', it: 'Invia notifica di prova', pt: 'Testar notificação agora' },
-
-    // Sous-menu Sons
-    'Sons de l’interface (UISFX)': { en: 'Interface sounds (UISFX)', es: 'Sonidos de interfaz (UISFX)', de: 'Oberflächen-Sounds (UISFX)', it: 'Suoni interfaccia (UISFX)', pt: 'Sons da interface (UISFX)' },
-    'Activés — bouton rapide en haut à droite': { en: 'On — quick toggle top right', es: 'Activados — botón rápido arriba a la derecha', de: 'Aktiv — Schnellschalter oben rechts', it: 'Attivi — pulsante rapido in alto a destra', pt: 'Ativos — botão rápido no topo direito' },
-    'Suivre le mode sourdine': { en: 'Follow device silent mode', es: 'Seguir modo silencio', de: 'Stummmodus des Geräts folgen', it: 'Segui modalità silenziosa', pt: 'Seguir modo silêncio' },
-    'Coupe les sons si l’appareil est en silencieux / vibreur.': { en: 'Mutes sounds when your device is on silent or vibrate.', es: 'Silencia los sonidos si el dispositivo está en silencio o vibración.', de: 'Schaltet Sounds bei Stumm- oder Vibrationsmodus aus.', it: 'Disattiva i suoni se il dispositivo è in silenzioso o vibrazione.', pt: 'Desativa os sons quando o dispositivo está em silêncio ou vibração.' },
-    'Mode sourdine actif': { en: 'Silent mode active', es: 'Modo silencio activo', de: 'Stummmodus aktiv', it: 'Modalità silenziosa attiva', pt: 'Modo silêncio ativo' },
-    'Style sonore': { en: 'Sound style', es: 'Estilo sonoro', de: 'Klangstil', it: 'Stile sonoro', pt: 'Estilo sonoro' },
-    'Doux': { en: 'Soft', es: 'Suave', de: 'Sanft', it: 'Morbido', pt: 'Suave' },
-    'Tactile et discret': { en: 'Tactile & subtle', es: 'Táctil y discreto', de: 'Taktil & dezent', it: 'Tattile e discreto', pt: 'Tátil e discreto' },
-    'Minimal': { en: 'Minimal', es: 'Minimalista', de: 'Minimal', it: 'Minimale', pt: 'Minimal' },
-    'Sec et moderne': { en: 'Crisp & modern', es: 'Nítido y moderno', de: 'Klar & modern', it: 'Nitido e moderno', pt: 'Nítido e moderno' },
-    'Mécanique': { en: 'Mechanical', es: 'Mecánico', de: 'Mechanisch', it: 'Meccanico', pt: 'Mecânico' },
-    'Clic précis': { en: 'Precise click', es: 'Clic preciso', de: 'Präziser Klick', it: 'Clic preciso', pt: 'Clique preciso' },
-    'Zen': { en: 'Zen', es: 'Zen', de: 'Zen', it: 'Zen', pt: 'Zen' },
-    'Organique et calme': { en: 'Organic & calm', es: 'Orgánico y calmo', de: 'Organisch & ruhig', it: 'Organico e calmo', pt: 'Orgânico e calmo' },
-    'Volume': { en: 'Volume', es: 'Volumen', de: 'Lautstärke', it: 'Volume', pt: 'Volume' },
-    'Écouter un aperçu': { en: 'Play preview', es: 'Escuchar vista previa', de: 'Vorschau abspielen', it: 'Ascolta anteprima', pt: 'Ouvir pré-visualização' },
-
-    // Thèmes
-    'En mode clair': { en: 'Light mode', es: 'Modo claro', de: 'Heller Modus', it: 'Modalità chiara', pt: 'Modo claro' },
-    'En mode sombre': { en: 'Dark mode', es: 'Modo oscuro', de: 'Dunkler Modus', it: 'Modalità scura', pt: 'Modo escuro' },
-    'Actif': { en: 'Active', es: 'Activo', de: 'Aktiv', it: 'Attivo', pt: 'Ativo' },
-    'Activer': { en: 'Enable', es: 'Activar', de: 'Aktivieren', it: 'Attiva', pt: 'Ativar' },
-    'Original': { en: 'Original', es: 'Original', de: 'Original', it: 'Originale', pt: 'Original' },
-    'Papier': { en: 'Paper', es: 'Papel', de: 'Papier', it: 'Carta', pt: 'Papel' },
-    'Tranquille': { en: 'Quiet', es: 'Tranquilo', de: 'Ruhig', it: 'Quiet', pt: 'Tranquilo' },
-    'Calme': { en: 'Calm', es: 'Calma', de: 'Sanft', it: 'Calma', pt: 'Calma' },
-    'Concentration': { en: 'Focus', es: 'Enfoque', de: 'Fokus', it: 'Focus', pt: 'Foco' },
-    'Gras': { en: 'Bold', es: 'Negrita', de: 'Fett', it: 'Grassetto', pt: 'Negrito' },
-
-    // Aide, Modales & Formulaires
-    'Raccourcis souris & clavier': { en: 'Mouse & keyboard shortcuts', es: 'Atajos de ratón y teclado', de: 'Maus- & Tastaturkürzel', it: 'Scorciatoie mouse e tastiera', pt: 'Atalhos de rato e teclado' },
-    'Questions fréquentes (FAQ)': { en: 'Frequently Asked Questions', es: 'Preguntas frecuentes (FAQ)', de: 'Häufige Fragen (FAQ)', it: 'Domande frequenti (FAQ)', pt: 'Perguntas frequentes (FAQ)' },
-    'Questions fréquentes': { en: 'Frequently Asked Questions', es: 'Preguntas frecuentes', de: 'Häufige Fragen', it: 'Domande frequenti', pt: 'Perguntas frequentes' },
-    'Contacter NojiFlow': { en: 'Contact NojiFlow', es: 'Contactar con NojiFlow', de: 'NojiFlow kontaktieren', it: 'Contatta NojiFlow', pt: 'Contactar NojiFlow' },
-    'Connexion à NojiFlow': { en: 'Sign in to NojiFlow', es: 'Iniciar sesión en NojiFlow', de: 'Bei NojiFlow anmelden', it: 'Accedi a NojiFlow', pt: 'Entrar no NojiFlow' },
-    'Créer un compte gratuit': { en: 'Create a free account', es: 'Crear cuenta gratuita', de: 'Kostenloses Konto erstellen', it: 'Crea un account gratuito', pt: 'Criar conta gratuita' },
-    'Réinitialiser le mot de passe': { en: 'Reset password', es: 'Restablecer contraseña', de: 'Passwort zurücksetzen', it: 'Reimposta password', pt: 'Repor palavra-passe' },
-    'Se connecter': { en: 'Sign in', es: 'Iniciar sesión', de: 'Anmelden', it: 'Accedi', pt: 'Entrar' },
-    'Créer un compte': { en: 'Sign up', es: 'Crear cuenta', de: 'Registrieren', it: 'Registrati', pt: 'Criar conta' },
-    'Créer mon compte': { en: 'Create my account', es: 'Crear mi cuenta', de: 'Konto erstellen', it: 'Crea il mio account', pt: 'Criar a minha conta' },
-    'Adresse e-mail': { en: 'Email address', es: 'Correo electrónico', de: 'E-Mail-Adresse', it: 'Indirizzo email', pt: 'Endereço de e-mail' },
-    'Mot de passe': { en: 'Password', es: 'Contraseña', de: 'Passwort', it: 'Password', pt: 'Palavra-passe' },
-    'Mot de passe oublié ?': { en: 'Forgot password?', es: '¿Olvidaste tu contraseña?', de: 'Passwort vergessen?', it: 'Password dimenticata?', pt: 'Esqueceu a palavra-passe?' },
-    'Continuer avec Google': { en: 'Continue with Google', es: 'Continuar con Google', de: 'Mit Google fortfahren', it: 'Continua con Google', pt: 'Continuar com o Google' },
-    'Continuer sans compte (mode local uniquement)': { en: 'Continue without account (local only)', es: 'Continuar sin cuenta (solo local)', de: 'Ohne Konto fortfahren (nur lokal)', it: 'Continua senza account (solo locale)', pt: 'Continuar sem conta (apenas local)' },
-    'ou': { en: 'or', es: 'o', de: 'oder', it: 'o', pt: 'ou' },
-    'Créer un nouveau paquet': { en: 'Create a new deck', es: 'Crear nuevo mazo', de: 'Neuen Stapel erstellen', it: 'Crea nuovo mazzo', pt: 'Criar novo baralho' },
-    'Nom du paquet': { en: 'Deck name', es: 'Nombre del mazo', de: 'Stapelname', it: 'Nome del mazzo', pt: 'Nome do baralho' },
-    'Ajouter une flashcard': { en: 'Add flashcard', es: 'Añadir tarjeta', de: 'Karteikarte hinzufügen', it: 'Aggiungi flashcard', pt: 'Adicionar flashcard' },
-    'Modifier la flashcard': { en: 'Edit flashcard', es: 'Editar tarjeta', de: 'Karteikarte bearbeiten', it: 'Modifica flashcard', pt: 'Editar flashcard' },
-    'Recto (Question)': { en: 'Front (Question)', es: 'Anverso (Pregunta)', de: 'Vorderseite (Frage)', it: 'Fronte (Domanda)', pt: 'Frente (Pergunta)' },
-    'Verso (Réponse)': { en: 'Back (Answer)', es: 'Reverso (Respuesta)', de: 'Rückseite (Antwort)', it: 'Retro (Risposta)', pt: 'Verso (Resposta)' },
-    'Ajouter': { en: 'Add', es: 'Añadir', de: 'Hinzufügen', it: 'Aggiungi', pt: 'Adicionar' },
-    'Ajouter + autre': { en: 'Add + another', es: 'Añadir + otra', de: 'Hinzufügen + neu', it: 'Aggiungi + altra', pt: 'Adicionar + outro' },
-    'Image': { en: 'Image', es: 'Imagen', de: 'Bild', it: 'Immagine', pt: 'Imagem' },
-    'Dessin': { en: 'Drawing', es: 'Dibujo', de: 'Zeichnung', it: 'Disegno', pt: 'Desenho' },
-    'Générer des flashcards avec l’IA': { en: 'Generate flashcards with AI', es: 'Generar tarjetas con IA', de: 'Karten mit KI erstellen', it: 'Genera flashcard con IA', pt: 'Gerar cartões com IA' },
-    'Générer': { en: 'Generate', es: 'Generar', de: 'Erstellen', it: 'Genera', pt: 'Gerar' },
-    'Importer des flashcards (CSV)': { en: 'Import flashcards (CSV)', es: 'Importar tarjetas (CSV)', de: 'Karten importieren (CSV)', it: 'Importa flashcard (CSV)', pt: 'Importar cartões (CSV)' },
-    'Importer les cartes': { en: 'Import cards', es: 'Importar tarjetas', de: 'Karten importieren', it: 'Importa carte', pt: 'Importar cartões' },
-    'Paquet de destination': { en: 'Destination deck', es: 'Mazo de destino', de: 'Zielstapel', it: 'Mazzo di destinazione', pt: 'Baralho de destino' },
-    'Nombre de cartes': { en: 'Number of cards', es: 'Número de tarjetas', de: 'Anzahl der Karten', it: 'Numero di carte', pt: 'Número de cartões' },
-    'Ma série': { en: 'My streak', es: 'Mi racha', de: 'Meine Serie', it: 'La mia serie', pt: 'A minha sequência' },
-    'Meilleure série': { en: 'Best streak', es: 'Mejor racha', de: 'Beste Serie', it: 'Serie migliore', pt: 'Melhor sequência' },
-    'Jours actifs': { en: 'Active days', es: 'Días activos', de: 'Aktive Tage', it: 'Giorni attivi', pt: 'Dias ativos' },
-    'Objectif du jour': { en: 'Daily goal', es: 'Objetivo diario', de: 'Tagesziel', it: 'Obiettivo giornaliero', pt: 'Objetivo diário' },
-    'Mois précédent': { en: 'Previous month', es: 'Mes anterior', de: 'Vorheriger Monat', it: 'Mese precedente', pt: 'Mês anterior' },
-    'Mois suivant': { en: 'Next month', es: 'Mes siguiente', de: 'Nächster Monat', it: 'Mese successivo', pt: 'Mês seguinte' },
-    'Flamme allumée aujourd’hui': { en: 'Streak lit today', es: 'Racha encendida hoy', de: 'Serie heute aktiv', it: 'Fiamma accesa oggi', pt: 'Chama acesa hoje' },
-    'Pseudo': { en: 'Display name', es: 'Nombre', de: 'Anzeigename', it: 'Nome visualizzato', pt: 'Nome' },
-    'Avatar': { en: 'Avatar', es: 'Avatar', de: 'Avatar', it: 'Avatar', pt: 'Avatar' },
-    'Couleur': { en: 'Color', es: 'Color', de: 'Farbe', it: 'Colore', pt: 'Cor' },
-    'À propos de moi': { en: 'About me', es: 'Sobre mí', de: 'Über mich', it: 'Su di me', pt: 'Sobre mim' },
-    'Objectif quotidien': { en: 'Daily goal', es: 'Objetivo diario', de: 'Tagesziel', it: 'Obiettivo giornaliero', pt: 'Objetivo diário' },
-    'Supprimer définitivement mon compte et toutes mes données': { en: 'Permanently delete my account and all data', es: 'Eliminar definitivamente mi cuenta y datos', de: 'Konto und alle Daten dauerhaft löschen', it: 'Elimina definitivamente account e dati', pt: 'Eliminar definitivamente a minha conta e dados' },
-    'Nouveau dossier': { en: 'New folder', es: 'Nueva carpeta', de: 'Neuer Ordner', it: 'Nuova cartella', pt: 'Nova pasta' },
-    'Renommer le dossier': { en: 'Rename folder', es: 'Renombrar carpeta', de: 'Ordner umbenennen', it: 'Rinomina cartella', pt: 'Renomear pasta' },
-    'Rejoindre un paquet partagé': { en: 'Join a shared deck', es: 'Unirse a un mazo compartido', de: 'Geteiltem Stapel beitreten', it: 'Unisciti a un mazzo condiviso', pt: 'Aderir a um baralho partilhado' },
-    'Rejoindre': { en: 'Join', es: 'Unirse', de: 'Beitreten', it: 'Unisciti', pt: 'Aderir' },
-    'Activer le partage': { en: 'Enable sharing', es: 'Activar compartir', de: 'Teilen aktivieren', it: 'Attiva condivisione', pt: 'Ativar partilha' },
-    'Lien d’invitation': { en: 'Invite link', es: 'Enlace de invitación', de: 'Einladungslink', it: 'Link di invito', pt: 'Link de convite' },
-    'NojiFlow pour ordinateur': { en: 'NojiFlow for Desktop', es: 'NojiFlow para ordenador', de: 'NojiFlow für Desktop', it: 'NojiFlow per computer', pt: 'NojiFlow para computador' },
-    'Votre PC': { en: 'Your PC', es: 'Tu PC', de: 'Dein PC', it: 'Il tuo PC', pt: 'O seu PC' },
-    'Politique de confidentialité & RGPD': { en: 'Privacy Policy & GDPR', es: 'Política de privacidad y RGPD', de: 'Datenschutz & DSGVO', it: 'Informativa Privacy e GDPR', pt: 'Política de Privacidade e RGPD' },
-    'Politique de confidentialité': { en: 'Privacy Policy', es: 'Política de privacidad', de: 'Datenschutz', it: 'Privacy', pt: 'Privacidade' },
-    'Sujet': { en: 'Subject', es: 'Asunto', de: 'Betreff', it: 'Oggetto', pt: 'Assunto' },
-    'Message': { en: 'Message', es: 'Mensaje', de: 'Nachricht', it: 'Messaggio', pt: 'Mensagem' },
-    'Afficher la réponse': { en: 'Show answer', es: 'Mostrar respuesta', de: 'Antwort anzeigen', it: 'Mostra risposta', pt: 'Mostrar resposta' },
-    'Masquer la réponse': { en: 'Hide answer', es: 'Ocultar respuesta', de: 'Antwort ausblenden', it: 'Nascondi risposta', pt: 'Ocultar resposta' },
-    'Éditer cette carte': { en: 'Edit this card', es: 'Editar esta tarjeta', de: 'Diese Karte bearbeiten', it: 'Modifica questa carta', pt: 'Editar este cartão' },
-    'Quitter la révision': { en: 'Exit study', es: 'Salir del repaso', de: 'Lernen beenden', it: 'Esci dal ripasso', pt: 'Sair da revisão' },
-    'Éditer la carte': { en: 'Edit card', es: 'Editar tarjeta', de: 'Karte bearbeiten', it: 'Modifica carta', pt: 'Editar cartão' },
-    'Marquer prioritaire': { en: 'Mark priority', es: 'Marcar prioritaria', de: 'Priorisieren', it: 'Segna prioritaria', pt: 'Marcar prioritário' },
-    'Geler la carte': { en: 'Freeze card', es: 'Pausar tarjeta', de: 'Karte pausieren', it: 'Congela carta', pt: 'Congelar cartão' },
-    'Dégeler la carte': { en: 'Unfreeze card', es: 'Reanudar tarjeta', de: 'Karte aktivieren', it: 'Scongela carta', pt: 'Descongelar cartão' },
-    'Voir / gérer les cartes': { en: 'View / manage cards', es: 'Ver / gestionar tarjetas', de: 'Karten ansehen / verwalten', it: 'Vedi / gestisci carte', pt: 'Ver / gerir cartões' },
-    'Notifications de révision désactivées.': { en: 'Study notifications disabled.', es: 'Notificaciones desactivadas.', de: 'Lernerinnerungen deaktiviert.', it: 'Notifiche di studio disattivate.', pt: 'Notificações de revisão desativadas.' },
-    'Notifications activées dès que des cartes sont à réviser.': { en: 'Notifications enabled whenever cards are due.', es: 'Notificaciones activadas cuando haya tarjetas pendientes.', de: 'Mitteilungen aktiv, sobald Karten fällig sind.', it: 'Notifiche attive appena ci sono carte da ripassare.', pt: 'Notificações ativadas assim que houver cartões.' },
-    'Notification test envoyée.': { en: 'Test notification sent.', es: 'Notificación de prueba enviada.', de: 'Test-Mitteilung gesendet.', it: 'Notifica di prova inviata.', pt: 'Notificação de teste enviada.' },
-    'Notification test envoyée dans 2 secondes.': { en: 'Test notification scheduled in 2 seconds.', es: 'Notificación de prueba en 2 segundos.', de: 'Test-Mitteilung in 2 Sekunden.', it: 'Notifica di prova in arrivo tra 2 secondi.', pt: 'Notificação de teste enviada em 2 segundos.' },
-    'Raccourcis souris activés.': { en: 'Mouse shortcuts enabled.', es: 'Atajos de ratón activados.', de: 'Mauskürzel aktiviert.', it: 'Scorciatoie mouse attivate.', pt: 'Atalhos de rato ativados.' },
-    'Raccourcis souris désactivés.': { en: 'Mouse shortcuts disabled.', es: 'Atajos de ratón desactivados.', de: 'Mauskürzel deaktiviert.', it: 'Scorciatoie mouse disattivate.', pt: 'Atalhos de rato desativados.' },
-    'Profil mis à jour.': { en: 'Profile updated.', es: 'Perfil actualizado.', de: 'Profil aktualisiert.', it: 'Profilo aggiornato.', pt: 'Perfil atualizado.' },
-    'Carte mise à jour.': { en: 'Card updated.', es: 'Tarjeta actualizada.', de: 'Karte aktualisiert.', it: 'Carta aggiornata.', pt: 'Cartão atualizado.' },
-    'Carte supprimée.': { en: 'Card deleted.', es: 'Tarjeta eliminada.', de: 'Karte gelöscht.', it: 'Carta eliminata.', pt: 'Cartão eliminado.' },
-    'Connecté avec Google !': { en: 'Signed in with Google!', es: '¡Sesión iniciada con Google!', de: 'Mit Google angemeldet!', it: 'Accesso effettuato con Google!', pt: 'Sessão iniciada com o Google!' },
-    'Vous êtes maintenant déconnecté (Mode local).': { en: 'Signed out (Local mode).', es: 'Sesión cerrada (Modo local).', de: 'Abgemeldet (Lokaler Modus).', it: 'Disconnesso (Modalità locale).', pt: 'Sessão terminada (Modo local).' },
-    'Mode sourdine de l’appareil actif : les sons restent coupés.': { en: 'Device silent mode is on: sounds stay muted.', es: 'Modo silencio activo: los sonidos siguen silenciados.', de: 'Gerät ist stummgeschaltet: Sounds bleiben aus.', it: 'Modalità silenziosa attiva: i suoni restano disattivati.', pt: 'Modo silêncio ativo: os sons continuam desligados.' },
+    // Gestion & Filtres & Formulaires
+    'Cartes du paquet': ['Deck cards','Tarjetas del mazo','Karten im Stapel','Carte del mazzo','Cartões do baralho','Kaarten in set','Fiszki w talii','Карточки колоды','Картки колоди','Deste kartları','بطاقات المجموعة','כרטיסיות בחפיסה','卡组卡片','卡組卡片','デッキのカード','덱 카드','डेक के कार्ड','Kort i kortleken','Kort i sættet','Kort i kortstokken','Pakan kortit','Karty v balíčku','Κάρτες τράπουλας','Cartonașele pachetului','Pakli kártyái','Thẻ trong bộ','การ์ดในชุด','Kartu dalam dek','Targetes del paquet'],
+    'Le plus récent': ['Newest first','Más recientes','Neueste zuerst','Più recenti','Mais recentes','Nieuwste eerst','Najnowsze','Сначала новые','Спочатку нові','En yeni','الأحدث أولاً','החדש ביותר','最新优先','最新優先','新しい順','최신순','नवीनतम पहले','Nyast först','Nyeste først','Nyeste først','Uusimmat ensin','Nejnovější','Νεότερες','Cele mai noi','Legújabbak','Mới nhất','ใหม่สุดก่อน','Terbaru','Més recents'],
+    'Le plus ancien': ['Oldest first','Más antiguos','Älteste zuerst','Più vecchie','Mais antigos','Oudste eerst','Najstarsze','Сначала старые','Спочатку старі','En eski','الأقدم أولاً','הישן ביותר','最早优先','最早優先','古い順','오래된순','पुराने पहले','Äldst först','Ældste først','Eldste først','Vanhimmat ensin','Nejstarší','Παλαιότερες','Cele mai vechi','Legrégebbiek','Cũ nhất','เก่าสุดก่อน','Terlama','Més antics'],
+    'Prochaine révision': ['Next review','Próximo repaso','Nächste Wiederholung','Prossimo ripasso','Próxima revisão','Volgende herhaling','Następna powtórka','Следующее повторение','Наступне повторення','Sonraki tekrar','المراجعة القادمة','החזרה הבאה','下次复习','下次複習','次の復習','다음 복습','अगला पुनरावलोकन','Nästa repetition','Næste repetition','Neste repetisjon','Seuraava kertaus','Další opakování','Επόμενη επανάληψη','Următoarea recapitulare','Következő ismétlés','Ôn tập tiếp theo','ทบทวนถัดไป','Ulasan berikutnya','Proper repàs'],
+    'Filtres': ['Filters','Filtros','Filter','Filtri','Filtros','Filters','Filtry','Фильтры','Фільтри','Filtreler','عوامل التصفية','מסננים','筛选','篩選','フィルター','필터','फ़िल्टर','Filter','Filtre','Filtre','Suodattimet','Filtry','Φίλτρα','Filtre','Szűrők','Bộ lọc','ตัวกรอง','Filter','Filtres'],
+    'À étudier': ['New','Nuevas','Neu','Nuove','Novos','Nieuw','Nowe','Новые','Нові','Yeni','جديدة','חדשות','新卡片','新卡片','未学習','새 카드','नए','Nya','Nye','Nye','Uudet','Nové','Νέες','Noi','Újak','Mới','ใหม่','Baru','Noves'],
+    'En cours': ['Learning','Aprendiendo','In Arbeit','In corso','A aprender','Leren','W trakcie','В процессе','У процесі','Devam eden','قيد التعلم','בלמידה','学习中','學習中','学習中','학습 중','सीख रहे हैं','Pågående','I gang','Pågår','Kesken','Učící se','Σε εξέλιξη','În curs','Folyamatban','Đang học','กำลังเรียน','Sedang belajar','En curs'],
+    'Maîtrisées': ['Mastered','Dominadas','Gemeistert','Padroneggiate','Dominados','Beheerst','Opanowane','Изученные','Вивчені','Ustalaşılan','متقنة','נשלטות','已掌握','已掌握','習得済み','완료됨','माहिर','Behärskade','Mestrede','Mestret','Hallitut','Zvládnuté','Κατακτημένες','Stăpânite','Elsajátított','Thành thạo','ชำนาญแล้ว','Dikuasai','Dominades'],
+    'Gelées': ['Frozen','Pausadas','Pausiert','Congelate','Congelados','Gepauzeerd','Zamrożone','Замороженные','Заморожені','Dondurulmuş','مجمدة','מוקפאות','已暂停','已暫停','一時停止','보류됨','रोके गए','Frysta','Frosne','Frosne','Jäädytetyt','Zmrazené','Παγωμένες','Înghețate','Fagyasztott','Tạm dừng','หยุดไว้','Dibekukan','Congelades'],
+    'Éditer': ['Edit','Editar','Bearbeiten','Modifica','Editar','Bewerken','Edytuj','Изменить','Редагувати','Düzenle','تعديل','ערוך','编辑','編輯','編集','편집','संपादित करें','Redigera','Rediger','Rediger','Muokkaa','Upravit','Επεξεργασία','Editează','Szerkesztés','Sửa','แก้ไข','Edit','Edita'],
+    'Connexion à NojiFlow': ['Sign in to NojiFlow','Iniciar sesión en NojiFlow','Bei NojiFlow anmelden','Accedi a NojiFlow','Entrar no NojiFlow','Inloggen bij NojiFlow','Zaloguj się do NojiFlow','Вход в NojiFlow','Вхід у NojiFlow','NojiFlow’a giriş yap','تسجيل الدخول إلى NojiFlow','התחברות ל-NojiFlow','登录 NojiFlow','登入 NojiFlow','NojiFlowにログイン','NojiFlow 로그인','NojiFlow में साइन इन','Logga in på NojiFlow','Log ind på NojiFlow','Logg inn på NojiFlow','Kirjaudu NojiFlow’hun','Přihlášení do NojiFlow','Σύνδεση στο NojiFlow','Conectare NojiFlow','Bejelentkezés','Đăng nhập NojiFlow','เข้าสู่ระบบ NojiFlow','Masuk ke NojiFlow','Inicia sessió a NojiFlow'],
+    'Se connecter': ['Sign in','Iniciar sesión','Anmelden','Accedi','Entrar','Inloggen','Zaloguj się','Войти','Увійти','Giriş yap','تسجيل الدخول','התחבר','登录','登入','ログイン','로그인','साइन इन','Logga in','Log ind','Logg inn','Kirjaudu','Přihlásit se','Σύνδεση','Conectare','Bejelentkezés','Đăng nhập','เข้าสู่ระบบ','Masuk','Inicia sessió'],
+    'Créer un compte': ['Sign up','Crear cuenta','Registrieren','Registrati','Criar conta','Registreren','Rejestracja','Регистрация','Реєстрація','Kayıt ol','إنشاء حساب','הרשמה','注册','註冊','新規登録','회원가입','साइन अप','Skapa konto','Opret konto','Opprett konto','Luo tili','Registrovat','Εγγραφή','Creează cont','Regisztráció','Đăng ký','สมัครสมาชิก','Daftar','Crea un compte'],
+    'Continuer avec Google': ['Continue with Google','Continuar con Google','Mit Google fortfahren','Continua con Google','Continuar com o Google','Doorgaan met Google','Kontynuuj z Google','Продолжить с Google','Продовжити з Google','Google ile devam et','المتابعة باستخدام Google','המשך עם Google','使用 Google 继续','使用 Google 繼續','Googleで続行','Google로 계속하기','Google के साथ जारी रखें','Fortsätt med Google','Fortsæt med Google','Fortsett med Google','Jatka Googlella','Pokračovat přes Google','Συνέχεια με Google','Continuă cu Google','Folytatás Google-lel','Tiếp tục với Google','ดำเนินการต่อด้วย Google','Lanjutkan dengan Google','Continua amb Google'],
+    'Adresse e-mail': ['Email address','Correo electrónico','E-Mail-Adresse','Indirizzo email','Endereço de e-mail','E-mailadres','Adres e-mail','Эл. почта','Ел. пошта','E-posta adresi','البريد الإلكتروني','כתובת אימייל','电子邮箱','電子郵件','メールアドレス','이메일 주소','ईमेल पता','E-postadress','E-mailadresse','E-postadresse','Sähköposti','E-mail','Email','Adresă de email','E-mail cím','Email','อีเมล','Alamat email','Correu electrònic'],
+    'Mot de passe': ['Password','Contraseña','Passwort','Password','Palavra-passe','Wachtwoord','Hasło','Пароль','Пароль','Şifre','كلمة المرور','סיסמה','密码','密碼','パスワード','비밀번호','पासवर्ड','Lösenord','Adgangskode','Passord','Salasana','Heslo','Κωδικός','Parolă','Jelszó','Mật khẩu','รหัสผ่าน','Kata sandi','Contrasenya'],
+    'Ma série': ['My streak','Mi racha','Meine Serie','La mia serie','A minha sequência','Mijn reeks','Moja seria','Моя серия','Моя серія','Serim','سلسلتي','הרצף שלי','我的连续记录','我的連續紀錄','連続記録','내 연속 기록','मेरी स्ट्रीक','Min svit','Min stime','Min rekke','Putkeni','Moje série','Η σειρά μου','Seria mea','Sorozatom','Chuỗi học','สถิติต่อเนื่อง','Streak saya','La meva ratxa'],
+    'NojiFlow pour ordinateur': ['NojiFlow for Desktop','NojiFlow para ordenador','NojiFlow für Desktop','NojiFlow per computer','NojiFlow para computador','NojiFlow voor desktop','NojiFlow na komputer','NojiFlow для компьютера','NojiFlow для комп’ютера','Masaüstü için NojiFlow','NojiFlow للكمبيوتر','NojiFlow למחשב','NojiFlow 桌面版','NojiFlow 桌面版','デスクトップ版 NojiFlow','PC용 NojiFlow','कंप्यूटर के लिए NojiFlow','NojiFlow för dator','NojiFlow til computer','NojiFlow for PC','NojiFlow tietokoneelle','NojiFlow pro počítač','NojiFlow για υπολογιστή','NojiFlow pentru PC','NojiFlow számítógépre','NojiFlow cho máy tính','NojiFlow สำหรับคอมพิวเตอร์','NojiFlow untuk PC','NojiFlow per a ordinador'],
+    'Créer un nouveau paquet': ['Create a new deck','Crear nuevo mazo','Neuen Stapel erstellen','Crea nuovo mazzo','Criar novo baralho','Nieuwe set maken','Utwórz nową talię','Новая колода','Нова колода','Yeni deste oluştur','إنشاء مجموعة جديدة','צור חפיסה חדשה','创建新卡组','建立新卡組','新しいデッキを作成','새 덱 만들기','नया डेक बनाएं','Skapa ny kortlek','Opret nyt sæt','Opprett ny kortstokk','Luo uusi pakka','Vytvořit nový balíček','Νέα τράπουλα','Creează un pachet nou','Új pakli létrehozása','Tạo bộ thẻ mới','สร้างชุดการ์ดใหม่','Buat dek baru','Crea un paquet nou'],
+    'Ajouter une flashcard': ['Add flashcard','Añadir tarjeta','Karteikarte hinzufügen','Aggiungi flashcard','Adicionar flashcard','Kaart toevoegen','Dodaj fiszkę','Добавить карточку','Додати картку','Kart ekle','إضافة بطاقة','הוסף כרטיסייה','添加闪卡','新增閃卡','カードを追加','카드 추가','फ़्लैशकार्ड जोड़ें','Lägg till kort','Tilføj kort','Legg til kort','Lisää kortti','Přidat kartičku','Προσθήκη κάρτας','Adaugă cartonaș','Kártya hozzáadása','Thêm thẻ','เพิ่มการ์ด','Tambah kartu','Afegeix una targeta'],
+    'Modifier la flashcard': ['Edit flashcard','Editar tarjeta','Karteikarte bearbeiten','Modifica flashcard','Editar flashcard','Kaart bewerken','Edytuj fiszkę','Изменить карточку','Редагувати картку','Kartı düzenle','تعديل البطاقة','ערוך כרטיסייה','编辑闪卡','編輯閃卡','カードを編集','카드 편집','फ़्लैशकार्ड संपादित करें','Redigera kort','Rediger kort','Rediger kort','Muokkaa korttia','Upravit kartičku','Επεξεργασία κάρτας','Editează cartonașul','Kártya szerkesztése','Sửa thẻ','แก้ไขการ์ด','Edit kartu','Edita la targeta'],
+    'Recto (Question)': ['Front (Question)','Anverso (Pregunta)','Vorderseite (Frage)','Fronte (Domanda)','Frente (Pergunta)','Voorkant (Vraag)','Przód (Pytanie)','Лицевая (Вопрос)','Лицьова (Питання)','Ön yüz (Soru)','الوجه الأمامي (السؤال)','חזית (שאלה)','正面（问题）','正面（問題）','表（質問）','앞면 (질문)','सामने (प्रश्न)','Framsida (Fråga)','Forside (Spørgsmål)','Forside (Spørsmål)','Etupuoli (Kysymys)','Přední strana (Otázka)','Μπροστά (Ερώτηση)','Față (Întrebare)','Előlap (Kérdés)','Mặt trước (Câu hỏi)','ด้านหน้า (คำถาม)','Depan (Pertanyaan)','Anvers (Pregunta)'],
+    'Verso (Réponse)': ['Back (Answer)','Reverso (Respuesta)','Rückseite (Antwort)','Retro (Risposta)','Verso (Resposta)','Achterkant (Antwoord)','Tył (Odpowiedź)','Обратная (Ответ)','Зворотна (Відповідь)','Arka yüz (Cevap)','الوجه الخلفي (الإجابة)','גב (תשובה)','背面（答案）','背面（答案）','裏（答え）','뒷면 (정답)','पीछे (उत्तर)','Baksida (Svar)','Bagside (Svar)','Bakside (Svar)','Takapuoli (Vastaus)','Zadní strana (Odpověď)','Πίσω (Απάντηση)','Verso (Răspuns)','Hátlap (Válasz)','Mặt sau (Đáp án)','ด้านหลัง (คำตอบ)','Belakang (Jawaban)','Revers (Resposta)'],
+    'Ajouter': ['Add','Añadir','Hinzufügen','Aggiungi','Adicionar','Toevoegen','Dodaj','Добавить','Додати','Ekle','إضافة','הוסף','添加','新增','追加','추가','जोड़ें','Lägg till','Tilføj','Legg til','Lisää','Přidat','Προσθήκη','Adaugă','Hozzáadás','Thêm','เพิ่ม','Tambah','Afegeix'],
+    'Générer': ['Generate','Generar','Erstellen','Genera','Gerar','Genereren','Generuj','Создать','Створити','Oluştur','إنشاء','צור','生成','生成','生成','생성','बनाएं','Generera','Generer','Generer','Luo','Generovat','Δημιουργία','Generează','Generálás','Tạo','สร้าง','Buat','Genera'],
+    'Générer des flashcards avec l’IA': ['Generate flashcards with AI','Generar tarjetas con IA','Karteikarten mit KI erstellen','Genera flashcard con IA','Gerar cartões com IA','Kaarten genereren met AI','Generuj fiszki z AI','Создать карточки с ИИ','Створити картки з ШІ','YZ ile kart oluştur','إنشاء بطاقات بالذكاء الاصطناعي','צור כרטיסיות עם AI','用 AI 生成闪卡','用 AI 生成閃卡','AIでカードを作成','AI로 플래시카드 생성','AI से कार्ड बनाएं','Skapa kort med AI','Generer kort med AI','Generer kort med KI','Luo kortteja tekoälyllä','Vytvořit kartičky s AI','Δημιουργία με AI','Generează cu AI','Kártyák AI-val','Tạo thẻ bằng AI','สร้างการ์ดด้วย AI','Buat kartu dengan AI','Genera targetes amb IA'],
+    'Importer des flashcards (CSV)': ['Import flashcards (CSV)','Importar tarjetas (CSV)','Karteikarten importieren (CSV)','Importa flashcard (CSV)','Importar cartões (CSV)','Kaarten importeren (CSV)','Importuj fiszki (CSV)','Импорт карточек (CSV)','Імпорт карток (CSV)','Kart içe aktar (CSV)','استيراد البطاقات (CSV)','ייבוא כרטיסיות (CSV)','导入闪卡 (CSV)','匯入閃卡 (CSV)','カードをインポート (CSV)','카드 가져오기 (CSV)','कार्ड आयात (CSV)','Importera kort (CSV)','Importér kort (CSV)','Importer kort (CSV)','Tuo kortit (CSV)','Importovat kartičky (CSV)','Εισαγωγή (CSV)','Importă cartonașe (CSV)','Importálás (CSV)','Nhập thẻ (CSV)','นำเข้าการ์ด (CSV)','Impor kartu (CSV)','Importar targetes (CSV)'],
+    'Importer les cartes': ['Import cards','Importar tarjetas','Karten importieren','Importa carte','Importar cartões','Kaarten importeren','Importuj fiszki','Импортировать','Імпортувати','Kartları içe aktar','استيراد البطاقات','ייבא כרטיסיות','导入卡片','匯入卡片','インポート','카드 가져오기','कार्ड आयात करें','Importera kort','Importér kort','Importer kort','Tuo kortit','Importovat karty','Εισαγωγή καρτών','Importă cartonașele','Kártyák importálása','Nhập thẻ','นำเข้าการ์ด','Impor kartu','Importa targetes'],
+    'Original': ['Original','Original','Original','Originale','Original','Origineel','Oryginalny','Оригинал','Оригінал','Orijinal','الأصلي','מקורי','经典','經典','オリジナル','오리지널','मूल','Original','Original','Original','Alkuperäinen','Originál','Αρχικό','Original','Eredeti','Gốc','ดั้งเดิม','Asli','Original'],
+    'Papier': ['Paper','Papel','Papier','Carta','Papel','Papier','Papier','Бумага','Папір','Kağıt','ورق','נייר','纸张','紙張','紙','종이','कागज़','Papper','Papir','Papir','Paperi','Papír','Χαρτί','Hârtie','Papír','Giấy','กระดาษ','Kertas','Paper'],
+    'Tranquille': ['Quiet','Tranquilo','Ruhig','Quiet','Tranquilo','Rustig','Spokojny','Спокойная','Спокійна','Sakin','هادئ','שקט','安静','安靜','静か','고요함','शांत','Lugn','Rolig','Rolig','Rauhallinen','Klidný','Ήρεμο','Liniștit','Nyugodt','Yên tĩnh','เงียบสงบ','Tenang','Tranquil'],
+    'Calme': ['Calm','Calma','Sanft','Calma','Calma','Kalm','Łagodny','Тёплая','Тепла','Dingin','دافئ','רגוע','柔和','柔和','穏やか','차분함','सौम्य','Mjuk','Blid','Lun','Lempeä','Jemný','Απαλό','Calm','Kellemes','Êm dịu','นุ่มนวล','Sejuk','Calma'],
+    'Concentration': ['Focus','Enfoque','Fokus','Focus','Foco','Focus','Skupienie','Фокус','Фокус','Odak','تركيز','מיקוד','专注','專注','集中','집중','एकाग्रता','Fokus','Fokus','Fokus','Keskittyminen','Soustředění','Εστίαση','Focus','Fókusz','Tập trung','โฟกัส','Fokus','Concentració'],
+    'Gras': ['Bold','Negrita','Fett','Grassetto','Negrito','Vet','Wyrazisty','Контраст','Контраст','Kalın','عريض','מודגש','粗体','粗體','太字','굵게','बोल्ड','Fet','Fed','Fet','Lihavoitu','Tučný','Έντονο','Îngroșat','Félkövér','Đậm','หนา','Tebal','Negreta'],
   };
 
-  // Motifs dynamiques (avec compteurs / noms de paquets préservés)
-  const PATTERNS = [
-    [
-      /^(\d+)\s+cartes?\s+à\s+réviser\s+·\s+environ\s+(\d+)\s+minutes?$/,
-      {
-        en: (_, n, m) => `${n} card${+n > 1 ? 's' : ''} to review · about ${m} min`,
-        es: (_, n, m) => `${n} tarjeta${+n > 1 ? 's' : ''} por repasar · unos ${m} min`,
-        de: (_, n, m) => `${n} Karte${+n > 1 ? 'n' : ''} fällig · ca. ${m} Min.`,
-        it: (_, n, m) => `${n} cart${+n > 1 ? 'e' : 'a'} da ripassare · circa ${m} min`,
-        pt: (_, n, m) => `${n} cart${+n > 1 ? 'ões' : 'ão'} para rever · cerca de ${m} min`,
-      },
-    ],
-    [
-      /^(\d+)\s+cartes?\s+à\s+réviser\s+\(environ\s+(\d+)\s+min\)\.$/,
-      {
-        en: (_, n, m) => `${n} card${+n > 1 ? 's' : ''} due for review (~${m} min).`,
-        es: (_, n, m) => `${n} tarjeta${+n > 1 ? 's' : ''} por repasar (~${m} min).`,
-        de: (_, n, m) => `${n} Karte${+n > 1 ? 'n' : ''} zum Lernen (~${m} Min.).`,
-        it: (_, n, m) => `${n} cart${+n > 1 ? 'e' : 'a'} da ripassare (~${m} min).`,
-        pt: (_, n, m) => `${n} cart${+n > 1 ? 'ões' : 'ão'} para rever (~${m} min).`,
-      },
-    ],
-    [
-      /^Révision\s*:\s*«\s*(.+)\s*»$/,
-      {
-        en: (_, name) => `Study: “${name}”`,
-        es: (_, name) => `Repaso: «${name}»`,
-        de: (_, name) => `Lernen: „${name}“`,
-        it: (_, name) => `Ripasso: «${name}»`,
-        pt: (_, name) => `Revisão: «${name}»`,
-      },
-    ],
-    [
-      /^(\d+)\s+à\s+réviser$/,
-      {
-        en: (_, n) => `${n} due`,
-        es: (_, n) => `${n} por repasar`,
-        de: (_, n) => `${n} fällig`,
-        it: (_, n) => `${n} da ripassare`,
-        pt: (_, n) => `${n} por rever`,
-      },
-    ],
-    [
-      /^Réviser\s+(\d+)\s+cartes?$/,
-      {
-        en: (_, n) => `Study ${n} card${+n > 1 ? 's' : ''}`,
-        es: (_, n) => `Repasar ${n} tarjeta${+n > 1 ? 's' : ''}`,
-        de: (_, n) => `${n} Karte${+n > 1 ? 'n' : ''} lernen`,
-        it: (_, n) => `Ripassa ${n} cart${+n > 1 ? 'e' : 'a'}`,
-        pt: (_, n) => `Rever ${n} cart${+n > 1 ? 'ões' : 'ão'}`,
-      },
-    ],
-    [
-      /^Réviser\s*\((\d+)\)$/,
-      {
-        en: (_, n) => `Study (${n})`,
-        es: (_, n) => `Repasar (${n})`,
-        de: (_, n) => `Lernen (${n})`,
-        it: (_, n) => `Ripassa (${n})`,
-        pt: (_, n) => `Rever (${n})`,
-      },
-    ],
-    [
-      /^(\d+)\s+%\s+du\s+paquet\s+à\s+jour$/,
-      {
-        en: (_, n) => `${n}% of deck up to date`,
-        es: (_, n) => `${n} % del mazo al día`,
-        de: (_, n) => `${n} % des Stapels aktuell`,
-        it: (_, n) => `${n} % del mazzo aggiornato`,
-        pt: (_, n) => `${n} % do baralho em dia`,
-      },
-    ],
-    [
-      /^(\d+)\s+cartes?$/,
-      {
-        en: (_, n) => `${n} card${+n > 1 ? 's' : ''}`,
-        es: (_, n) => `${n} tarjeta${+n > 1 ? 's' : ''}`,
-        de: (_, n) => `${n} Karte${+n > 1 ? 'n' : ''}`,
-        it: (_, n) => `${n} cart${+n > 1 ? 'e' : 'a'}`,
-        pt: (_, n) => `${n} cart${+n > 1 ? 'ões' : 'ão'}`,
-      },
-    ],
-    [
-      /^(\d+)\s+paquets?$/,
-      {
-        en: (_, n) => `${n} deck${+n > 1 ? 's' : ''}`,
-        es: (_, n) => `${n} mazo${+n > 1 ? 's' : ''}`,
-        de: (_, n) => `${n} Stapel`,
-        it: (_, n) => `${n} mazz${+n > 1 ? 'i' : 'o'}`,
-        pt: (_, n) => `${n} baralho${+n > 1 ? 's' : ''}`,
-      },
-    ],
-    [
-      /^(\d+)\s+jours?$/,
-      {
-        en: (_, n) => `${n} day${+n > 1 ? 's' : ''}`,
-        es: (_, n) => `${n} día${+n > 1 ? 's' : ''}`,
-        de: (_, n) => `${n} Tag${+n > 1 ? 'e' : ''}`,
-        it: (_, n) => `${n} giorn${+n > 1 ? 'i' : 'o'}`,
-        pt: (_, n) => `${n} dia${+n > 1 ? 's' : ''}`,
-      },
-    ],
-    [
-      /^(\d+)\s+restantes?$/,
-      {
-        en: (_, n) => `${n} left`,
-        es: (_, n) => `${n} restantes`,
-        de: (_, n) => `${n} übrig`,
-        it: (_, n) => `${n} rimanenti`,
-        pt: (_, n) => `${n} restantes`,
-      },
-    ],
-    [
-      /^sur\s+(\d+)\s+cartes$/,
-      {
-        en: (_, n) => `of ${n} cards`,
-        es: (_, n) => `de ${n} tarjetas`,
-        de: (_, n) => `von ${n} Karten`,
-        it: (_, n) => `su ${n} carte`,
-        pt: (_, n) => `de ${n} cartões`,
-      },
-    ],
-    [
-      /^(\d+)\s+pour\s+aujourd’hui$/,
-      {
-        en: (_, n) => `${n} due today`,
-        es: (_, n) => `${n} para hoy`,
-        de: (_, n) => `${n} für heute`,
-        it: (_, n) => `${n} per oggi`,
-        pt: (_, n) => `${n} para hoje`,
-      },
-    ],
-    [
-      /^Toutes\s*\((\d+)\)$/,
-      { en: (_, n) => `All (${n})`, es: (_, n) => `Todas (${n})`, de: (_, n) => `Alle (${n})`, it: (_, n) => `Tutte (${n})`, pt: (_, n) => `Todos (${n})` },
-    ],
-    [
-      /^À étudier\s*\((\d+)\)$/,
-      { en: (_, n) => `New (${n})`, es: (_, n) => `Nuevas (${n})`, de: (_, n) => `Neu (${n})`, it: (_, n) => `Nuove (${n})`, pt: (_, n) => `Novos (${n})` },
-    ],
-    [
-      /^En cours\s*\((\d+)\)$/,
-      { en: (_, n) => `Learning (${n})`, es: (_, n) => `En curso (${n})`, de: (_, n) => `In Arbeit (${n})`, it: (_, n) => `In corso (${n})`, pt: (_, n) => `A aprender (${n})` },
-    ],
-    [
-      /^Maîtrisées\s*\((\d+)\)$/,
-      { en: (_, n) => `Mastered (${n})`, es: (_, n) => `Dominadas (${n})`, de: (_, n) => `Gemeistert (${n})`, it: (_, n) => `Padroneggiate (${n})`, pt: (_, n) => `Dominados (${n})` },
-    ],
-    [
-      /^À réviser\s*\((\d+)\)$/,
-      { en: (_, n) => `Due (${n})`, es: (_, n) => `Por repasar (${n})`, de: (_, n) => `Fällig (${n})`, it: (_, n) => `Da ripassare (${n})`, pt: (_, n) => `Por rever (${n})` },
-    ],
-    [
-      /^Prioritaires\s*\((\d+)\)$/,
-      { en: (_, n) => `Priority (${n})`, es: (_, n) => `Prioritarias (${n})`, de: (_, n) => `Priorität (${n})`, it: (_, n) => `Prioritarie (${n})`, pt: (_, n) => `Prioritários (${n})` },
-    ],
-    [
-      /^Gelées\s*\((\d+)\)$/,
-      { en: (_, n) => `Frozen (${n})`, es: (_, n) => `Pausadas (${n})`, de: (_, n) => `Pausiert (${n})`, it: (_, n) => `Congelate (${n})`, pt: (_, n) => `Congelados (${n})` },
-    ],
-    [
-      /^(\d+)×\s*\/\s*jour$/,
-      { en: (_, n) => `${n}× / day`, es: (_, n) => `${n}× / día`, de: (_, n) => `${n}× / Tag`, it: (_, n) => `${n}× / giorno`, pt: (_, n) => `${n}× / dia` },
-    ],
-    [
-      /^(\d+)\s+fois\s*\/\s*jour$/,
-      { en: (_, n) => `${n} times / day`, es: (_, n) => `${n} veces / día`, de: (_, n) => `${n}× pro Tag`, it: (_, n) => `${n} volte / giorno`, pt: (_, n) => `${n} vezes / dia` },
-    ],
-    [
-      /^(\d+)×\/j\s*·\s*(\d+)h–(\d+)h$/,
-      { en: (_, n, a, b) => `${n}×/day · ${a}:00–${b}:00`, es: (_, n, a, b) => `${n}×/día · ${a}h–${b}h`, de: (_, n, a, b) => `${n}×/Tag · ${a}–${b} Uhr`, it: (_, n, a, b) => `${n}×/g · ${a}–${b}`, pt: (_, n, a, b) => `${n}×/dia · ${a}h–${b}h` },
-    ],
-    [
-      /^Créneaux prévus\s*:\s*(.+)$/,
-      { en: (_, s) => `Scheduled slots: ${s}`, es: (_, s) => `Horarios previstos: ${s}`, de: (_, s) => `Geplante Zeiten: ${s}`, it: (_, s) => `Orari previsti: ${s}`, pt: (_, s) => `Horários previstos: ${s}` },
-    ],
-    [
-      /^2 à 4 fois par jour entre (\d+)h et (\d+)h sur un paquet à réviser\.$/,
-      {
-        en: (_, a, b) => `2 to 4 times daily between ${a}:00 and ${b}:00 for a deck due.`,
-        es: (_, a, b) => `De 2 a 4 veces al día entre las ${a}h y ${b}h para un mazo pendiente.`,
-        de: (_, a, b) => `2 bis 4 Mal täglich zwischen ${a} und ${b} Uhr für einen fälligen Stapel.`,
-        it: (_, a, b) => `Da 2 a 4 volte al giorno tra le ${a} e le ${b} per un mazzo da ripassare.`,
-        pt: (_, a, b) => `2 a 4 vezes por dia entre as ${a}h e ${b}h para um baralho pendente.`,
-      },
-    ],
-    [
-      /^Respecter la plage horaire \((\d+)h–(\d+)h\)$/,
-      {
-        en: (_, a, b) => `Respect active hours (${a}:00–${b}:00)`,
-        es: (_, a, b) => `Respetar horario (${a}h–${b}h)`,
-        de: (_, a, b) => `Zeitfenster einhalten (${a}–${b} Uhr)`,
-        it: (_, a, b) => `Rispetta fascia oraria (${a}–${b})`,
-        pt: (_, a, b) => `Respeitar horário (${a}h–${b}h)`,
-      },
-    ],
-    [
-      /^Encore (\d+) cartes? pour allumer votre flamme$/,
-      {
-        en: (_, n) => `${n} more card${+n > 1 ? 's' : ''} to light your streak`,
-        es: (_, n) => `${n} tarjeta${+n > 1 ? 's' : ''} más para encender tu racha`,
-        de: (_, n) => `Noch ${n} Karte${+n > 1 ? 'n' : ''} für deine Tages-Serie`,
-        it: (_, n) => `Ancora ${n} cart${+n > 1 ? 'e' : 'a'} per accendere la fiamma`,
-        pt: (_, n) => `Mais ${n} cart${+n > 1 ? 'ões' : 'ão'} para acender a chama`,
-      },
-    ],
-    [
-      /^Partager « (.+) »$/,
-      { en: (_, n) => `Share “${n}”`, es: (_, n) => `Compartir «${n}»`, de: (_, n) => `„${n}“ teilen`, it: (_, n) => `Condividi «${n}»`, pt: (_, n) => `Partilhar «${n}»` },
-    ],
-    [
-      /^Supprimer « (.+) » \?$/,
-      { en: (_, n) => `Delete “${n}”?`, es: (_, n) => `¿Eliminar «${n}»?`, de: (_, n) => `„${n}“ löschen?`, it: (_, n) => `Eliminare «${n}»?`, pt: (_, n) => `Eliminar «${n}»?` },
-    ],
-    [
-      /^Installer NojiFlow sur (.+)$/,
-      { en: (_, os) => `Install NojiFlow on ${os}`, es: (_, os) => `Instalar NojiFlow en ${os}`, de: (_, os) => `NojiFlow auf ${os} installieren`, it: (_, os) => `Installa NojiFlow su ${os}`, pt: (_, os) => `Instalar NojiFlow no ${os}` },
-    ],
-    [
-      /^(\d+)\s+cartes?\s+par\s+jour$/,
-      { en: (_, n) => `${n} card${+n > 1 ? 's' : ''} per day`, es: (_, n) => `${n} tarjeta${+n > 1 ? 's' : ''} al día`, de: (_, n) => `${n} Karte${+n > 1 ? 'n' : ''} pro Tag`, it: (_, n) => `${n} cart${+n > 1 ? 'e' : 'a'} al giorno`, pt: (_, n) => `${n} cart${+n > 1 ? 'ões' : 'ão'} por dia` },
-    ],
-    [
-      /^(\d+)\s+cartes?\s+revues?$/,
-      { en: (_, n) => `card${+n > 1 ? 's' : ''} reviewed`, es: (_, n) => `tarjeta${+n > 1 ? 's' : ''} repasada${+n > 1 ? 's' : ''}`, de: (_, n) => `Karte${+n > 1 ? 'n' : ''} gelernt`, it: (_, n) => `cart${+n > 1 ? 'e' : 'a'} ripassat${+n > 1 ? 'e' : 'a'}`, pt: (_, n) => `cart${+n > 1 ? 'ões' : 'ão'} revisto${+n > 1 ? 's' : ''}` },
-    ],
-    [
-      /^cartes?\s+revues?$/,
-      { en: () => 'cards reviewed', es: () => 'tarjetas repasadas', de: () => 'Karten gelernt', it: () => 'carte ripassate', pt: () => 'cartões revistos' },
-    ],
-    [
-      /^dans\s+(\d+)\s*j$/,
-      { en: (_, n) => `in ${n}d`, es: (_, n) => `en ${n} d`, de: (_, n) => `in ${n} T.`, it: (_, n) => `tra ${n} g`, pt: (_, n) => `em ${n} d` },
-    ],
-    [
-      /^dans\s+(\d+)\s*min$/,
-      { en: (_, n) => `in ${n} min`, es: (_, n) => `en ${n} min`, de: (_, n) => `in ${n} Min.`, it: (_, n) => `tra ${n} min`, pt: (_, n) => `em ${n} min` },
-    ],
-    [
-      /^(\d+)\s*j$/,
-      { en: (_, n) => `${n}d`, es: (_, n) => `${n} d`, de: (_, n) => `${n} T.`, it: (_, n) => `${n} g`, pt: (_, n) => `${n} d` },
-    ],
-    [
-      /^(\d+)\s+mois$/,
-      { en: (_, n) => `${n} mo`, es: (_, n) => `${n} mes${+n > 1 ? 'es' : ''}`, de: (_, n) => `${n} Mon.`, it: (_, n) => `${n} mes${+n > 1 ? 'i' : 'e'}`, pt: (_, n) => `${n} m` },
-    ],
-  ];
+  // Construire un index rapide lang -> Map(fr -> translated)
+  const LANG_INDEX = {};
+  TARGETS.forEach((lang, col) => {
+    const map = new Map();
+    for (const [fr, arr] of Object.entries(T)) {
+      if (arr[col]) map.set(fr, arr[col]);
+    }
+    LANG_INDEX[lang] = map;
+  });
+
+  // Traduction dynamique des compteurs & motifs fréquents (avec fallback propre en anglais si non spécifique)
+  const DYNAMIC_UNITS = {
+    cards: { en: 'cards', es: 'tarjetas', de: 'Karten', it: 'carte', pt: 'cartões', nl: 'kaarten', pl: 'fiszek', ru: 'карт.', uk: 'карт.', tr: 'kart', ar: 'بطاقات', he: 'כרטיסיות', zh: '张卡片', 'zh-TW': '張卡片', ja: '枚', ko: '장', hi: 'कार्ड', sv: 'kort', da: 'kort', no: 'kort', fi: 'korttia', cs: 'karet', el: 'κάρτες', ro: 'cartonașe', hu: 'kártya', vi: 'thẻ', th: 'การ์ด', id: 'kartu', ca: 'targetes' },
+    due: { en: 'due', es: 'por repasar', de: 'fällig', it: 'da ripassare', pt: 'por rever', nl: 'te herhalen', pl: 'do powtórki', ru: 'к повторению', uk: 'до повторення', tr: 'tekrar', ar: 'للمراجعة', he: 'ללימוד', zh: '待复习', 'zh-TW': '待複習', ja: '件復習', ko: '복습', hi: 'शेष', sv: 'att öva', da: 'til øvelse', no: 'å øve', fi: 'kerrattavaa', cs: 'k opakování', el: 'για μελέτη', ro: 'de recapitulat', hu: 'ismétlendő', vi: 'cần ôn', th: 'ต้องทบทวน', id: 'perlu diulang', ca: 'per repassar' },
+    days: { en: 'days', es: 'días', de: 'Tage', it: 'giorni', pt: 'dias', nl: 'dagen', pl: 'dni', ru: 'дн.', uk: 'дн.', tr: 'gün', ar: 'أيام', he: 'ימים', zh: '天', 'zh-TW': '天', ja: '日', ko: '일', hi: 'दिन', sv: 'dagar', da: 'dage', no: 'dager', fi: 'päivää', cs: 'dnů', el: 'ημέρες', ro: 'zile', hu: 'nap', vi: 'ngày', th: 'วัน', id: 'hari', ca: 'dies' },
+    decks: { en: 'decks', es: 'mazos', de: 'Stapel', it: 'mazzi', pt: 'baralhos', nl: 'sets', pl: 'talii', ru: 'колод', uk: 'колод', tr: 'deste', ar: 'مجموعات', he: 'חפיסות', zh: '个卡组', 'zh-TW': '個卡組', ja: 'デッキ', ko: '덱', hi: 'डेक', sv: 'kortlekar', da: 'sæt', no: 'kortstokker', fi: 'pakkaa', cs: 'balíčků', el: 'τράπουλες', ro: 'pachete', hu: 'pakli', vi: 'bộ thẻ', th: 'ชุด', id: 'dek', ca: 'paquets' },
+    study: { en: 'Study', es: 'Repasar', de: 'Lernen', it: 'Ripassa', pt: 'Rever', nl: 'Oefenen', pl: 'Ucz się', ru: 'Учить', uk: 'Вчити', tr: 'Çalış', ar: 'مراجعة', he: 'למד', zh: '复习', 'zh-TW': '複習', ja: '学習', ko: '복습', hi: 'अध्ययन', sv: 'Öva', da: 'Øv', no: 'Øv', fi: 'Opiskele', cs: 'Učit se', el: 'Μελέτη', ro: 'Studiază', hu: 'Tanulás', vi: 'Ôn tập', th: 'ทบทวน', id: 'Belajar', ca: 'Repassa' },
+    left: { en: 'left', es: 'restantes', de: 'übrig', it: 'rimanenti', pt: 'restantes', nl: 'over', pl: 'pozostało', ru: 'осталось', uk: 'залишилось', tr: 'kaldı', ar: 'متبقية', he: 'נותרו', zh: '张剩余', 'zh-TW': '張剩餘', ja: '残り', ko: '남음', hi: 'शेष', sv: 'kvar', da: 'tilbage', no: 'igjen', fi: 'jäljellä', cs: 'zbývá', el: 'απομένουν', ro: 'rămase', hu: 'hátra', vi: 'còn lại', th: 'เหลือ', id: 'tersisa', ca: 'restants' },
+  };
+
+  function u(kind, lang) {
+    return (DYNAMIC_UNITS[kind] && DYNAMIC_UNITS[kind][lang]) || DYNAMIC_UNITS[kind].en;
+  }
 
   function translateText(raw, lang = activeLang) {
     if (!raw || lang === 'fr') return raw;
@@ -571,19 +244,66 @@
     const lead = raw.slice(0, raw.indexOf(trimmed));
     const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length);
 
-    const exact = DICT[trimmed];
-    if (exact && exact[lang]) return lead + exact[lang] + trail;
+    const map = LANG_INDEX[lang];
+    if (map && map.has(trimmed)) return lead + map.get(trimmed) + trail;
 
-    for (let i = 0; i < PATTERNS.length; i++) {
-      const [re, map] = PATTERNS[i];
-      const m = trimmed.match(re);
-      if (m && map[lang]) return lead + map[lang](...m) + trail;
+    let m;
+    if ((m = trimmed.match(/^(\d+)\s+cartes?\s+à\s+réviser\s+·\s+environ\s+(\d+)\s+minutes?$/))) {
+      return `${lead}${m[1]} ${u('cards', lang)} · ~${m[2]} min${trail}`;
+    }
+    if ((m = trimmed.match(/^(\d+)\s+cartes?\s+à\s+réviser\s+\(environ\s+(\d+)\s+min\)\.$/))) {
+      return `${lead}${m[1]} ${u('cards', lang)} ${u('due', lang)} (~${m[2]} min).${trail}`;
+    }
+    if ((m = trimmed.match(/^Révision\s*:\s*«\s*(.+)\s*»$/))) {
+      return `${lead}${u('study', lang)}: “${m[1]}”${trail}`;
+    }
+    if ((m = trimmed.match(/^(\d+)\s+à\s+réviser$/))) {
+      return `${lead}${m[1]} ${u('due', lang)}${trail}`;
+    }
+    if ((m = trimmed.match(/^Réviser\s+(\d+)\s+cartes?$/))) {
+      return `${lead}${u('study', lang)} (${m[1]})${trail}`;
+    }
+    if ((m = trimmed.match(/^Réviser\s*\((\d+)\)$/))) {
+      return `${lead}${u('study', lang)} (${m[1]})${trail}`;
+    }
+    if ((m = trimmed.match(/^(\d+)\s+cartes?$/))) {
+      return `${lead}${m[1]} ${u('cards', lang)}${trail}`;
+    }
+    if ((m = trimmed.match(/^(\d+)\s+paquets?$/))) {
+      return `${lead}${m[1]} ${u('decks', lang)}${trail}`;
+    }
+    if ((m = trimmed.match(/^(\d+)\s+jours?$/))) {
+      return `${lead}${m[1]} ${u('days', lang)}${trail}`;
+    }
+    if ((m = trimmed.match(/^(\d+)\s+restantes?$/))) {
+      return `${lead}${m[1]} ${u('left', lang)}${trail}`;
+    }
+    if ((m = trimmed.match(/^(\d+)\s+%\s+du\s+paquet\s+à\s+jour$/))) {
+      return `${lead}${m[1]} %${trail}`;
+    }
+    if ((m = trimmed.match(/^(\d+)\s+pour\s+aujourd’hui$/))) {
+      return `${lead}${m[1]} ${u('due', lang)}${trail}`;
+    }
+    if ((m = trimmed.match(/^sur\s+(\d+)\s+cartes$/))) {
+      return `${lead}/ ${m[1]} ${u('cards', lang)}${trail}`;
+    }
+    if ((m = trimmed.match(/^(Toutes|À étudier|En cours|Maîtrisées|À réviser|Prioritaires|Gelées)\s*\((\d+)\)$/))) {
+      const label = (map && map.get(m[1])) || (m[1] === 'Toutes' ? 'All' : m[1] === 'À réviser' ? u('due', lang) : m[1]);
+      return `${lead}${label} (${m[2]})${trail}`;
+    }
+    if ((m = trimmed.match(/^(\d+)×\/j\s*·\s*(\d+)h–(\d+)h$/))) {
+      return `${lead}${m[1]}× · ${m[2]}:00–${m[3]}:00${trail}`;
+    }
+    if ((m = trimmed.match(/^dans\s+(\d+)\s*j$/))) {
+      return `${lead}+${m[1]}${LANG_INDEX[lang]?.get('j') || 'd'}${trail}`;
+    }
+    if ((m = trimmed.match(/^dans\s+(\d+)\s*min$/))) {
+      return `${lead}+${m[1]}m${trail}`;
     }
     return raw;
   }
 
   const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA', 'NOSCRIPT', 'SVG']);
-
   function isSkippedNode(el) {
     if (!el || el.nodeType !== 1) return false;
     if (SKIP_TAGS.has(el.tagName)) return true;
@@ -596,27 +316,24 @@
     if (!root) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
-        if (node.nodeType === 1) {
-          return isSkippedNode(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
-        }
+        if (node.nodeType === 1) return isSkippedNode(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
         return NodeFilter.FILTER_ACCEPT;
       },
     });
-
     let cur;
     while ((cur = walker.nextNode())) {
       if (cur.nodeType === 3) {
         const val = cur.nodeValue;
         if (!val || !val.trim()) continue;
         if (cur._nfOrig === undefined) cur._nfOrig = val;
-        const translated = translateText(cur._nfOrig, activeLang);
-        if (cur.nodeValue !== translated) cur.nodeValue = translated;
+        const next = translateText(cur._nfOrig, activeLang);
+        if (cur.nodeValue !== next) cur.nodeValue = next;
       } else if (cur.nodeType === 1) {
         ['placeholder', 'title', 'aria-label'].forEach((attr) => {
           if (!cur.hasAttribute(attr)) return;
-          const origKey = `_nfAttr_${attr}`;
-          if (cur[origKey] === undefined) cur[origKey] = cur.getAttribute(attr);
-          const next = translateText(cur[origKey], activeLang);
+          const k = `_nfAttr_${attr}`;
+          if (cur[k] === undefined) cur[k] = cur.getAttribute(attr);
+          const next = translateText(cur[k], activeLang);
           if (cur.getAttribute(attr) !== next) cur.setAttribute(attr, next);
         });
       }
@@ -638,8 +355,8 @@
       pendingRoots.clear();
       if (observer) observer.disconnect();
       try {
-        list.forEach((node) => {
-          if (node && node.isConnected) translateRoot(node);
+        list.forEach((n) => {
+          if (n && n.isConnected) translateRoot(n);
         });
       } finally {
         startObserver();
@@ -668,6 +385,7 @@
   function applyDocumentMeta() {
     const meta = LANG_META[activeLang] || LANG_META.fr;
     document.documentElement.lang = activeLang;
+    document.documentElement.dir = meta.rtl ? 'rtl' : 'ltr';
     if (document.title !== meta.title) document.title = meta.title;
   }
 
