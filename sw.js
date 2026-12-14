@@ -1,5 +1,5 @@
-const V = 'nojiflow-v3';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const V = 'nojiflow-v4';
+const SHELL = ['./', 'index.html', 'privacy.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const CDN = ['cdn.tailwindcss.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com', 'cdn.jsdelivr.net'];
 
 self.addEventListener('install', (e) => {
@@ -12,9 +12,20 @@ self.addEventListener('fetch', (e) => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  // Page : réseau d'abord, copie locale en secours
+  // Page : réseau d'abord, copie locale en secours (sans écraser index.html avec privacy.html)
   if (r.mode === 'navigate') {
-    e.respondWith(fetch(r).then((res) => { const copy = res.clone(); caches.open(V).then((c) => c.put('index.html', copy)); return res; }).catch(() => caches.match('index.html')));
+    const cacheKey = u.pathname.endsWith('privacy.html') ? 'privacy.html' : 'index.html';
+    e.respondWith(
+      fetch(r)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(V).then((c) => c.put(cacheKey, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(cacheKey).then((hit) => hit || caches.match('index.html')))
+    );
     return;
   }
   // Fichiers du site et bibliothèques : copie locale, mise à jour en arrière-plan

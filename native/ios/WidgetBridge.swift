@@ -43,7 +43,11 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "NojiFlowWidget", let json = message.body as? String, !json.isEmpty else {
+        guard message.name == "NojiFlowWidget",
+              message.frameInfo.isMainFrame,
+              let json = message.body as? String,
+              !json.isEmpty,
+              json.utf8.count <= 524_288 else {
             return
         }
         if let defaults = UserDefaults(suiteName: Self.appGroupId) {
@@ -64,13 +68,17 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
             return false
         }
         let items = comps.queryItems ?? []
-        let deckId = items.first(where: { $0.name == "deckId" || $0.name == "deck" })?.value ?? ""
+        let rawDeckId = items.first(where: { $0.name == "deckId" || $0.name == "deck" })?.value ?? ""
+        let isValidDeckId = rawDeckId.count <= 128 && rawDeckId.range(of: "^[A-Za-z0-9_-]*$", options: .regularExpression) != nil
+        let deckId = isValidDeckId ? rawDeckId : ""
         let modeParam = items.first(where: { $0.name == "mode" })?.value
         let mode = (!deckId.isEmpty && modeParam != "random") ? "specific" : "random"
 
         if let data = try? JSONSerialization.data(withJSONObject: ["mode": mode, "deckId": deckId], options: []),
-           let payload = String(data: data, encoding: .utf8) {
-            pendingLaunchPayload = payload
+           let rawPayload = String(data: data, encoding: .utf8) {
+            pendingLaunchPayload = rawPayload
+                .replacingOccurrences(of: "\u{2028}", with: "\\u2028")
+                .replacingOccurrences(of: "\u{2029}", with: "\\u2029")
             attach(to: rootViewController)
             flushPendingLaunch()
         }

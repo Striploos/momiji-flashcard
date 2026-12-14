@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://lh3.googleusercontent.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.github.com https://nojiflow.jeremy-cardoso-78.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="description" content="NojiFlow : flashcards gratuites et répétition espacée (SRS) avec synchro cloud, import CSV, génération IA et apps Web, iOS, Android, Linux, macOS, Windows." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://striploos.github.io/nojiflow/" />
@@ -1142,9 +1144,15 @@
        2. UTILITAIRES GÉNÉRAUX (DATES, TEXTE, FORMATAGE, PRESSE-PAPIERS)
     ===================================================================== */
 
-    /** Génère un identifiant unique lisible */
+    /** Génère un identifiant unique cryptographiquement sûr (128 bits CSPRNG) */
     function generateId(prefix = 'id') {
-      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      try {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        return `${prefix}_${hex}`;
+      } catch (e) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      }
     }
 
     /** Retourne la date locale au format YYYY-MM-DD */
@@ -1375,27 +1383,34 @@
       }
       function idbPut(id, v) { try { mediaDb && mediaDb.transaction('m', 'readwrite').objectStore('m').put(v, id); } catch (e) {} }
       const mediaDocRef = (id) => doc(cloud.db, 'artifacts', appId, 'media', id);
-      const legacyMediaRef = (id) => doc(cloud.db, 'artifacts', appId, 'users', cloud.user.uid, 'media', id);
-      async function cloudPutMedia(id, val) {
+      const privateMediaRef = (id) => doc(cloud.db, 'artifacts', appId, 'users', cloud.user.uid, 'media', id);
+      async function cloudPutMedia(id, val, isShared = false) {
         if (!cloud.db || !cloud.user) return;
         try {
           let sj = val.strokes ? JSON.stringify(val.strokes) : null;
           if (sj && sj.length + val.url.length > 900000) sj = null;
-          await setDoc(mediaDocRef(id), { ownerUid: cloud.user.uid, kind: val.kind, url: val.url, strokesJson: sj, bg: val.bg || null, updatedAt: Date.now() });
+          const targetRef = isShared ? mediaDocRef(id) : privateMediaRef(id);
+          await setDoc(targetRef, { ownerUid: cloud.user.uid, kind: val.kind, url: val.url, strokesJson: sj, bg: val.bg || null, updatedAt: Date.now() });
         } catch (e) {
           console.error('Média cloud :', e);
           if (!cloud.mediaWarned) { cloud.mediaWarned = true; showToast('Média non synchronisé : vérifiez les règles Firestore (sous-collection media).', 'error'); }
         }
       }
-      function putMedia(id, val) { mediaCache.set(id, val); idbPut(id, val); cloudPutMedia(id, val); }
+      function putMedia(id, val, isShared = false) { mediaCache.set(id, val); idbPut(id, val); cloudPutMedia(id, val, isShared); }
       function delMedia(id) {
         mediaCache.delete(id);
         try { mediaDb && mediaDb.transaction('m', 'readwrite').objectStore('m').delete(id); } catch (e) {}
-        if (cloud.db && cloud.user) deleteDoc(mediaDocRef(id)).catch(() => {});
+        if (cloud.db && cloud.user) {
+          deleteDoc(privateMediaRef(id)).catch(() => {});
+          deleteDoc(mediaDocRef(id)).catch(() => {});
+        }
       }
-      async function uploadDeckMedia(decks) {
-        for (const d of decks) for (const c of d.cards || []) for (const s of ['front', 'back']) for (const id of cardMedia(c, s)) {
-          const v = mediaCache.get(id) || (await idbGet(id)); if (v) await cloudPutMedia(id, v);
+      async function uploadDeckMedia(decks, forceShared = false) {
+        for (const d of decks) {
+          const shared = forceShared || Boolean(d.shareId);
+          for (const c of d.cards || []) for (const s of ['front', 'back']) for (const id of cardMedia(c, s)) {
+            const v = mediaCache.get(id) || (await idbGet(id)); if (v) await cloudPutMedia(id, v, shared);
+          }
         }
       }
       const mediaTried = new Set();
@@ -1409,7 +1424,7 @@
           try {
             let v = await idbGet(id);
             if (!v && cloud.db && cloud.user) {
-              let s = await getDoc(mediaDocRef(id)); if (!s.exists()) s = await getDoc(legacyMediaRef(id));
+              let s = await getDoc(privateMediaRef(id)); if (!s.exists()) s = await getDoc(mediaDocRef(id));
               if (s.exists()) { const d = s.data(); v = { kind: d.kind, url: d.url, bg: d.bg || undefined, strokes: d.strokesJson ? JSON.parse(d.strokesJson) : undefined }; idbPut(id, v); }
             }
             if (v) { mediaCache.set(id, v); got = true; }
@@ -1421,7 +1436,7 @@
       function delCardMedia(card) { ['front', 'back'].forEach((s) => cardMedia(card, s).forEach(delMedia)); }
       function safeMediaUrl(url) {
         const s = String(url || '').trim();
-        if (/^(data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+|https:\/\/[^"'<>\s]+|blob:[^"'<>\s]+)$/.test(s)) {
+        if (/^(data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+|https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/nojiflow-1926e\.firebasestorage\.app\/[^"'<>\s]+|blob:[^"'<>\s]+)$/.test(s)) {
           return escapeHtml(s);
         }
         return '';
@@ -2240,6 +2255,7 @@
       cloud.sharedContent[id] = { ownerUid: cloud.user.uid, name: deck.name, cards: content, memberUids: [cloud.user.uid] };
       cloud.sharedSig[id] = JSON.stringify([deck.name, content]);
       deck.shareId = id;
+      await uploadDeckMedia([deck], true);
       await persistSharedDeck(deck);
     }
     function openShareModal(deckId) {
@@ -2253,7 +2269,10 @@
           <label class="block text-sm font-medium text-light-muted dark:text-dark-muted mt-4 mb-1.5">Lien d’invitation</label>
           <div class="flex gap-2"><input id="sh-link" readonly value="${escapeHtml(link)}" class="${F_INPUT} font-mono text-xs" /><button id="sh-copy" type="button" class="${F_PRIMARY} shrink-0">Copier</button></div>
           <p class="text-xs text-light-muted dark:text-dark-muted mt-2">Toute personne connectée qui ouvre ce lien peut rejoindre le paquet.</p>
-          <div class="mt-5 flex justify-end"><button type="button" data-close-modal class="${F_BTN}">Fermer</button></div>`;
+          <div class="mt-5 flex items-center justify-between gap-2">
+            ${sc.ownerUid === cloud.user.uid ? '<button id="sh-revoke" type="button" class="nf-press min-h-[40px] px-3 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 hover:bg-rose-50 dark:hover:bg-rose-500/10">Révoquer le partage</button>' : '<span></span>'}
+            <button type="button" data-close-modal class="${F_BTN}">Fermer</button>
+          </div>`;
       };
       openModal(`<div class="p-6"><div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70"><h3 class="text-xl truncate">Partager « ${escapeHtml(deck.name)} »</h3>
         ${NF_MODAL_CLOSE_BTN}</div><div id="sh-body">${body()}</div></div>`, 'max-w-md');
@@ -2264,6 +2283,28 @@
           catch (err) { console.error(err); showToast('Partage impossible : vérifiez les règles Firestore.', 'error'); closeModal(); }
         });
         document.getElementById('sh-copy')?.addEventListener('click', () => { if (copyTextToClipboard(document.getElementById('sh-link').value)) showToast('Le lien a été copié dans le presse-papiers.', 'success'); });
+        document.getElementById('sh-revoke')?.addEventListener('click', () => {
+          openConfirmModal({
+            title: 'Révoquer le lien de partage ?',
+            message: 'Le lien d’invitation cessera immédiatement de fonctionner et le paquet redeviendra strictement privé.',
+            confirmLabel: 'Révoquer',
+            danger: true,
+            onConfirm: async () => {
+              const oldShareId = deck.shareId;
+              try {
+                if (oldShareId) await deleteDoc(sharedDocRef(oldShareId));
+                deck.shareId = null;
+                await persistDeck(deck);
+                await uploadDeckMedia([deck], false);
+                showToast('Partage révoqué : le paquet est de nouveau privé.', 'success');
+                renderApp();
+              } catch (err) {
+                console.error(err);
+                showToast('Impossible de révoquer le partage.', 'error');
+              }
+            },
+          });
+        });
       };
       bind();
     }
@@ -4848,7 +4889,11 @@
     }
 
     function escapeCsvCell(value) {
-      const str = String(value ?? '');
+      let str = String(value ?? '');
+      // Neutralise les formules tableur (CSV Formula Injection sur Excel / LibreOffice / Sheets)
+      if (/^[\t\r ]*[=+\-@]/.test(str) || /^[\t\r]/.test(str)) {
+        str = "'" + str;
+      }
       if (/[",\r\n;]/.test(str)) {
         return `"${str.replace(/"/g, '""')}"`;
       }
@@ -5205,6 +5250,7 @@
       frontInput?.focus();
 
         /* --- Images & dessins du recto / verso --- */
+        const isSharedTarget = () => Boolean(getDeckById(deckSelect?.value || targetDeckId)?.shareId);
         const draft = { front: isEdit ? [...cardMedia(existingCard, 'front')] : [], back: isEdit ? [...cardMedia(existingCard, 'back')] : [] };
         const original = new Set([...draft.front, ...draft.back]);
         const added = new Set();
@@ -5220,7 +5266,7 @@
           try {
             const compressed = await compressImage(file);
             URL.revokeObjectURL(previewUrl);
-            putMedia(id, { kind: 'image', url: compressed });
+            putMedia(id, { kind: 'image', url: compressed }, isSharedTarget());
             renderBars();
           } catch (err) {
             URL.revokeObjectURL(previewUrl);
@@ -5246,9 +5292,9 @@
                 <span class="text-[11px] text-light-muted dark:text-dark-muted">ou collez une image (Ctrl+V)</span>
               </div>`;
             bar.querySelector('[data-add-img]').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = () => [...inp.files].forEach((f) => addImageFile(side, f)); inp.click(); };
-            bar.querySelector('[data-add-draw]').onclick = () => openDrawingEditor(null, (m) => { const id = generateId('media'); putMedia(id, m); draft[side].push(id); added.add(id); renderBars(); });
+            bar.querySelector('[data-add-draw]').onclick = () => openDrawingEditor(null, (m) => { const id = generateId('media'); putMedia(id, m, isSharedTarget()); draft[side].push(id); added.add(id); renderBars(); });
             bar.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { draft[side] = draft[side].filter((x) => x !== b.dataset.rm); if (added.has(b.dataset.rm)) { delMedia(b.dataset.rm); added.delete(b.dataset.rm); } renderBars(); }));
-            bar.querySelectorAll('[data-ed]').forEach((b) => (b.onclick = () => openDrawingEditor(mediaCache.get(b.dataset.ed), (m) => { putMedia(b.dataset.ed, m); renderBars(); })));
+            bar.querySelectorAll('[data-ed]').forEach((b) => (b.onclick = () => openDrawingEditor(mediaCache.get(b.dataset.ed), (m) => { putMedia(b.dataset.ed, m, isSharedTarget()); renderBars(); })));
           });
         }
         renderBars();

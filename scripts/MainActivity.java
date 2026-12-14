@@ -37,7 +37,7 @@ public class MainActivity extends BridgeActivity {
                 wv.addJavascriptInterface(new Object() {
                     @JavascriptInterface
                     public void syncWidgetData(String json) {
-                        if (json == null || json.isEmpty()) return;
+                        if (json == null || json.isEmpty() || json.length() > 524288) return;
                         try {
                             SharedPreferences prefs = getSharedPreferences(NojiFlowWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE);
                             prefs.edit().putString(NojiFlowWidgetProvider.KEY_SNAPSHOT, json).apply();
@@ -100,11 +100,18 @@ public class MainActivity extends BridgeActivity {
             }
         }
         if (mode != null) {
+            String safeMode = "specific".equals(mode) ? "specific" : "random";
+            String safeDeckId = (deckId != null && deckId.matches("^[A-Za-z0-9_-]{1,128}$")) ? deckId : "";
+            if ("specific".equals(safeMode) && safeDeckId.isEmpty()) {
+                safeMode = "random";
+            }
             try {
                 JSONObject obj = new JSONObject();
-                obj.put("mode", mode);
-                obj.put("deckId", deckId != null ? deckId : "");
-                pendingWidgetPayload = obj.toString();
+                obj.put("mode", safeMode);
+                obj.put("deckId", safeDeckId);
+                pendingWidgetPayload = obj.toString()
+                        .replace("\u2028", "\\u2028")
+                        .replace("\u2029", "\\u2029");
             } catch (Exception ignored) {}
             intent.removeExtra(NojiFlowWidgetProvider.EXTRA_LAUNCH_MODE);
             intent.removeExtra(NojiFlowWidgetProvider.EXTRA_LAUNCH_DECK_ID);

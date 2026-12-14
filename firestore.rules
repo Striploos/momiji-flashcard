@@ -144,7 +144,7 @@ service cloud.firestore {
                                     url[0:22] == 'data:image/png;base64,' ||
                                     url[0:23] == 'data:image/webp;base64,' ||
                                     url[0:22] == 'data:image/gif;base64,')) ||
-              (url.size() >= 12 && url[0:8] == 'https://'));
+              (url.size() > 79 && url[0:79] == 'https://firebasestorage.googleapis.com/v0/b/nojiflow-1926e.firebasestorage.app/'));
     }
 
     // ===============================================================

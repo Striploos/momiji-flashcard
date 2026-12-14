@@ -51,10 +51,45 @@ function isAuthPopupUrl(rawUrl) {
   }
 }
 
+const ELECTRON_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://lh3.googleusercontent.com",
+  "media-src 'self' data: blob:",
+  "connect-src 'self' http://localhost:* http://127.0.0.1:* https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.github.com https://nojiflow.jeremy-cardoso-78.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com",
+  "frame-src https://*.firebaseapp.com https://accounts.google.com https://*.google.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 function startLocalServer() {
   return new Promise((resolve, reject) => {
+    let boundPort = PREFERRED_PORT;
     const server = http.createServer((req, res) => {
       try {
+        // Défense anti DNS Rebinding : n'accepter que localhost / 127.0.0.1 et GET/HEAD
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          res.writeHead(405);
+          res.end('Method Not Allowed');
+          return;
+        }
+        const hostHeader = String(req.headers.host || '').toLowerCase();
+        const allowedHosts = new Set([
+          `localhost:${boundPort}`,
+          `127.0.0.1:${boundPort}`,
+          'localhost',
+          '127.0.0.1',
+        ]);
+        if (!allowedHosts.has(hostHeader)) {
+          res.writeHead(403);
+          res.end('Forbidden');
+          return;
+        }
+
         const reqUrl = new URL(req.url || '/', 'http://localhost');
         let relPath = decodeURIComponent(reqUrl.pathname);
         if (relPath === '/' || relPath === '') relPath = '/index.html';
@@ -77,10 +112,15 @@ function startLocalServer() {
         res.writeHead(200, {
           'Content-Type': mime,
           'Cache-Control': 'no-cache',
+          'Content-Security-Policy': ELECTRON_CSP,
           'X-Content-Type-Options': 'nosniff',
-          'X-Frame-Options': 'SAMEORIGIN',
+          'X-Frame-Options': 'DENY',
           'Referrer-Policy': 'strict-origin-when-cross-origin',
         });
+        if (req.method === 'HEAD') {
+          res.end();
+          return;
+        }
         fs.createReadStream(targetFile).pipe(res);
       } catch (err) {
         res.writeHead(500);
@@ -98,8 +138,8 @@ function startLocalServer() {
 
     server.on('listening', () => {
       const addr = server.address();
-      const port = typeof addr === 'object' && addr ? addr.port : PREFERRED_PORT;
-      resolve({ server, url: `http://localhost:${port}/` });
+      boundPort = typeof addr === 'object' && addr ? addr.port : PREFERRED_PORT;
+      resolve({ server, url: `http://localhost:${boundPort}/` });
     });
 
     server.listen(PREFERRED_PORT, '127.0.0.1');
