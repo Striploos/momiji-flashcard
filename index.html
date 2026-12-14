@@ -3592,10 +3592,10 @@
         const p = window.nfSound.getPrefs();
         const devSilent = window.nfSound.isDeviceSilent();
         const packs = [
-          { id: 'soft', name: 'Doux', desc: 'Tactile et discret' },
-          { id: 'minimal', name: 'Minimal', desc: 'Sec et moderne' },
-          { id: 'mechanical', name: 'Mécanique', desc: 'Clic précis' },
-          { id: 'zen', name: 'Zen', desc: 'Organique et calme' },
+          { id: 'soft', name: 'Doux' },
+          { id: 'minimal', name: 'Minimal' },
+          { id: 'mechanical', name: 'Mécanique' },
+          { id: 'zen', name: 'Zen' },
         ];
         dd.innerHTML = `
           <div class="p-2 space-y-3">
@@ -3609,24 +3609,18 @@
             </div>
 
             <div class="flex items-center justify-between gap-2 px-1">
-              <div class="min-w-0">
-                <div class="text-xs font-semibold">Sons de l’interface (UISFX)</div>
-                <div class="text-[11px] text-light-muted dark:text-dark-muted">${p.enabled ? 'Activés — bouton rapide en haut à droite' : 'Désactivés'}</div>
-              </div>
+              <div class="text-xs font-semibold">Sons de l’interface</div>
               <button id="nf-sound-enabled" type="button" role="switch" aria-checked="${p.enabled ? 'true' : 'false'}" class="nf-switch"></button>
             </div>
 
             <div class="flex items-center justify-between gap-2 px-1 py-1.5 rounded-xl bg-light-card/70 dark:bg-dark-subtle/60">
-              <div class="min-w-0 px-1">
-                <div class="text-xs font-semibold">Suivre le mode sourdine</div>
-                <div class="text-[11px] text-light-muted dark:text-dark-muted">Coupe les sons si l’appareil est en silencieux / vibreur.</div>
-              </div>
+              <div class="text-xs font-semibold px-1">Suivre le mode sourdine</div>
               <button id="nf-sound-silent-link" type="button" role="switch" aria-checked="${p.respectSilentMode ? 'true' : 'false'}" class="nf-switch"></button>
             </div>
 
             ${
               p.enabled && p.respectSilentMode && devSilent
-                ? '<div class="px-2.5 py-2 rounded-xl text-[11px] bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Mode sourdine détecté sur l’appareil : les effets sonores sont coupés automatiquement.</div>'
+                ? '<div class="px-2.5 py-2 rounded-xl text-[11px] bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Mode sourdine actif</div>'
                 : ''
             }
 
@@ -3637,9 +3631,8 @@
                   ${packs
                     .map(
                       (pk) => `
-                    <button type="button" data-sound-pack="${pk.id}" class="nf-press text-left p-2.5 rounded-xl border transition-colors ${p.pack === pk.id ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
-                      <div class="text-xs font-semibold">${pk.name}</div>
-                      <div class="text-[11px] text-light-muted dark:text-dark-muted">${pk.desc}</div>
+                    <button type="button" data-sound-pack="${pk.id}" class="nf-press text-center py-2.5 px-2.5 rounded-xl border text-xs font-semibold transition-colors ${p.pack === pk.id ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                      ${pk.name}
                     </button>`
                     )
                     .join('')}
@@ -3820,10 +3813,15 @@
           window.nfWidget.toggleMini();
           toggleAccountDropdown(false);
         });
-        document.getElementById('nf-widget-force-sync')?.addEventListener('click', (e) => {
+        document.getElementById('nf-widget-force-sync')?.addEventListener('click', async (e) => {
           e.stopPropagation();
-          window.nfWidget.syncNow();
-          showToast('Widgets synchronisés.', 'success');
+          const res = await window.nfWidget.syncNow(true);
+          window.nfSound?.play('success');
+          if (res && typeof res.streak === 'number') {
+            showToast(`Widgets synchronisés (${res.streak} j · ${res.decksCount} paquets).`, 'success');
+          } else {
+            showToast('Widgets synchronisés.', 'success');
+          }
         });
         return;
       }
@@ -8756,15 +8754,22 @@ Merci;Thank you"
         };
       }
 
-      function syncNow() {
+      async function syncNow(interactive = false) {
         const hasData =
           appState.ready ||
           Number(appState.data?.stats?.streak || 0) > 0 ||
           (Array.isArray(appState.data?.decks) && appState.data.decks.length > 0);
-        if (!hasData) return;
+        if (!hasData && !interactive) return null;
         try {
           const snap = buildSnapshot();
           const json = JSON.stringify(snap);
+          let nativeResult = null;
+          try {
+            const capWidget = window.Capacitor?.Plugins?.NojiWidget;
+            if (capWidget && typeof capWidget.syncSnapshot === 'function') {
+              nativeResult = await capWidget.syncSnapshot({ json });
+            }
+          } catch (e) {}
           try {
             window.webkit?.messageHandlers?.NojiFlowWidget?.postMessage(json);
           } catch (e) {}
@@ -8774,8 +8779,14 @@ Merci;Thank you"
             }
           } catch (e) {}
           if (miniEl) renderMiniWidget();
+          return {
+            streak: snap.streak,
+            decksCount: snap.decks.length,
+            native: nativeResult,
+          };
         } catch (err) {
           console.warn('Widget sync error:', err);
+          return null;
         }
       }
 

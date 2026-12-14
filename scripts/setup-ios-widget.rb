@@ -148,4 +148,18 @@ unless s.include?('NojiWidgetBridge.shared.handleDeepLink')
 end
 
 File.write(app_delegate, s)
+
+# 4. Brancher NojiBridgeViewController dans Main.storyboard pour enregistrer NojiWidgetPlugin avant le chargement WebView
+storyboard_path = File.join(app_src_dir, 'Base.lproj', 'Main.storyboard')
+if File.exist?(storyboard_path)
+  sb = File.read(storyboard_path)
+  if sb.include?('customClass="CAPBridgeViewController" customModule="Capacitor"')
+    sb = sb.sub(
+      'customClass="CAPBridgeViewController" customModule="Capacitor"',
+      'customClass="NojiBridgeViewController" customModule="App"'
+    )
+    File.write(storyboard_path, sb)
+  end
+end
+
 puts "Widget iOS NojiFlowWidget configuré avec succès (#{app_bundle_id}.widget, v#{short_ver})."

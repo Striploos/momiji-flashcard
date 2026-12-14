@@ -6,12 +6,40 @@ import Capacitor
 import WidgetKit
 #endif
 
+@objc(NojiWidgetPlugin)
+public class NojiWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "NojiWidgetPlugin"
+    public let jsName = "NojiWidget"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "syncSnapshot", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func syncSnapshot(_ call: CAPPluginCall) {
+        guard let json = call.getString("json"), !json.isEmpty, json.utf8.count <= 524_288 else {
+            call.reject("Invalid snapshot")
+            return
+        }
+        let info = NojiWidgetBridge.shared.saveSnapshot(json)
+        call.resolve(info)
+    }
+}
+
+@objc(NojiBridgeViewController)
+public class NojiBridgeViewController: CAPBridgeViewController {
+    override open func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        bridge?.registerPluginInstance(NojiWidgetPlugin())
+        NojiWidgetBridge.shared.attach(to: self)
+    }
+}
+
 final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
     static let shared = NojiWidgetBridge()
 
     private weak var attachedController: WKUserContentController?
     private weak var lastWebView: WKWebView?
     private var pendingLaunchPayload: String?
+    private var observersInstalled = false
 
     private static func readProvisioningAppGroups(from bundle: Bundle) -> [String] {
         guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"),
@@ -31,7 +59,7 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
         return groups
     }
 
-    static var appGroupId: String {
+    static var accessibleAppGroups: [String] {
         var candidates: [String] = []
         if let bid = Bundle.main.bundleIdentifier, !bid.isEmpty {
             let mainBid = bid.hasSuffix(".widget") ? String(bid.dropLast(".widget".count)) : bid
@@ -46,33 +74,126 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
         candidates.append("group.com.nojiflow.app")
 
         var seen = Set<String>()
+        var accessible: [String] = []
         for group in candidates where !group.isEmpty && seen.insert(group).inserted {
             if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil {
-                return group
+                accessible.append(group)
             }
         }
-        return candidates.first(where: { !$0.isEmpty }) ?? "group.com.nojiflow.app"
+        if accessible.isEmpty {
+            accessible.append(candidates.first(where: { !$0.isEmpty }) ?? "group.com.nojiflow.app")
+        }
+        return accessible
+    }
+
+    static var appGroupId: String {
+        accessibleAppGroups.first ?? "group.com.nojiflow.app"
+    }
+
+    private func installLifecycleObserversIfNeeded() {
+        guard !observersInstalled else { return }
+        observersInstalled = true
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.triggerWebSync()
+        }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.attach(to: nil)
+        }
+    }
+
+    private func findBridgeViewController(startingFrom root: UIViewController?) -> CAPBridgeViewController? {
+        if let direct = root as? CAPBridgeViewController {
+            return direct
+        }
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                if let vc = window.rootViewController as? CAPBridgeViewController {
+                    return vc
+                }
+            }
+        }
+        if let delegateWindow = UIApplication.shared.delegate?.window ?? nil,
+           let vc = delegateWindow.rootViewController as? CAPBridgeViewController {
+            return vc
+        }
+        return nil
     }
 
     func attach(to rootViewController: UIViewController?) {
+        installLifecycleObserversIfNeeded()
         DispatchQueue.main.async {
-            guard let bridgeVC = rootViewController as? CAPBridgeViewController,
+            guard let bridgeVC = self.findBridgeViewController(startingFrom: rootViewController),
                   let webView = bridgeVC.webView else {
+                // Réessaie brièvement si la WebView n'est pas encore initialisée
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    if self.lastWebView == nil,
+                       let retryVC = self.findBridgeViewController(startingFrom: nil),
+                       let retryWV = retryVC.webView {
+                        self.bindWebView(retryWV)
+                    }
+                }
                 return
             }
-            self.lastWebView = webView
-            let ucc = webView.configuration.userContentController
-            if self.attachedController !== ucc {
-                ucc.removeScriptMessageHandler(forName: "NojiFlowWidget")
-                ucc.add(self, name: "NojiFlowWidget")
-                self.attachedController = ucc
-            }
-            // Demande une synchro dès l'attachement et à chaque retour au premier plan
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                webView.evaluateJavaScript("window.nfWidget && window.nfWidget.syncNow();", completionHandler: nil)
-            }
-            self.flushPendingLaunch()
+            self.bindWebView(webView)
         }
+    }
+
+    private func bindWebView(_ webView: WKWebView) {
+        self.lastWebView = webView
+        let ucc = webView.configuration.userContentController
+        if self.attachedController !== ucc {
+            ucc.removeScriptMessageHandler(forName: "NojiFlowWidget")
+            ucc.add(self, name: "NojiFlowWidget")
+            self.attachedController = ucc
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            self.triggerWebSync()
+        }
+        self.flushPendingLaunch()
+    }
+
+    func triggerWebSync() {
+        lastWebView?.evaluateJavaScript("window.nfWidget && window.nfWidget.syncNow();", completionHandler: nil)
+    }
+
+    @discardableResult
+    func saveSnapshot(_ json: String) -> [String: Any] {
+        let groups = Self.accessibleAppGroups
+        var wroteFileCount = 0
+        for groupId in groups {
+            if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
+                let fileURL = containerURL.appendingPathComponent("nojiflow_widget_snapshot.json")
+                if (try? json.data(using: .utf8)?.write(to: fileURL, options: [.atomic])) != nil {
+                    wroteFileCount += 1
+                }
+            }
+            if let defaults = UserDefaults(suiteName: groupId) {
+                defaults.set(json, forKey: "nojiflow_widget_snapshot")
+                defaults.synchronize()
+            }
+        }
+        #if canImport(WidgetKit)
+        if #available(iOS 14.0, *) {
+            WidgetCenter.shared.reloadTimelines(ofKind: "NojiFlowStreakWidget")
+            WidgetCenter.shared.reloadTimelines(ofKind: "NojiFlowStudyWidget")
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        #endif
+        return [
+            "ok": wroteFileCount > 0,
+            "groups": groups,
+            "wroteFileCount": wroteFileCount,
+            "bytes": json.utf8.count
+        ]
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -83,20 +204,7 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
               json.utf8.count <= 524_288 else {
             return
         }
-        let groupId = Self.appGroupId
-        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
-            let fileURL = containerURL.appendingPathComponent("nojiflow_widget_snapshot.json")
-            try? json.data(using: .utf8)?.write(to: fileURL, options: [.atomic])
-        }
-        if let defaults = UserDefaults(suiteName: groupId) {
-            defaults.set(json, forKey: "nojiflow_widget_snapshot")
-            defaults.synchronize()
-        }
-        #if canImport(WidgetKit)
-        if #available(iOS 14.0, *) {
-            WidgetCenter.shared.reloadAllTimelines()
-        }
-        #endif
+        saveSnapshot(json)
     }
 
     func handleDeepLink(_ url: URL, rootViewController: UIViewController?) -> Bool {

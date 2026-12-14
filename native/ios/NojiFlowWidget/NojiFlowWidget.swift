@@ -81,7 +81,7 @@ enum NojiWidgetSharedStore {
         return groups
     }
 
-    static var appGroupId: String {
+    static var accessibleAppGroups: [String] {
         var candidates: [String] = []
         if let bid = Bundle.main.bundleIdentifier, !bid.isEmpty {
             let mainBid = bid.hasSuffix(".widget") ? String(bid.dropLast(".widget".count)) : bid
@@ -113,12 +113,20 @@ enum NojiWidgetSharedStore {
         candidates.append("group.com.nojiflow.app")
 
         var seen = Set<String>()
+        var accessible: [String] = []
         for group in candidates where !group.isEmpty && seen.insert(group).inserted {
             if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil {
-                return group
+                accessible.append(group)
             }
         }
-        return candidates.first(where: { !$0.isEmpty }) ?? "group.com.nojiflow.app"
+        if accessible.isEmpty {
+            accessible.append(candidates.first(where: { !$0.isEmpty }) ?? "group.com.nojiflow.app")
+        }
+        return accessible
+    }
+
+    static var appGroupId: String {
+        accessibleAppGroups.first ?? "group.com.nojiflow.app"
     }
 
     static var defaults: UserDefaults? {
@@ -126,19 +134,32 @@ enum NojiWidgetSharedStore {
     }
 
     static func loadSnapshot() -> NojiWidgetSnapshot? {
-        let groupId = appGroupId
-        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
-            let fileURL = containerURL.appendingPathComponent("nojiflow_widget_snapshot.json")
-            if let data = try? Data(contentsOf: fileURL),
-               let decoded = try? JSONDecoder().decode(NojiWidgetSnapshot.self, from: data) {
-                return decoded
+        var best: NojiWidgetSnapshot? = nil
+        let consider: (NojiWidgetSnapshot) -> Void = { cand in
+            if let cur = best {
+                if (cand.updatedAt ?? 0) >= (cur.updatedAt ?? 0) {
+                    best = cand
+                }
+            } else {
+                best = cand
             }
         }
-        guard let raw = UserDefaults(suiteName: groupId)?.string(forKey: "nojiflow_widget_snapshot"),
-              let data = raw.data(using: .utf8) else {
-            return nil
+
+        for groupId in accessibleAppGroups {
+            if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
+                let fileURL = containerURL.appendingPathComponent("nojiflow_widget_snapshot.json")
+                if let data = try? Data(contentsOf: fileURL),
+                   let decoded = try? JSONDecoder().decode(NojiWidgetSnapshot.self, from: data) {
+                    consider(decoded)
+                }
+            }
+            if let raw = UserDefaults(suiteName: groupId)?.string(forKey: "nojiflow_widget_snapshot"),
+               let data = raw.data(using: .utf8),
+               let decoded = try? JSONDecoder().decode(NojiWidgetSnapshot.self, from: data) {
+                consider(decoded)
+            }
         }
-        return try? JSONDecoder().decode(NojiWidgetSnapshot.self, from: data)
+        return best
     }
 
     static func loadState(key: String) -> NojiWidgetCardState {
@@ -527,7 +548,7 @@ struct NojiWidgetView: View {
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(mutedText)
                 Text(entry.flipped ? entry.answer : entry.question)
-                    .font(.system(size: 13, weight: .medium, design: .serif))
+                    .font(.system(size: 13, weight: .semibold, design: .default))
                     .foregroundStyle(primaryText)
                     .lineLimit(3)
                     .multilineTextAlignment(.leading)
@@ -581,7 +602,7 @@ struct NojiWidgetView: View {
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(mutedText)
                 Text(entry.flipped ? entry.answer : entry.question)
-                    .font(.system(size: 14, weight: .medium, design: .serif))
+                    .font(.system(size: 14, weight: .semibold, design: .default))
                     .foregroundStyle(primaryText)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -658,7 +679,7 @@ struct NojiWidgetView: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(mutedText)
                 Text(entry.flipped ? entry.answer : entry.question)
-                    .font(.system(size: 19, weight: .medium, design: .serif))
+                    .font(.system(size: 18, weight: .semibold, design: .default))
                     .foregroundStyle(primaryText)
                     .lineLimit(6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -822,7 +843,7 @@ struct NojiStreakWidgetView: View {
                         Image(systemName: entry.litToday ? "flame.fill" : "flame")
                             .font(.system(size: 16, weight: .bold))
                         Text("\(entry.streak)")
-                            .font(.system(size: 16, weight: .heavy, design: .rounded))
+                            .font(.system(size: 16, weight: .bold, design: .default))
                             .monospacedDigit()
                     }
                 }
@@ -876,7 +897,7 @@ struct NojiStreakWidgetView: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(entry.streak)")
-                    .font(.system(size: 38, weight: .heavy, design: .rounded))
+                    .font(.system(size: 38, weight: .bold, design: .default))
                     .foregroundStyle(primaryText)
                     .monospacedDigit()
                 Text(entry.streak > 1 ? "jours" : "jour")
@@ -915,7 +936,7 @@ struct NojiStreakWidgetView: View {
                         .foregroundStyle(mutedText)
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text("\(entry.streak)")
-                            .font(.system(size: 32, weight: .heavy, design: .rounded))
+                            .font(.system(size: 32, weight: .bold, design: .default))
                             .foregroundStyle(primaryText)
                             .monospacedDigit()
                         Text(entry.streak > 1 ? "jours de flamme" : "jour de flamme")
@@ -928,7 +949,7 @@ struct NojiStreakWidgetView: View {
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("\(entry.reviewedToday)/\(entry.dailyGoal)")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .font(.system(size: 15, weight: .bold, design: .default))
                         .foregroundStyle(entry.litToday ? flameColor : primaryText)
                         .monospacedDigit()
                     Text(entry.labelToday)
