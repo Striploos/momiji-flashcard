@@ -92,19 +92,36 @@ public class MainActivity extends BridgeActivity {
         String mode = intent.getStringExtra(NojiFlowWidgetProvider.EXTRA_LAUNCH_MODE);
         String deckId = intent.getStringExtra(NojiFlowWidgetProvider.EXTRA_LAUNCH_DECK_ID);
         Uri data = intent.getData();
-        if (mode == null && data != null && "com.nojiflow.app".equals(data.getScheme())) {
+        String shareId = null;
+        if (mode == null && data != null) {
+            String scheme = data.getScheme();
             String host = data.getHost();
-            if ("streak".equals(host)) {
-                mode = "streak";
-                deckId = "";
-            } else if ("study".equals(host)) {
-                deckId = data.getQueryParameter("deckId");
-                String qMode = data.getQueryParameter("mode");
-                mode = (deckId != null && !deckId.isEmpty() && !"random".equals(qMode)) ? "specific" : "random";
+            if ("com.nojiflow.app".equals(scheme)) {
+                if ("streak".equals(host)) {
+                    mode = "streak";
+                    deckId = "";
+                } else if ("join".equals(host)) {
+                    String rawJoin = data.getQueryParameter("id");
+                    if (rawJoin == null || rawJoin.isEmpty()) rawJoin = data.getQueryParameter("join");
+                    if (rawJoin != null && rawJoin.matches("^[a-fA-F0-9]{32}$")) {
+                        mode = "join";
+                        shareId = rawJoin.toLowerCase();
+                    }
+                } else if ("study".equals(host)) {
+                    deckId = data.getQueryParameter("deckId");
+                    String qMode = data.getQueryParameter("mode");
+                    mode = (deckId != null && !deckId.isEmpty() && !"random".equals(qMode)) ? "specific" : "random";
+                }
+            } else if ("https".equals(scheme) && "striploos.github.io".equals(host)) {
+                String rawJoin = data.getQueryParameter("join");
+                if (rawJoin != null && rawJoin.matches("^[a-fA-F0-9]{32}$")) {
+                    mode = "join";
+                    shareId = rawJoin.toLowerCase();
+                }
             }
         }
         if (mode != null) {
-            String safeMode = "streak".equals(mode) ? "streak" : ("specific".equals(mode) ? "specific" : "random");
+            String safeMode = "join".equals(mode) ? "join" : ("streak".equals(mode) ? "streak" : ("specific".equals(mode) ? "specific" : "random"));
             String safeDeckId = (deckId != null && deckId.matches("^[A-Za-z0-9_-]{1,128}$")) ? deckId : "";
             if ("specific".equals(safeMode) && safeDeckId.isEmpty()) {
                 safeMode = "random";
@@ -113,6 +130,7 @@ public class MainActivity extends BridgeActivity {
                 JSONObject obj = new JSONObject();
                 obj.put("mode", safeMode);
                 obj.put("deckId", safeDeckId);
+                if (shareId != null) obj.put("shareId", shareId);
                 pendingWidgetPayload = obj.toString()
                         .replace("\u2028", "\\u2028")
                         .replace("\u2029", "\\u2029");

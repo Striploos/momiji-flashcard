@@ -73,9 +73,10 @@ rules_version = '2';
 //      - list: only where user is in `memberUids` or is `ownerUid` (RGPD cleanup)
 //      - create: non-anonymous authenticated owner with `memberUids == [uid]`
 //      - update:
-//          a) Existing non-anonymous member updating `name`, `cards`, `updatedAt`, `updatedBy`
-//          b) Existing member removing ONLY themselves from `memberUids` (leave / RGPD)
-//          c) Non-anonymous user joining by ONLY adding their own UID to `memberUids`
+//          a) Existing non-anonymous owner updating `name`, `cards`, `permission`, `updatedAt`, `updatedBy`
+//          b) Existing non-anonymous member updating `name`, `cards`, `updatedAt`, `updatedBy` (only when `permission` is absent or `'edit'`)
+//          c) Existing member removing ONLY themselves from `memberUids` (leave / RGPD)
+//          d) Non-anonymous user joining by ONLY adding their own UID to `memberUids`
 //      - delete: owner-only (`resource.data.ownerUid == request.auth.uid`)
 //    Fields:
 //      - id: string (required, == shareId, 1..128 chars, immutable)
@@ -84,6 +85,7 @@ rules_version = '2';
 //      - name: string (required, 1..200 chars)
 //      - cards: list (required, <=5000 entries)
 //      - memberUids: list (required, unique UIDs, <=100 entries)
+//      - permission: string (optional, enum: 'read' | 'edit'; defaults to 'edit' when absent; owner-only modifiable)
 //      - createdAt: number (required, >=0, immutable)
 //      - updatedAt: number (required, >=0)
 //      - updatedBy: string (optional, == request.auth.uid on edits, 1..128 chars)
@@ -218,7 +220,7 @@ service cloud.firestore {
     }
 
     function isValidSharedDeck(data, shareId) {
-      return hasOnlyAllowedFields(['id', 'ownerUid', 'ownerName', 'name', 'cards', 'memberUids', 'createdAt', 'updatedAt', 'updatedBy']) &&
+      return hasOnlyAllowedFields(['id', 'ownerUid', 'ownerName', 'name', 'cards', 'memberUids', 'permission', 'createdAt', 'updatedAt', 'updatedBy']) &&
              hasRequiredFields(['id', 'ownerUid', 'name', 'cards', 'memberUids', 'createdAt', 'updatedAt']) &&
              data.id is string && data.id == shareId && data.id.size() > 0 && data.id.size() <= 128 &&
              data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128 &&
@@ -226,6 +228,7 @@ service cloud.firestore {
              data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
              data.cards is list && data.cards.size() <= 5000 &&
              data.memberUids is list && data.memberUids.size() <= 100 &&
+             (!('permission' in data) || (data.permission is string && data.permission in ['read', 'edit'])) &&
              data.createdAt is number && data.createdAt >= 0 &&
              data.updatedAt is number && data.updatedAt >= 0 &&
              (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() > 0 && data.updatedBy.size() <= 128));
@@ -234,8 +237,12 @@ service cloud.firestore {
     function isSharedContentUpdate() {
       return isNonAnonymous() &&
              request.auth.uid in resource.data.memberUids &&
-             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'cards', 'updatedAt', 'updatedBy']) &&
-             (!('updatedBy' in request.resource.data) || request.resource.data.updatedBy == request.auth.uid);
+             (!('updatedBy' in request.resource.data) || request.resource.data.updatedBy == request.auth.uid) &&
+             ((request.auth.uid == resource.data.ownerUid &&
+               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'cards', 'permission', 'updatedAt', 'updatedBy'])) ||
+              (request.auth.uid != resource.data.ownerUid &&
+               (!('permission' in resource.data) || resource.data.permission == 'edit') &&
+               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'cards', 'updatedAt', 'updatedBy'])));
     }
 
     function isSharedSelfLeave() {

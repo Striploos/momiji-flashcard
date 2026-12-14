@@ -2208,11 +2208,29 @@
     });
 
     /* ---- Paquets partagés (collaboration) ---- */
+    const PUBLIC_SHARE_BASE_URL = 'https://striploos.github.io/nojiflow/';
     const blankSrs = () => ({ status: 'new', step: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0, due: 0 });
     const normCards = (arr) => arr.map((c) => ({ id: c.id, front: c.front, back: c.back, media: c.media || { front: [], back: [] }, createdAt: c.createdAt || 0 }));
     const sharedDocRef = (id) => doc(cloud.db, 'artifacts', appId, 'shared', id);
     const joinIdFrom = (t) => { const m = String(t || '').match(/[a-f0-9]{32}/i); return m ? m[0].toLowerCase() : null; };
-    try { const j = joinIdFrom(location.search); if (j) { sessionStorage.setItem('nojiflow_join', j); history.replaceState(null, '', location.pathname); } } catch (e) {}
+    function setPendingJoinId(id) {
+      try {
+        if (id) { sessionStorage.setItem('nojiflow_join', id); localStorage.setItem('nojiflow_join', id); }
+        else { sessionStorage.removeItem('nojiflow_join'); localStorage.removeItem('nojiflow_join'); }
+      } catch (e) {}
+    }
+    function getPendingJoinId() {
+      try { return sessionStorage.getItem('nojiflow_join') || localStorage.getItem('nojiflow_join') || null; } catch (e) { return null; }
+    }
+    try { const j = joinIdFrom(location.search); if (j) { setPendingJoinId(j); history.replaceState(null, '', location.pathname); } } catch (e) {}
+
+    function canEditDeck(deck) {
+      if (!deck || !deck.shareId) return true;
+      const sc = cloud.sharedContent[deck.shareId];
+      if (!sc) return false;
+      if (cloud.user && sc.ownerUid === cloud.user.uid) return true;
+      return sc.permission !== 'read';
+    }
 
     /** Assemble les paquets personnels et les paquets partagés (contenu commun + progression propre à chacun) */
     function composeDecks() {
@@ -2220,7 +2238,13 @@
         if (!d.shareId) return d;
         const sc = cloud.sharedContent[d.shareId], prog = d.progress || {};
         const cards = (sc ? sc.cards : []).map((c) => ({ ...blankSrs(), ...(prog[c.id] || {}), ...c }));
-        return { ...d, name: sc ? sc.name : d.name, cards, ownerUid: sc ? sc.ownerUid : null };
+        return {
+          ...d,
+          name: sc ? sc.name : d.name,
+          cards,
+          ownerUid: sc ? sc.ownerUid : null,
+          sharePermission: sc ? (sc.permission === 'read' ? 'read' : 'edit') : (d.sharePermission || 'edit'),
+        };
       });
       out.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       appState.data.decks = out;
@@ -2230,20 +2254,20 @@
       need.forEach((id) => {
         if (cloud.sharedUnsubs[id]) return;
         cloud.sharedUnsubs[id] = onSnapshot(sharedDocRef(id), (snap) => {
-          if (snap.exists()) { const v = snap.data(); cloud.sharedContent[id] = { ...v, cards: normCards(v.cards || []) }; cloud.sharedSig[id] = JSON.stringify([v.name, cloud.sharedContent[id].cards]); }
+          if (snap.exists()) { const v = snap.data(); cloud.sharedContent[id] = { ...v, permission: v.permission === 'read' ? 'read' : 'edit', cards: normCards(v.cards || []) }; cloud.sharedSig[id] = JSON.stringify([v.name, cloud.sharedContent[id].cards]); }
           else delete cloud.sharedContent[id];
           composeDecks(); rerenderAfterRealtimeUpdate();
         }, (err) => console.error('Paquet partagé :', err));
       });
       Object.keys(cloud.sharedUnsubs).forEach((id) => { if (!need.has(id)) { cloud.sharedUnsubs[id](); delete cloud.sharedUnsubs[id]; delete cloud.sharedContent[id]; } });
     }
-    /** Contenu → document partagé ; progression (SRS) → document personnel */
+    /** Contenu → document partagé (si droit d'édition) ; progression (SRS) → document personnel */
     async function persistSharedDeck(deck) {
       if (!cloud.sharedContent[deck.shareId]) return;
       try {
         setSyncStatus('syncing');
         const content = normCards(deck.cards), sig = JSON.stringify([deck.name, content]);
-        if (sig !== cloud.sharedSig[deck.shareId]) {
+        if (canEditDeck(deck) && sig !== cloud.sharedSig[deck.shareId]) {
           cloud.sharedSig[deck.shareId] = sig;
           await setDoc(sharedDocRef(deck.shareId), { name: deck.name, cards: content, updatedAt: Date.now(), updatedBy: cloud.user.uid }, { merge: true });
         }
@@ -2258,38 +2282,79 @@
       if (cloud.user && !cloud.user.isAnonymous) return false;
       showToast('Connectez-vous avec un compte pour utiliser le partage.', 'info'); openAuthModal('login'); return true;
     };
-    async function enableSharing(deck) {
+    async function enableSharing(deck, permission = 'edit') {
+      const perm = permission === 'read' ? 'read' : 'edit';
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16))).map((b) => b.toString(16).padStart(2, '0')).join('');
       const content = normCards(deck.cards);
-      await setDoc(sharedDocRef(id), { id, ownerUid: cloud.user.uid, ownerName: appState.data.profile.name || cloud.user.displayName || '', name: deck.name, cards: content, memberUids: [cloud.user.uid], createdAt: Date.now(), updatedAt: Date.now() });
-      cloud.sharedContent[id] = { ownerUid: cloud.user.uid, name: deck.name, cards: content, memberUids: [cloud.user.uid] };
+      await setDoc(sharedDocRef(id), { id, ownerUid: cloud.user.uid, ownerName: appState.data.profile.name || cloud.user.displayName || '', name: deck.name, cards: content, memberUids: [cloud.user.uid], permission: perm, createdAt: Date.now(), updatedAt: Date.now() });
+      cloud.sharedContent[id] = { ownerUid: cloud.user.uid, name: deck.name, cards: content, memberUids: [cloud.user.uid], permission: perm };
       cloud.sharedSig[id] = JSON.stringify([deck.name, content]);
       deck.shareId = id;
+      deck.sharePermission = perm;
       await uploadDeckMedia([deck], true);
       await persistSharedDeck(deck);
     }
     function openShareModal(deckId) {
       const deck = getDeckById(deckId); if (!deck || needAccount()) return;
+      let selectedPerm = 'edit';
+      const permSelectorHTML = (curPerm, idPrefix) => `
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <button type="button" data-${idPrefix}="read" class="nf-press text-left p-2.5 rounded-xl border text-xs transition-colors ${curPerm === 'read' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+            <div class="font-semibold">Réviser uniquement</div>
+          </button>
+          <button type="button" data-${idPrefix}="edit" class="nf-press text-left p-2.5 rounded-xl border text-xs transition-colors ${curPerm !== 'read' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+            <div class="font-semibold">Réviser et éditer</div>
+          </button>
+        </div>`;
       const body = () => {
-        if (!deck.shareId) return `<p class="text-sm text-light-muted dark:text-dark-muted leading-relaxed">Partagez ce paquet par lien : les personnes qui le rejoignent peuvent <strong>modifier les cartes</strong> et le <strong>réviser avec leur propre progression</strong>.</p>
+        if (!deck.shareId) return `
+          <div class="text-xs font-semibold text-light-muted dark:text-dark-muted">Droits d’accès</div>
+          ${permSelectorHTML(selectedPerm, 'sh-init-perm')}
           <div class="mt-5 flex justify-end gap-2.5"><button type="button" data-close-modal class="${F_BTN}">Annuler</button><button id="sh-enable" type="button" class="${F_PRIMARY}">Activer le partage</button></div>`;
-        const sc = cloud.sharedContent[deck.shareId] || {}, link = location.origin + location.pathname + '?join=' + deck.shareId;
+        const sc = cloud.sharedContent[deck.shareId] || {};
+        const link = PUBLIC_SHARE_BASE_URL + '?join=' + deck.shareId;
         const n = (sc.memberUids || []).length;
-        return `<p class="text-sm text-light-muted dark:text-dark-muted">${n} membre${n > 1 ? 's' : ''} · ${sc.ownerUid === cloud.user.uid ? 'vous êtes le propriétaire' : 'paquet partagé avec vous'}</p>
-          <label class="block text-sm font-medium text-light-muted dark:text-dark-muted mt-4 mb-1.5">Lien d’invitation</label>
+        const isOwner = sc.ownerUid === cloud.user.uid;
+        const curPerm = sc.permission === 'read' ? 'read' : 'edit';
+        return `<p class="text-sm text-light-muted dark:text-dark-muted">${n} membre${n > 1 ? 's' : ''} · ${isOwner ? 'vous êtes le propriétaire' : (curPerm === 'read' ? 'révision uniquement' : 'révision et édition')}</p>
+          ${isOwner ? `<div class="mt-3"><div class="text-xs font-semibold text-light-muted dark:text-dark-muted">Droits des personnes qui rejoignent</div>${permSelectorHTML(curPerm, 'sh-live-perm')}</div>` : ''}
+          <label class="block text-sm font-medium text-light-muted dark:text-dark-muted mt-4 mb-1.5">Lien de partage</label>
           <div class="flex gap-2"><input id="sh-link" readonly value="${escapeHtml(link)}" class="${F_INPUT} font-mono text-xs" /><button id="sh-copy" type="button" class="${F_PRIMARY} shrink-0">Copier</button></div>
-          <p class="text-xs text-light-muted dark:text-dark-muted mt-2">Toute personne connectée qui ouvre ce lien peut rejoindre le paquet.</p>
           <div class="mt-5 flex items-center justify-between gap-2">
-            ${sc.ownerUid === cloud.user.uid ? '<button id="sh-revoke" type="button" class="nf-press min-h-[40px] px-3 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 hover:bg-rose-50 dark:hover:bg-rose-500/10">Révoquer le partage</button>' : '<span></span>'}
+            ${isOwner ? '<button id="sh-revoke" type="button" class="nf-press min-h-[40px] px-3 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 hover:bg-rose-50 dark:hover:bg-rose-500/10">Révoquer le partage</button>' : '<span></span>'}
             <button type="button" data-close-modal class="${F_BTN}">Fermer</button>
           </div>`;
       };
       openModal(`<div class="p-6"><div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70"><h3 class="text-xl truncate">Partager « ${escapeHtml(deck.name)} »</h3>
         ${NF_MODAL_CLOSE_BTN}</div><div id="sh-body">${body()}</div></div>`, 'max-w-md');
       const bind = () => {
+        document.querySelectorAll('[data-sh-init-perm]').forEach((b) => {
+          b.addEventListener('click', () => {
+            selectedPerm = b.dataset.shInitPerm === 'read' ? 'read' : 'edit';
+            document.getElementById('sh-body').innerHTML = body();
+            bind();
+          });
+        });
+        document.querySelectorAll('[data-sh-live-perm]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const nextPerm = b.dataset.shLivePerm === 'read' ? 'read' : 'edit';
+            try {
+              await updateDoc(sharedDocRef(deck.shareId), { permission: nextPerm, updatedAt: Date.now(), updatedBy: cloud.user.uid });
+              if (cloud.sharedContent[deck.shareId]) cloud.sharedContent[deck.shareId].permission = nextPerm;
+              deck.sharePermission = nextPerm;
+              document.getElementById('sh-body').innerHTML = body();
+              bind();
+              renderApp();
+              showToast(nextPerm === 'read' ? 'Droit défini : réviser uniquement.' : 'Droit défini : réviser et éditer.', 'success');
+            } catch (err) {
+              console.error(err);
+              showToast('Impossible de modifier les droits.', 'error');
+            }
+          });
+        });
         document.getElementById('sh-enable')?.addEventListener('click', async (e) => {
           e.target.disabled = true; e.target.textContent = 'Activation…';
-          try { await enableSharing(deck); document.getElementById('sh-body').innerHTML = body(); bind(); renderApp(); }
+          try { await enableSharing(deck, selectedPerm); document.getElementById('sh-body').innerHTML = body(); bind(); renderApp(); }
           catch (err) { console.error(err); showToast('Partage impossible : vérifiez les règles Firestore.', 'error'); closeModal(); }
         });
         document.getElementById('sh-copy')?.addEventListener('click', () => { if (copyTextToClipboard(document.getElementById('sh-link').value)) showToast('Le lien a été copié dans le presse-papiers.', 'success'); });
@@ -2319,21 +2384,37 @@
       bind();
     }
     async function joinSharedDeck(id) {
-      if (needAccount()) return;
-      if (cloud.ownDecksRaw.some((d) => d.shareId === id)) { showToast('Ce paquet est déjà dans votre liste.', 'info'); return; }
+      if (!id) return;
+      if (!cloud.user || cloud.user.isAnonymous) {
+        setPendingJoinId(id);
+        showToast('Connectez-vous pour ajouter ce paquet partagé.', 'info');
+        openAuthModal('login');
+        return;
+      }
+      const existing = cloud.ownDecksRaw.find((d) => d.shareId === id);
+      if (existing) {
+        appState.activeDeckId = existing.id;
+        appState.view = 'manage';
+        renderApp();
+        showToast('Ce paquet est déjà dans votre bibliothèque.', 'info');
+        return;
+      }
       try {
         const ref = sharedDocRef(id), s = await getDoc(ref);
         if (!s.exists()) throw new Error('introuvable');
         await updateDoc(ref, { memberUids: arrayUnion(cloud.user.uid) });
         const { deckDoc } = getUserFirestoreRefs(cloud.user.uid), did = generateId('deck');
         await setDoc(deckDoc(did), { id: did, name: s.data().name, shareId: id, folderId: null, progress: {}, createdAt: Date.now(), updatedAt: Date.now(), cards: [] });
-        showToast(`Paquet « ${s.data().name} » ajouté.`, 'success');
+        appState.activeDeckId = did;
+        appState.view = 'manage';
+        showToast(`Paquet « ${s.data().name} » ajouté à vos paquets.`, 'success');
       } catch (err) { console.error(err); showToast('Lien invalide ou accès refusé.', 'error'); }
     }
     function handlePendingJoin() {
-      let id = null; try { id = sessionStorage.getItem('nojiflow_join'); sessionStorage.removeItem('nojiflow_join'); } catch (e) {}
+      const id = getPendingJoinId();
       if (!id || !cloud.user || cloud.user.isAnonymous) return;
-      openConfirmModal({ title: 'Rejoindre un paquet partagé ?', message: 'Vous pourrez le modifier et le réviser avec votre propre progression.', confirmLabel: 'Rejoindre', onConfirm: () => joinSharedDeck(id) });
+      setPendingJoinId(null);
+      joinSharedDeck(id);
     }
     function openJoinModal() {
       if (needAccount()) return;
@@ -3144,7 +3225,7 @@
 
       appState.data.stats = { reviewedToday: 0, lastReviewDate: null, streak: 0, activeDays: [] };
       loadLocalPrefs();
-      if (sessionStorage.getItem('nojiflow_join')) setTimeout(() => { showToast('Connectez-vous pour rejoindre le paquet partagé.', 'info'); openAuthModal('login'); }, 700);
+      if (getPendingJoinId()) setTimeout(() => { showToast('Connectez-vous pour ajouter le paquet partagé.', 'info'); openAuthModal('login'); }, 700);
       appState.view = 'dashboard';
       appState.study = null;
       appState.ready = true;
@@ -6386,8 +6467,9 @@ Merci;Thank you"
           <div class="text-[28px] font-bold leading-none tabular-nums">${cat[key]}</div>
           <div class="text-[13px] text-light-muted dark:text-dark-muted mt-1 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${CATEGORY_STYLE[key].bar}"></span>${CATEGORY_STYLE[key].label}</div>
         </div>`;
+      const editable = canEditDeck(deck);
       const n = deck.cards.length;
-      const studyLabel = counts.totalDue > 0 ? `Réviser ${counts.totalDue} carte${counts.totalDue > 1 ? 's' : ''}` : n ? 'Relire en révision libre' : 'Ajouter des cartes';
+      const studyLabel = counts.totalDue > 0 ? `Réviser ${counts.totalDue} carte${counts.totalDue > 1 ? 's' : ''}` : n ? 'Relire en révision libre' : (editable ? 'Ajouter des cartes' : 'Aucune carte');
 
       container.innerHTML = `
         <div class="nf-manage-wrap max-w-3xl mx-auto pb-28">
@@ -6398,10 +6480,10 @@ Merci;Thank you"
               <button type="button" data-share-deck="${deck.id}" class="${iconBtn}" aria-label="Partager le paquet">${svgIcon('<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"></path>', 'w-[22px] h-[22px]')}</button>
               <button id="manage-menu-toggle" type="button" class="${iconBtn}" aria-label="Options du paquet">${svgIcon('<circle cx="5" cy="12" r="1.2"></circle><circle cx="12" cy="12" r="1.2"></circle><circle cx="19" cy="12" r="1.2"></circle>', 'w-6 h-6')}</button>
               <div id="manage-menu" class="${appState.manageMenuOpen ? '' : 'hidden'} absolute right-0 top-full mt-1 w-64 z-40 p-1.5 rounded-[18px] bg-light-bg dark:bg-dark-card border-[0.5px] border-black/15 dark:border-white/15 shadow-2xl">
-                <button id="manage-rename-deck-btn" type="button" class="${item}">Renommer le paquet</button>
-                <button type="button" data-ai-gen="${deck.id}" class="${item}">Générer avec l’IA</button>
+                ${editable ? `<button id="manage-rename-deck-btn" type="button" class="${item}">Renommer le paquet</button>` : ''}
+                ${editable ? `<button type="button" data-ai-gen="${deck.id}" class="${item}">Générer avec l’IA</button>` : ''}
                 <button id="manage-random-btn" type="button" class="${item}">Révision aléatoire</button>
-                <button id="manage-import-btn" type="button" class="${item}">Importer un CSV</button>
+                ${editable ? `<button id="manage-import-btn" type="button" class="${item}">Importer un CSV</button>` : ''}
                 <button id="manage-export-btn" type="button" class="${item}">Exporter en CSV</button>
                 ${deck.cards.length ? `<button id="manage-reset-deck-btn" type="button" class="${item} text-rose-600 dark:text-rose-400">Réinitialiser la progression</button>` : ''}
                 <label class="block px-3 pt-2 pb-1 text-xs text-light-muted dark:text-dark-muted border-t border-light-border dark:border-dark-border">Dossier
@@ -6421,7 +6503,7 @@ Merci;Thank you"
           <section class="grid grid-cols-[112px_1fr] sm:grid-cols-[200px_1fr] gap-5 sm:gap-10 items-center animate-fade-slide" aria-label="Paquet">
             <div class="self-start sm:self-center">${nfCoverHTML(deck)}</div>
             <div class="min-w-0">
-              <p class="text-[13px] font-semibold text-light-accent dark:text-dark-accent">${deck.shareId ? 'Paquet partagé' : 'Paquet'}</p>
+              <p class="text-[13px] font-semibold text-light-accent dark:text-dark-accent">${deck.shareId ? (editable ? 'Paquet partagé' : 'Paquet partagé · Lecture seule') : 'Paquet'}</p>
               <h1 class="text-[26px] sm:text-[34px] font-bold leading-tight tracking-tight mt-1 break-words" data-no-i18n>${escapeHtml(deck.name)}</h1>
               <p class="text-[15px] text-light-muted dark:text-dark-muted mt-1">${n} carte${n > 1 ? 's' : ''} · ${counts.totalDue > 0 ? `<span class="font-semibold text-light-text dark:text-dark-text">${counts.totalDue} pour aujourd’hui</span>` : 'rien à réviser aujourd’hui'}</p>
               <div class="hidden sm:flex gap-8 mt-5">${stat('new')}${stat('learning')}${stat('mastered')}</div>
@@ -6455,17 +6537,18 @@ Merci;Thank you"
 
           <div id="manage-cards-list" class="nf-cards-grid mt-4 space-y-2.5">
             ${filteredCards.length
-              ? filteredCards.map((card) => renderManageCardRowHTML(card, now)).join('')
-              : `<div class="col-span-full rounded-[18px] bg-light-card dark:bg-dark-card p-10 text-center text-[15px] text-light-muted dark:text-dark-muted">${deck.cards.length ? 'Aucune carte ne correspond à votre recherche.' : 'Ce paquet est encore vide. Ajoutez votre première flashcard.'}</div>`}
+              ? filteredCards.map((card) => renderManageCardRowHTML(card, now, editable)).join('')
+              : `<div class="col-span-full rounded-[18px] bg-light-card dark:bg-dark-card p-10 text-center text-[15px] text-light-muted dark:text-dark-muted">${deck.cards.length ? 'Aucune carte ne correspond à votre recherche.' : 'Ce paquet est encore vide.'}</div>`}
           </div>
         </div>
 
         <div id="manage-menu-overlay" class="${appState.manageMenuOpen || appState.openMore.size ? '' : 'hidden'} fixed inset-0 z-[35] cursor-pointer" style="-webkit-tap-highlight-color:transparent" aria-hidden="true"></div>
 
+        ${editable ? `
         <!-- Hors de tout conteneur animé : un transform casserait le positionnement fixe -->
         <div class="fixed inset-x-0 z-20 flex justify-center pointer-events-none" style="bottom:calc(1.25rem + env(safe-area-inset-bottom))">
           <button id="manage-add-card-btn" type="button" class="nf-press pointer-events-auto inline-flex items-center gap-2 min-h-[52px] px-7 rounded-full text-[17px] font-semibold shadow-[0_10px_30px_-10px_rgba(0,0,0,.45)] text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover">${svgIcon('<path d="M12 5v14M5 12h14"></path>', 'w-5 h-5')}Ajouter une carte</button>
-        </div>
+        </div>` : ''}
       `;
 
       const $ = (id) => document.getElementById(id);
@@ -6508,7 +6591,7 @@ Merci;Thank you"
       document.getElementById('manage-rename-deck-btn')?.addEventListener('click', () => openDeckFormModal(deck));
       document.getElementById('manage-add-card-btn')?.addEventListener('click', () => openCardFormModal(deck.id));
       container.querySelectorAll('#manage-study-btn, #manage-study-btn-m').forEach((b) => b.addEventListener('click', () => {
-        if (!n) return openCardFormModal(deck.id);
+        if (!n) { if (editable) openCardFormModal(deck.id); return; }
         startStudySession(deck.id, counts.totalDue > 0 ? 'srs' : 'free');
       }));
       document.getElementById('manage-import-btn')?.addEventListener('click', () => openCsvImportModal(deck.id));
@@ -6597,6 +6680,7 @@ Merci;Thank you"
             'success'
           );
         } else if (action === 'edit') {
+          if (!canEditDeck(deck)) return showToast('Ce paquet partagé est en lecture seule.', 'info');
           openCardFormModal(deck.id, card);
         } else if (action === 'reset') {
           openConfirmModal({
@@ -6612,6 +6696,7 @@ Merci;Thank you"
             },
           });
         } else if (action === 'delete') {
+          if (!canEditDeck(deck)) return showToast('Ce paquet partagé est en lecture seule.', 'info');
           openConfirmModal({
             title: 'Supprimer cette carte ?',
             message: 'Cette flashcard sera définitivement supprimée du paquet.',
@@ -6662,7 +6747,7 @@ Merci;Thank you"
       if (d && d.cards && d.cards.length) prefetchCardsMedia(d.cards.slice(0, 4));
     }, true);
 
-    function renderManageCardRowHTML(card, now) {
+    function renderManageCardRowHTML(card, now, editable = true) {
       const id = escapeHtml(card.id);
       const open = appState.openMore && appState.openMore.has(card.id);
       const category = cardCategory(card);
@@ -6689,11 +6774,11 @@ Merci;Thank you"
           </div>
 
           <div data-card-menu="${id}" class="${open ? '' : 'hidden'} absolute right-3 top-12 w-60 z-40 p-1.5 rounded-[18px] bg-light-bg dark:bg-dark-subtle border-[0.5px] border-black/15 dark:border-white/15 shadow-2xl">
-                <button type="button" data-card-action="edit" data-card-id="${id}" class="${item}">Éditer</button>
+                ${editable ? `<button type="button" data-card-action="edit" data-card-id="${id}" class="${item}">Éditer</button>` : ''}
                 <button type="button" data-card-action="priority" data-card-id="${id}" class="${item}">${card.priority ? 'Retirer la priorité' : 'Prioriser'}</button>
                 <button type="button" data-card-action="freeze" data-card-id="${id}" class="${item}">${card.frozen ? 'Dégeler' : 'Geler'}</button>
                 ${card.status !== 'new' ? `<button type="button" data-card-action="reset" data-card-id="${id}" class="${item}">Réinitialiser la progression</button>` : ''}
-                <button type="button" data-card-action="delete" data-card-id="${id}" class="${item} text-rose-600 dark:text-rose-400">Supprimer la carte</button>
+                ${editable ? `<button type="button" data-card-action="delete" data-card-id="${id}" class="${item} text-rose-600 dark:text-rose-400">Supprimer la carte</button>` : ''}
           </div>
 
           <div class="mt-1 font-sans text-[18px] font-semibold leading-snug break-words" aria-label="Recto" data-no-i18n>${renderCardContent(card.front)}${mediaHTML(cardMedia(card, 'front'), 'max-h-24')}</div>
@@ -8795,6 +8880,10 @@ Merci;Thank you"
           pendingLaunch = req;
           return;
         }
+        if (req.mode === 'join' && req.shareId) {
+          joinSharedDeck(req.shareId);
+          return;
+        }
         if (req.mode === 'streak' || req.action === 'streak') {
           openStreakModal();
           return;
@@ -8812,6 +8901,11 @@ Merci;Thank you"
         if (!urlStr) return null;
         try {
           const u = new URL(urlStr, location.origin);
+          const joinParam = u.searchParams.get('join') || (u.protocol === 'com.nojiflow.app:' && (u.host === 'join' || u.pathname.includes('join')) ? (u.searchParams.get('id') || u.pathname) : '');
+          const joinId = joinIdFrom(joinParam);
+          if (joinId) {
+            return { mode: 'join', shareId: joinId };
+          }
           if (u.protocol === 'com.nojiflow.app:' && (u.host === 'streak' || u.pathname.includes('streak'))) {
             return { mode: 'streak', deckId: '' };
           }

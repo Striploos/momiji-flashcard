@@ -68,7 +68,20 @@ if (!manifest.includes('NojiFlowWidgetProvider')) {
 if (!manifest.includes('android:host="streak"')) {
   manifest = manifest.replace(
     '<data android:scheme="com.nojiflow.app" android:host="study" />',
-    '<data android:scheme="com.nojiflow.app" android:host="study" />\n                <data android:scheme="com.nojiflow.app" android:host="streak" />'
+    '<data android:scheme="com.nojiflow.app" android:host="study" />\n                <data android:scheme="com.nojiflow.app" android:host="streak" />\n                <data android:scheme="com.nojiflow.app" android:host="join" />'
+  );
+}
+
+if (!manifest.includes('android:host="striploos.github.io"')) {
+  manifest = manifest.replace(
+    '</activity>',
+    `            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="striploos.github.io" android:pathPrefix="/nojiflow" />
+            </intent-filter>
+        </activity>`
   );
 }
 

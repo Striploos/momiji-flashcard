@@ -210,22 +210,27 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
     func handleDeepLink(_ url: URL, rootViewController: UIViewController?) -> Bool {
         guard url.scheme == "com.nojiflow.app",
               let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              (comps.host == "study" || comps.host == "streak") else {
+              (comps.host == "study" || comps.host == "streak" || comps.host == "join") else {
             return false
         }
         let items = comps.queryItems ?? []
         let rawDeckId = items.first(where: { $0.name == "deckId" || $0.name == "deck" })?.value ?? ""
         let isValidDeckId = rawDeckId.count <= 128 && rawDeckId.range(of: "^[A-Za-z0-9_-]*$", options: .regularExpression) != nil
         let deckId = isValidDeckId ? rawDeckId : ""
+        let rawJoinId = items.first(where: { $0.name == "id" || $0.name == "join" })?.value ?? ""
+        let isValidJoinId = rawJoinId.range(of: "^[a-fA-F0-9]{32}$", options: .regularExpression) != nil
+        let shareId = isValidJoinId ? rawJoinId.lowercased() : ""
         let modeParam = items.first(where: { $0.name == "mode" })?.value
         let mode: String
-        if comps.host == "streak" {
+        if comps.host == "join" && !shareId.isEmpty {
+            mode = "join"
+        } else if comps.host == "streak" {
             mode = "streak"
         } else {
             mode = (!deckId.isEmpty && modeParam != "random") ? "specific" : "random"
         }
 
-        if let data = try? JSONSerialization.data(withJSONObject: ["mode": mode, "deckId": deckId], options: []),
+        if let data = try? JSONSerialization.data(withJSONObject: ["mode": mode, "deckId": deckId, "shareId": shareId], options: []),
            let rawPayload = String(data: data, encoding: .utf8) {
             pendingLaunchPayload = rawPayload
                 .replacingOccurrences(of: "\u{2028}", with: "\\u2028")
