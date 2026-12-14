@@ -42,7 +42,7 @@
   <!-- Polices Google Fonts : Inter pour l'interface, JetBrains Mono pour le code inline -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -55,7 +55,7 @@
         extend: {
           fontFamily: {
             sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
-            serif: ['"New York"', '"Iowan Old Style"', '"Source Serif 4"', 'Georgia', 'serif'],
+            serif: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
             mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
           },
           colors: {
@@ -481,17 +481,17 @@
       box-shadow: 0 1px 2px rgba(0,0,0,.14), 0 16px 32px -16px rgba(0,0,0,.45); container-type: inline-size; background: var(--c); }
     .nf-cover::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4%; min-width: 4px; background: linear-gradient(90deg, rgba(0,0,0,.24), rgba(255,255,255,.1) 70%, transparent); z-index: 1; }
     .nf-cover.ink-dark { color: #2b2722; }
-    .nf-cover small { font: 600 6cqi/1.2 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
-    .nf-cover .t { font: 600 12cqi/1.08 "New York", "Iowan Old Style", "Source Serif 4", Georgia, serif; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+    .nf-cover small { font: 600 6cqi/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+    .nf-cover .t { font: 700 12cqi/1.08 -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
     .nf-cover.serif .t { margin-top: auto; }
     .nf-cover.serif .rule { width: 18%; height: 2px; background: currentColor; opacity: .55; margin-top: 8%; flex: none; }
-    .nf-cover.type .t { font: 800 15cqi/.95 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; letter-spacing: -.03em; text-transform: uppercase; margin-top: 12%; -webkit-line-clamp: 4; }
-    .nf-cover.type .foot { margin-top: auto; font: 600 6cqi -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; opacity: .85; }
+    .nf-cover.type .t { font: 800 15cqi/.95 -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.03em; text-transform: uppercase; margin-top: 12%; -webkit-line-clamp: 4; }
+    .nf-cover.type .foot { margin-top: auto; font: 600 6cqi -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; opacity: .85; }
     .nf-cover.band { padding: 0; }
     .nf-cover.band small { padding: 10% 10% 0; }
     .nf-cover.band .b { margin: auto 0; background: rgba(255,255,255,.92); color: #1d1d1f; padding: 9% 10%; }
     .nf-cover.band .b .t { font-size: 11cqi; }
-    .nf-cover.band .foot { padding: 0 10% 10%; font: italic 400 6cqi "New York", "Source Serif 4", Georgia, serif; opacity: .9; }
+    .nf-cover.band .foot { padding: 0 10% 10%; font: 500 6cqi -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; opacity: .9; }
     .nf-new { aspect-ratio: 2/3; border-radius: 4px 10px 10px 4px; border: 1.5px dashed currentColor; opacity: .55; display: grid; place-items: center; transition: opacity .18s, background-color .18s; }
     .nf-book:hover .nf-new { opacity: 1; }
     .nf-bar { height: 3px; border-radius: 2px; overflow: hidden; }
@@ -506,18 +506,18 @@
     .nf-pg.l { border-radius: 6px 0 0 6px; box-shadow: inset -18px 0 24px -18px rgba(0,0,0,.28); }
     .nf-pg.r { border-radius: 0 6px 6px 0; box-shadow: inset 18px 0 24px -18px rgba(0,0,0,.28); }
     .nf-pg .meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: color-mix(in srgb, var(--ink) 62%, transparent); }
-    .nf-pg kbd { font: 600 12px -apple-system, Inter, system-ui, sans-serif; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
-    .nf-q { margin: auto 0; padding: 24px 0; font-family: "New York", "Iowan Old Style", "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 30px; line-height: 1.22; text-wrap: balance; }
-    .nf-a { font-family: "New York", "Iowan Old Style", "Source Serif 4", Georgia, serif; font-size: 21px; line-height: 1.5; text-wrap: pretty; }
+    .nf-pg kbd { font: 600 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+    .nf-q { margin: auto 0; padding: 24px 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -0.02em; font-size: 28px; line-height: 1.24; text-wrap: balance; }
+    .nf-a { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; font-size: 19px; line-height: 1.52; text-wrap: pretty; }
     .nf-q code, .nf-a code { font-size: .8em; white-space: pre-wrap; }
     .nf-q img, .nf-a img { max-width: 100%; height: auto; }
-    .nf-pg .hint { margin: auto 0; text-align: center; font: italic 400 17px "New York", "Source Serif 4", Georgia, serif; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+    .nf-pg .hint { margin: auto 0; text-align: center; font: 500 15px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; color: color-mix(in srgb, var(--ink) 55%, transparent); }
     .nf-pg .nf-ans { margin: auto 0; padding: 24px 0; }
     .nf-spread:not(.is-flipped) .nf-ans { display: none; }
     .nf-spread.is-flipped .hint { display: none; }
     .nf-spread.is-flipped .nf-ans { animation: nfAns .22s cubic-bezier(.22,1,.36,1) both; }
     @keyframes nfAns { from { opacity: 0; clip-path: inset(0 0 18% 0); transform: translateY(6px); } to { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); } }
-    .nf-pg .folio { text-align: center; font: italic 400 14px "New York", "Source Serif 4", Georgia, serif; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+    .nf-pg .folio { text-align: center; font: 500 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; color: color-mix(in srgb, var(--ink) 55%, transparent); }
     .nf-leaf { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; transform-origin: left center; background: var(--paper); border-radius: 0 6px 6px 0; pointer-events: none; opacity: 0; box-shadow: inset 18px 0 24px -18px rgba(0,0,0,.28); }
     .nf-spread.turn .nf-leaf { animation: nfLeaf .32s cubic-bezier(.45,.05,.3,1) both; }
     @keyframes nfLeaf { 0% { opacity: 1; transform: rotateY(0); filter: brightness(1); } 50% { filter: brightness(.82); } 100% { opacity: 1; transform: rotateY(-180deg); filter: brightness(1); } }
@@ -526,8 +526,8 @@
     .nf-rate button small { font-weight: 400; opacity: .66; font-size: 13px; }
     .nf-rate .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
     .nf-end { --paper: var(--nf-paper); --ink: var(--nf-ink); background: var(--paper); color: var(--ink); border-radius: 4px 14px 14px 4px; }
-    .nf-end .fin { font: italic 400 15px "New York", "Source Serif 4", Georgia, serif; opacity: .6; }
-    .nf-end h2 { font-family: "New York", "Iowan Old Style", "Source Serif 4", Georgia, serif; font-weight: 600; }
+    .nf-end .fin { font: 500 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; opacity: .6; }
+    .nf-end h2 { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -0.02em; }
     .nf-end .soft { background: color-mix(in srgb, var(--ink) 8%, transparent); }
     @media (max-width: 767px) {
       .nf-spread { grid-template-columns: minmax(0,1fr); min-height: 0; }
@@ -622,9 +622,9 @@
       box-shadow: 0 28px 72px -16px rgba(0, 0, 0, 0.7), 0 4px 18px -4px rgba(0, 0, 0, 0.45);
     }
     .nf-modal-sheet h3 {
-      font-family: "New York", "Iowan Old Style", "Source Serif 4", Georgia, serif;
-      font-weight: 600;
-      letter-spacing: -0.015em;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.02em;
       line-height: 1.2;
     }
     .nf-modal-sheet input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
@@ -913,7 +913,7 @@
         <div class="nf-skel aspect-[2/3] rounded-lg hidden sm:block"></div>
         <div class="nf-skel aspect-[2/3] rounded-lg hidden md:block"></div>
       </div>
-      <p class="mt-6 text-xs text-light-muted dark:text-dark-muted text-center">Ouverture de votre bibliothèque et vérification de la synchronisation…</p>
+      <p class="mt-6 text-xs text-light-muted dark:text-dark-muted text-center">Chargement de votre bibliothèque…</p>
     </div>
   </main>
 
@@ -944,7 +944,7 @@
   <footer id="app-footer" class="nf-shell px-4 sm:px-6 pb-24 pt-5 border-t border-light-border/60 dark:border-dark-border/60 flex flex-wrap items-center justify-between gap-3 text-xs text-light-muted dark:text-dark-muted">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span class="font-medium text-light-text dark:text-dark-text">NojiFlow</span>
-      <span>Dernière mise à jour : <time datetime="2026-12-13">13 décembre 2026</time></span>
+      <span>Dernière mise à jour : <time datetime="2026-12-14">14 décembre 2026</time></span>
     </div>
     <nav class="flex flex-wrap items-center gap-4" aria-label="Informations légales et contact">
       <button type="button" data-open-contact class="hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline transition-colors">Contact</button>
@@ -1014,7 +1014,6 @@
       </div>
       <div class="min-w-0 flex-1">
         <div id="desktop-banner-title" class="text-xs font-semibold truncate">NojiFlow pour ordinateur</div>
-        <div class="text-[11px] text-light-muted dark:text-dark-muted truncate">App native Linux, macOS &amp; Windows</div>
       </div>
       <button
         id="desktop-banner-cta"
@@ -1809,11 +1808,8 @@
       const inp = F_INPUT;
       openModal(`
         <div class="p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
-          <div class="flex items-start justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-            <div>
-              <h3 class="text-xl">Générer des flashcards avec l’IA</h3>
-              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">PDF, Word, PowerPoint, Excel, images, texte, code, Markdown, CSV…</p>
-            </div>
+          <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
+            <h3 class="text-xl">Générer des flashcards avec l’IA</h3>
             ${NF_MODAL_CLOSE_BTN}
           </div>
           <div id="ai-drop" class="border-[1.5px] border-dashed border-light-border dark:border-dark-border rounded-[16px] p-5 text-center cursor-pointer bg-light-card/60 dark:bg-dark-bg/60 hover:border-light-accent/55 dark:hover:border-dark-accent/55 transition-colors">
@@ -2071,7 +2067,6 @@
           <textarea id="pf-bio" rows="2" maxlength="140" placeholder="Une courte présentation (facultatif)" class="${F_INPUT}">${escapeHtml(P.bio || '')}</textarea>
           <label class="block text-sm font-medium mt-4 mb-1.5">Objectif quotidien</label>
           <select id="pf-goal" class="${F_INPUT}">${[1, 5, 10, 20, 30, 50].map((n) => `<option value="${n}" ${+P.goal === n ? 'selected' : ''}>${n} carte${n > 1 ? 's' : ''} par jour</option>`).join('')}</select>
-          <p class="text-xs text-light-muted dark:text-dark-muted mt-1.5">Votre flamme s’allume chaque jour où cet objectif est atteint.</p>
           <div class="mt-6 flex justify-end gap-2.5"><button type="button" data-close-modal class="${F_BTN}">Annuler</button><button type="submit" class="${F_PRIMARY}">Enregistrer</button></div>
           <div class="mt-6 pt-4 border-t border-light-border/80 dark:border-dark-border/80 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -2330,8 +2325,7 @@
     }
     function openJoinModal() {
       if (needAccount()) return;
-      openModal(`<form id="join-form" class="p-6"><div class="flex items-start justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70"><div><h3 class="text-xl">Rejoindre un paquet partagé</h3>
-        <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">Collez le lien d’invitation reçu.</p></div>${NF_MODAL_CLOSE_BTN}</div>
+      openModal(`<form id="join-form" class="p-6"><div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70"><h3 class="text-xl">Rejoindre un paquet partagé</h3>${NF_MODAL_CLOSE_BTN}</div>
         <input id="join-input" required placeholder="https://…?join=…" class="${F_INPUT}" />
         <div class="mt-6 flex justify-end gap-2.5"><button type="button" data-close-modal class="${F_BTN}">Annuler</button><button type="submit" class="${F_PRIMARY}">Rejoindre</button></div></form>`, 'max-w-md');
       document.getElementById('join-form').onsubmit = (e) => {
@@ -2496,11 +2490,8 @@
       const utmTag = activeUtmSummary();
       openModal(`
         <form id="contact-form" class="p-6 space-y-4">
-          <div class="flex items-start justify-between gap-3 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-            <div>
-              <h3 class="text-xl">Contacter NojiFlow</h3>
-              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">Une question, un bug ou une suggestion ? Écrivez-nous directement.</p>
-            </div>
+          <div class="flex items-center justify-between gap-3 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
+            <h3 class="text-xl">Contacter NojiFlow</h3>
             ${NF_MODAL_CLOSE_BTN}
           </div>
           <div class="flex items-center justify-between gap-2 rounded-[12px] bg-light-card/70 dark:bg-dark-bg border-[0.5px] border-light-border dark:border-dark-border px-3.5 py-2.5 text-xs">
@@ -2584,11 +2575,8 @@
     function openFaqModal() {
       openModal(`
         <div class="p-6 max-h-[86vh] overflow-y-auto">
-          <div class="flex items-start justify-between gap-3 mb-3 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-            <div>
-              <h3 class="text-xl">Questions fréquentes</h3>
-              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">Tout savoir sur la répétition espacée, la synchro et l’IA</p>
-            </div>
+          <div class="flex items-center justify-between gap-3 mb-3 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
+            <h3 class="text-xl">Questions fréquentes</h3>
             ${NF_MODAL_CLOSE_BTN}
           </div>
           <div class="nf-faq">
@@ -3273,7 +3261,7 @@
               return `<button type="button" role="radio" aria-checked="${on}" data-nf-theme="${id}" data-nf-theme-mode="${mode}"
                 class="nf-press min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"
                 style="background:${bg};color:${fg};box-shadow:inset 0 0 0 ${on ? '2px ' + ac : '1px rgba(128,128,128,.35)'}">
-                <span style="font:600 16px/1 'New York','Source Serif 4',Georgia,serif;${id === 'gras' ? 'font-weight:800' : ''}">Aa</span>${t.name}</button>`;
+                <span style="font:600 16px/1 -apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif;${id === 'gras' ? 'font-weight:800' : ''}">Aa</span>${t.name}</button>`;
             }).join('')}
           </div>
         </div>`;
@@ -3312,11 +3300,6 @@
     }
     function nfNotifSubmenuTriggerHTML() {
       const p = window.nfNotif ? window.nfNotif.getPrefs() : { enabled: true, mode: 'daily', dailyCount: 3, startHour: 9, endHour: 21 };
-      const summary = !p.enabled
-        ? 'Désactivées'
-        : p.mode === 'immediate'
-          ? 'Dès qu’il y a des cartes'
-          : `${p.dailyCount}×/j · ${p.startHour}h–${p.endHour}h`;
       return `
         <div class="w-full py-2 px-3 rounded-xl text-xs font-medium border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
           <button id="dd-open-notifs" type="button" class="flex-1 flex items-center justify-between gap-2 min-w-0 text-left py-0.5">
@@ -3325,10 +3308,7 @@
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
               </svg>
-              <span class="min-w-0">
-                <span class="font-semibold block truncate">Notifications</span>
-                <span class="text-[11px] text-light-muted dark:text-dark-muted block truncate">${escapeHtml(summary)}</span>
-              </span>
+              <span class="font-semibold truncate">Notifications</span>
             </span>
             <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </button>
@@ -3338,12 +3318,6 @@
     function nfSoundSubmenuTriggerHTML() {
       const p = window.nfSound ? window.nfSound.getPrefs() : { enabled: true, respectSilentMode: true, pack: 'soft', volume: 0.55 };
       const devSilent = window.nfSound ? window.nfSound.isDeviceSilent() : false;
-      const packNames = { soft: 'Doux', minimal: 'Minimal', mechanical: 'Mécanique', zen: 'Zen' };
-      const summary = !p.enabled
-        ? 'Désactivés'
-        : p.respectSilentMode && devSilent
-          ? 'Mode sourdine actif'
-          : `${packNames[p.pack] || 'Doux'} · ${Math.round((p.volume || 0.55) * 100)} %`;
       return `
         <div class="w-full py-2 px-3 rounded-xl text-xs font-medium border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
           <button id="dd-open-sounds" type="button" class="flex-1 flex items-center justify-between gap-2 min-w-0 text-left py-0.5">
@@ -3352,10 +3326,7 @@
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
               </svg>
-              <span class="min-w-0">
-                <span class="font-semibold block truncate">Effets sonores</span>
-                <span class="text-[11px] text-light-muted dark:text-dark-muted block truncate">${escapeHtml(summary)}</span>
-              </span>
+              <span class="font-semibold truncate">Effets sonores</span>
             </span>
             <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </button>
@@ -3363,10 +3334,6 @@
         </div>`;
     }
     function nfWidgetSubmenuTriggerHTML() {
-      const p = window.nfWidget ? window.nfWidget.getPrefs() : { mode: 'random', deckId: '' };
-      const decks = Array.isArray(appState.data?.decks) ? appState.data.decks : [];
-      const chosen = p.mode === 'specific' && p.deckId ? decks.find((d) => d.id === p.deckId) : null;
-      const summary = chosen ? chosen.name : 'Paquet aléatoire';
       return `
         <button id="dd-open-widgets" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left border border-light-border/80 dark:border-dark-border/80 hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 min-w-0">
@@ -3376,10 +3343,7 @@
               <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
               <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
             </svg>
-            <span class="min-w-0">
-              <span class="font-semibold block truncate">Widgets</span>
-              <span class="text-[11px] text-light-muted dark:text-dark-muted block truncate" ${chosen ? 'data-no-i18n' : ''}>${escapeHtml(summary)}</span>
-            </span>
+            <span class="font-semibold truncate">Widgets</span>
           </span>
           <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>`;
@@ -3702,20 +3666,15 @@
         const p = window.nfWidget.getPrefs();
         const decks = Array.isArray(appState.data?.decks) ? appState.data.decks : [];
         const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
-        const platform = window.Capacitor?.getPlatform?.() || 'web';
         const miniOpen = window.nfWidget.isMiniOpen();
-        const guideText = platform === 'ios'
-          ? 'Sur iPhone / iPad : appui long sur l’écran d’accueil → « + » → NojiFlow. Appui long sur le widget → « Modifier le widget » pour choisir Paquet aléatoire ou un paquet précis.'
-          : platform === 'android'
-            ? 'Sur Android : appui long sur l’écran d’accueil → Widgets → NojiFlow. Choisissez « Paquet aléatoire » ou un paquet précis à l’ajout (ou via l’engrenage du widget).'
-            : 'Sur iPhone, iPad et Android, ajoutez le widget NojiFlow sur l’écran d’accueil. Sur ordinateur / web, utilisez le mini-widget flottant ci-dessous.';
         dd.innerHTML = `
           <div class="p-2 space-y-3">
-            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-light-border/70 dark:border-dark-border/70">
-              <button id="dd-back-main" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text transition-colors py-1">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                <span>Widgets</span>
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-light-border/70 dark:border-dark-border/70">
+              <button id="dd-back-main" type="button" class="nf-press inline-flex items-center gap-1 px-2 py-1 -ml-1 rounded-lg text-xs font-semibold text-light-accent dark:text-dark-accent hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                Retour
               </button>
+              <span class="text-xs font-semibold text-light-muted dark:text-dark-muted">Widgets</span>
               ${DD_CLOSE_BTN_HTML}
             </div>
 
@@ -3724,16 +3683,13 @@
                 <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${(appState.data?.stats?.activeDays || []).includes(getLocalDateKey()) ? 'bg-orange-500/15 text-orange-500' : 'bg-light-subtle dark:bg-dark-subtle text-light-muted dark:text-dark-muted'}">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${(appState.data?.stats?.activeDays || []).includes(getLocalDateKey()) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${FLAME_PATH}"></path></svg>
                 </span>
-                <div class="min-w-0">
-                  <div class="text-xs font-bold leading-tight tabular-nums">${Number(appState.data?.stats?.streak || 0)} jour${Number(appState.data?.stats?.streak || 0) > 1 ? 's' : ''} de flamme</div>
-                  <div class="text-[11px] text-light-muted dark:text-dark-muted truncate">${Number(appState.data?.stats?.reviewedToday || 0)} / ${Number(appState.data?.profile?.goal || 1)} aujourd’hui</div>
-                </div>
+                <div class="text-xs font-bold leading-tight tabular-nums truncate">${Number(appState.data?.stats?.streak || 0)} jour${Number(appState.data?.stats?.streak || 0) > 1 ? 's' : ''} de flamme</div>
               </div>
               <button id="nf-widget-open-streak" type="button" class="nf-press px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle shrink-0">Série</button>
             </div>
 
             <div class="space-y-1.5">
-              <div class="text-[11px] font-medium text-light-muted dark:text-dark-muted">Paquet par défaut du widget</div>
+              <div class="text-[11px] font-semibold text-light-muted dark:text-dark-muted">Paquet par défaut</div>
               <div class="grid grid-cols-2 gap-1.5">
                 <button type="button" data-widget-mode="random" class="nf-press py-2 px-2.5 rounded-xl text-xs font-semibold border transition-colors ${p.mode !== 'specific' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15 text-light-accent dark:text-dark-accent' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
                   Paquet aléatoire
@@ -3746,8 +3702,7 @@
 
             ${p.mode === 'specific' ? `
               <div>
-                <label for="nf-widget-deck-select" class="block text-[11px] font-medium text-light-muted dark:text-dark-muted mb-1">Choisir le paquet</label>
-                <select id="nf-widget-deck-select" class="w-full px-2.5 py-2 rounded-xl text-xs bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border">
+                <select id="nf-widget-deck-select" aria-label="Choisir le paquet" class="w-full px-2.5 py-2 rounded-xl text-xs bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border">
                   ${decks.length
                     ? decks.map((d) => `<option value="${escapeHtml(d.id)}" ${p.deckId === d.id ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('')
                     : '<option value="">Aucun paquet</option>'}
@@ -3761,7 +3716,7 @@
               </button>
               ${!isNative ? `
                 <button id="nf-widget-toggle-mini" type="button" class="nf-press w-full py-2 px-3 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
-                  ${miniOpen ? 'Fermer le mini-widget flottant' : 'Ouvrir le mini-widget flottant'}
+                  ${miniOpen ? 'Fermer le mini-widget' : 'Ouvrir le mini-widget'}
                 </button>
               ` : `
                 <button id="nf-widget-force-sync" type="button" class="nf-press w-full py-2 px-3 rounded-xl text-xs font-medium border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">
@@ -3769,10 +3724,6 @@
                 </button>
               `}
             </div>
-
-            <p class="text-[11px] text-light-muted dark:text-dark-muted leading-relaxed">
-              ${escapeHtml(guideText)}
-            </p>
           </div>
         `;
         document.getElementById('dd-back-main')?.addEventListener('click', (e) => {
@@ -3843,10 +3794,7 @@
             </div>
 
             <button type="button" data-nf-lang="auto" class="nf-press w-full text-left p-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2 ${pref === 'auto' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
-              <span class="min-w-0">
-                <span class="text-xs font-semibold block">Automatique (appareil)</span>
-                <span class="text-[11px] text-light-muted dark:text-dark-muted block">Adapte la langue à votre appareil (<span data-no-i18n>${escapeHtml(devMeta.native)}</span>)</span>
-              </span>
+              <span class="text-xs font-semibold truncate">Automatique (<span data-no-i18n>${escapeHtml(devMeta.native)}</span>)</span>
               ${pref === 'auto' ? '<svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
             </button>
 
@@ -3931,7 +3879,7 @@
               <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
             </a>
             <div class="pt-2 mt-1 border-t border-light-border/70 dark:border-dark-border/70 px-3 text-[11px] text-light-muted dark:text-dark-muted">
-              Dernière mise à jour : <time datetime="2026-12-13">13 décembre 2026</time>
+              Dernière mise à jour : <time datetime="2026-12-14">14 décembre 2026</time>
             </div>
           </div>
         `;
@@ -4004,9 +3952,6 @@
               </div>
               ${DD_CLOSE_BTN_HTML}
             </div>
-            <p class="text-xs text-light-muted dark:text-dark-muted leading-relaxed">
-              Connectez-vous ou créez un compte gratuit pour retrouver vos flashcards sur ordinateur, tablette et téléphone.
-            </p>
             <button id="dd-open-login" type="button" class="w-full py-2.5 px-3 rounded-xl text-sm font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover transition-colors">
               Se connecter / Créer un compte
             </button>
@@ -4074,20 +4019,15 @@
       }
 
       const hasEmailAccount = Boolean(cloud.user.email);
-      const displayTitle = cloud.user.displayName || (hasEmailAccount ? cloud.user.email : 'Session Cloud active');
-      const subTitle =
-        cloud.user.displayName && cloud.user.email
-          ? cloud.user.email
-          : hasEmailAccount
-            ? 'Compte personnel synchronisé'
-            : 'Liez un e-mail pour accéder depuis d’autres appareils';
+      const displayTitle = cloud.user.displayName || (hasEmailAccount ? cloud.user.email : 'Session Cloud');
+      const subTitle = cloud.user.displayName && cloud.user.email ? cloud.user.email : '';
 
       dd.innerHTML = `
         <div class="p-2 space-y-3">
-          <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="text-sm font-semibold truncate" data-no-i18n>${escapeHtml(displayTitle)}</div>
-              <div class="text-xs text-light-muted dark:text-dark-muted truncate mt-0.5" ${cloud.user.email ? 'data-no-i18n' : ''}>${escapeHtml(subTitle)}</div>
+              ${subTitle ? `<div class="text-xs text-light-muted dark:text-dark-muted truncate mt-0.5" data-no-i18n>${escapeHtml(subTitle)}</div>` : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${statusBadge}
@@ -4262,19 +4202,10 @@
         openModal(
           `
           <div class="p-6">
-            <div class="flex items-start justify-between gap-3 mb-5 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-              <div>
-                <h3 class="text-xl">
-                  ${isLogin ? 'Connexion à NojiFlow' : isSignup ? 'Créer un compte gratuit' : 'Réinitialiser le mot de passe'}
-                </h3>
-                <p class="text-xs text-light-muted dark:text-dark-muted mt-1">
-                  ${
-                    isReset
-                      ? 'Saisissez votre e-mail pour recevoir un lien de réinitialisation.'
-                      : 'Synchronisez vos flashcards et votre progression SRS sur tous vos appareils.'
-                  }
-                </p>
-              </div>
+            <div class="flex items-center justify-between gap-3 mb-5 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
+              <h3 class="text-xl">
+                ${isLogin ? 'Connexion à NojiFlow' : isSignup ? 'Créer un compte' : 'Réinitialiser le mot de passe'}
+              </h3>
               ${NF_MODAL_CLOSE_BTN}
             </div>
 
@@ -5175,14 +5106,9 @@
         `
         <form id="card-form" class="p-6 max-h-[90vh] overflow-y-auto">
           <div class="flex items-start justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-            <div>
-              <h3 class="text-xl">
-                ${isEdit ? 'Modifier la flashcard' : 'Ajouter une flashcard'}
-              </h3>
-              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">
-                Astuce : entourez du code avec des backticks, par ex. <code class="font-mono px-1 rounded bg-light-subtle dark:bg-dark-subtle">\`const x = 1\`</code>
-              </p>
-            </div>
+            <h3 class="text-xl">
+              ${isEdit ? 'Modifier la flashcard' : 'Ajouter une flashcard'}
+            </h3>
             ${NF_MODAL_CLOSE_BTN}
           </div>
 
@@ -5413,11 +5339,8 @@
       openModal(
         `
         <div class="p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
-          <div class="flex items-start justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-            <div>
-              <h3 class="text-xl">Importer des flashcards (CSV)</h3>
-              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">Compatible Noji, Anki, Excel et Google Sheets (2 colonnes : Recto, Verso)</p>
-            </div>
+          <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
+            <h3 class="text-xl">Importer des flashcards (CSV)</h3>
             ${NF_MODAL_CLOSE_BTN}
           </div>
 
@@ -6085,8 +6008,7 @@ Merci;Thank you"
           <section class="rounded-[22px] bg-light-card dark:bg-dark-card p-5 sm:p-8 grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-5 sm:gap-10 items-center" aria-label="Paquet en cours">
             <button type="button" data-deck-action="manage" data-deck-id="${escapeHtml(current.id)}" class="nf-lift block w-[140px] sm:w-full mx-auto rounded-[4px_10px_10px_4px]" aria-label="Ouvrir ${escapeHtml(current.name)} et ses cartes">${nfCoverHTML(current)}</button>
             <div class="min-w-0">
-              <p class="text-[13px] font-semibold text-light-accent dark:text-dark-accent">Paquet en cours</p>
-              <h2 class="text-2xl sm:text-[34px] font-bold leading-tight tracking-tight mt-1 break-words" data-no-i18n>${escapeHtml(current.name)}</h2>
+              <h2 class="text-2xl sm:text-[34px] font-bold leading-tight tracking-tight break-words" data-no-i18n>${escapeHtml(current.name)}</h2>
               <p class="text-light-muted dark:text-dark-muted mt-1.5">${currentCounts.totalDue} carte${currentCounts.totalDue > 1 ? 's' : ''} à réviser · environ ${minutes(currentCounts.totalDue)} minute${minutes(currentCounts.totalDue) > 1 ? 's' : ''}</p>
               <div class="nf-bar bg-light-subtle dark:bg-dark-subtle max-w-sm mt-5 mb-2 text-light-text dark:text-dark-text h-1"><i style="width:${nfDeckProgress(currentCounts)}%"></i></div>
               <p class="text-[13px] text-light-muted dark:text-dark-muted tabular-nums">${nfDeckProgress(currentCounts)} % du paquet à jour</p>
@@ -6097,9 +6019,8 @@ Merci;Thank you"
             </div>
           </section>` : decks.length ? `
           <section class="rounded-[22px] bg-light-card dark:bg-dark-card p-6 sm:p-8" aria-label="Révisions du jour">
-            <p class="text-[13px] font-semibold text-light-accent dark:text-dark-accent">Tout est à jour</p>
-            <h2 class="text-2xl sm:text-[30px] font-bold leading-tight tracking-tight mt-1">Rien à réviser pour aujourd’hui</h2>
-            <p class="text-light-muted dark:text-dark-muted mt-1.5">${globalCards} carte${globalCards > 1 ? 's' : ''} dans vos paquets. Vous pouvez relire un paquet en révision libre.</p>
+            <h2 class="text-2xl sm:text-[30px] font-bold leading-tight tracking-tight">Rien à réviser pour aujourd’hui</h2>
+            <p class="text-light-muted dark:text-dark-muted mt-1.5">${globalCards} carte${globalCards > 1 ? 's' : ''} dans vos paquets.</p>
           </section>` : '';
 
       container.innerHTML = `
@@ -6756,7 +6677,7 @@ Merci;Thank you"
                 <button type="button" data-card-action="delete" data-card-id="${id}" class="${item} text-rose-600 dark:text-rose-400">Supprimer la carte</button>
           </div>
 
-          <div class="mt-1 font-serif text-[19px] font-semibold leading-snug break-words" aria-label="Recto" data-no-i18n>${renderCardContent(card.front)}${mediaHTML(cardMedia(card, 'front'), 'max-h-24')}</div>
+          <div class="mt-1 font-sans text-[18px] font-semibold leading-snug break-words" aria-label="Recto" data-no-i18n>${renderCardContent(card.front)}${mediaHTML(cardMedia(card, 'front'), 'max-h-24')}</div>
           <div class="mt-2 pt-2 border-t-[0.5px] border-black/10 dark:border-white/10 text-[15px] leading-relaxed text-light-muted dark:text-dark-muted break-words" aria-label="Verso" data-no-i18n>${renderCardContent(card.back)}${mediaHTML(cardMedia(card, 'back'), 'max-h-24')}</div>
         </article>
       `;
@@ -7245,21 +7166,20 @@ Merci;Thank you"
           {
             id: 'windows',
             name: 'Windows',
-            desc: 'Installeur Windows (.exe)',
             url: rel?.windows || fallback,
+            primaryLabel: rel?.windows ? '.exe' : 'Télécharger',
             direct: Boolean(rel?.windows),
           },
           {
             id: 'macos',
             name: 'macOS',
-            desc: 'Image disque Apple Silicon & Intel (.dmg)',
             url: rel?.macos || fallback,
+            primaryLabel: rel?.macos ? '.dmg' : 'Télécharger',
             direct: Boolean(rel?.macos),
           },
           {
             id: 'linux',
             name: 'Linux',
-            desc: 'AppImage universel, Debian/Ubuntu (.deb) ou Arch Linux (.pacman)',
             url: rel?.linuxAppImage || rel?.linuxPacman || rel?.linuxDeb || fallback,
             primaryLabel: rel?.linuxAppImage ? '.AppImage' : rel?.linuxPacman ? 'Arch (.pacman)' : 'Télécharger',
             extraLinks: [
@@ -7275,13 +7195,8 @@ Merci;Thank you"
 
         openModal(`
           <div class="p-6">
-            <div class="flex items-start justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-              <div>
-                <h3 class="text-xl">NojiFlow pour ordinateur</h3>
-                <p class="text-xs text-light-muted dark:text-dark-muted mt-1">
-                  Retrouvez vos flashcards dans une application dédiée pour ${escapeHtml(osLabels[os] || 'votre ordinateur')}${rel?.tag ? ` (${escapeHtml(rel.tag)})` : ''}.
-                </p>
-              </div>
+            <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
+              <h3 class="text-xl">NojiFlow pour ordinateur${rel?.tag ? ` <span class="text-sm font-medium text-light-muted dark:text-dark-muted">${escapeHtml(rel.tag)}</span>` : ''}</h3>
               ${NF_MODAL_CLOSE_BTN}
             </div>
             <div class="space-y-2.5">
@@ -7293,12 +7208,9 @@ Merci;Thank you"
                   return `
                   <div class="rounded-2xl p-3.5 border ${isCurrent ? 'border-light-accent dark:border-dark-accent bg-light-accent/5 dark:bg-dark-accent/10' : 'border-light-border dark:border-dark-border bg-light-bg/60 dark:bg-dark-bg/60'}">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2">
-                          <span class="text-sm font-semibold">${p.name}</span>
-                          ${isCurrent ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/15 text-light-accent dark:bg-dark-accent/20 dark:text-dark-accent">Votre PC</span>' : ''}
-                        </div>
-                        <div class="text-xs text-light-muted dark:text-dark-muted mt-0.5">${p.desc}</div>
+                      <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm font-semibold">${p.name}</span>
+                        ${isCurrent ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/15 text-light-accent dark:bg-dark-accent/20 dark:text-dark-accent">Votre PC</span>' : ''}
                       </div>
                       <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                         ${(p.extraLinks || [])
@@ -7324,9 +7236,8 @@ Merci;Thank you"
                 })
                 .join('')}
             </div>
-            <div class="mt-4 pt-3 border-t border-light-border/70 dark:border-dark-border/70 flex items-center justify-between text-[11px] text-light-muted dark:text-dark-muted">
-              <span>Synchronisation cloud identique à la version web et mobile.</span>
-              <a href="${escapeHtml(fallback)}" target="_blank" rel="noopener noreferrer" class="font-medium text-light-accent dark:text-dark-accent hover:underline shrink-0 ml-2">GitHub Releases</a>
+            <div class="mt-4 pt-3 border-t border-light-border/70 dark:border-dark-border/70 flex items-center justify-end text-[11px]">
+              <a href="${escapeHtml(fallback)}" target="_blank" rel="noopener noreferrer" class="font-medium text-light-accent dark:text-dark-accent hover:underline">GitHub Releases</a>
             </div>
           </div>
         `);
@@ -8427,11 +8338,8 @@ Merci;Thank you"
         ];
         openModal(`
           <div class="p-6">
-            <div class="flex items-start justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-              <div>
-                <h3 class="text-xl">Raccourcis souris &amp; clavier</h3>
-                <p class="text-xs text-light-muted dark:text-dark-muted mt-1">Conçus pour réviser vite sur ordinateur et navigateur web.</p>
-              </div>
+            <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
+              <h3 class="text-xl">Raccourcis souris &amp; clavier</h3>
               ${NF_MODAL_CLOSE_BTN}
             </div>
             <div class="space-y-4">
