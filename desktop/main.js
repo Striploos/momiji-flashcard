@@ -2,10 +2,13 @@ const { app, BrowserWindow, ipcMain, Menu, Notification, session, shell } = requ
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const PREFERRED_PORT = 45731;
 const WWW_DIR = path.join(__dirname, 'www');
 const ICON_PATH = path.join(__dirname, 'assets', 'icon.png');
+const GOOGLE_OAUTH_CLIENT_ID = '623513434596-odq8h5t8fea16bvhpo163gb6iq7pkiak.apps.googleusercontent.com';
+const OAUTH_TOKEN_PROXY_URL = 'https://nojiflow.jeremy-cardoso-78.workers.dev/oauth/token';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -38,6 +41,25 @@ const AUTH_HOSTS = new Set([
 let mainWindow = null;
 let localServer = null;
 let appUrl = null;
+let localPort = PREFERRED_PORT;
+let pendingOAuth = null;
+
+function focusMainWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  }
+}
+
+function renderOAuthCallbackHtml(success, message) {
+  const title = success ? 'Connexion réussie' : 'Connexion interrompue';
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${title} — NojiFlow</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;background:#FAF8F5;color:#1D1916;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px}
+.card{max-width:400px;background:#fff;border:1px solid rgba(0,0,0,.09);border-radius:18px;padding:28px;text-align:center;box-shadow:0 16px 40px -16px rgba(0,0,0,.15)}
+h1{font-size:20px;margin:0 0 8px;color:#622013}p{font-size:14px;line-height:1.5;margin:0;color:#5c534c}</style></head>
+<body><div class="card"><h1>${title}</h1><p>${message}</p></div><script>setTimeout(()=>window.close(),1200);</script></body></html>`;
+}
 
 function isAuthPopupUrl(rawUrl) {
   try {
@@ -91,6 +113,38 @@ function startLocalServer() {
         }
 
         const reqUrl = new URL(req.url || '/', 'http://localhost');
+        if (reqUrl.pathname === '/oauth/callback') {
+          const code = reqUrl.searchParams.get('code');
+          const state = reqUrl.searchParams.get('state');
+          const oauthErr = reqUrl.searchParams.get('error');
+          const active = pendingOAuth;
+          const ok = Boolean(active && state && state === active.state && code && !oauthErr);
+
+          res.writeHead(ok ? 200 : 400, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'DENY',
+          });
+          res.end(
+            renderOAuthCallbackHtml(
+              ok,
+              ok
+                ? 'Vous pouvez fermer cet onglet et revenir dans NojiFlow.'
+                : 'Autorisation refusée ou expirée. Vous pouvez fermer cet onglet et réessayer dans NojiFlow.'
+            )
+          );
+
+          if (active && state && state === active.state) {
+            clearTimeout(active.timer);
+            pendingOAuth = null;
+            focusMainWindow();
+            if (ok) active.resolve({ code });
+            else active.reject(new Error(oauthErr || 'Connexion Google annulée.'));
+          }
+          return;
+        }
+
         let relPath = decodeURIComponent(reqUrl.pathname);
         if (relPath === '/' || relPath === '') relPath = '/index.html';
 
@@ -139,7 +193,8 @@ function startLocalServer() {
     server.on('listening', () => {
       const addr = server.address();
       boundPort = typeof addr === 'object' && addr ? addr.port : PREFERRED_PORT;
-      resolve({ server, url: `http://localhost:${boundPort}/` });
+      localPort = boundPort;
+      resolve({ server, url: `http://localhost:${boundPort}/`, port: boundPort });
     });
 
     server.listen(PREFERRED_PORT, '127.0.0.1');
@@ -271,6 +326,68 @@ function createWindow() {
     mainWindow = null;
   });
 }
+
+ipcMain.handle('nf-google-oauth', async (event) => {
+  const senderUrl = event?.senderFrame?.url || '';
+  if (!appUrl || !senderUrl.startsWith(appUrl)) {
+    throw new Error('Origine IPC non autorisée.');
+  }
+
+  if (pendingOAuth) {
+    clearTimeout(pendingOAuth.timer);
+    pendingOAuth.reject(new Error('Nouvelle tentative de connexion démarrée.'));
+    pendingOAuth = null;
+  }
+
+  const codeVerifier = crypto.randomBytes(32).toString('base64url');
+  const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+  const state = crypto.randomBytes(16).toString('hex');
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const redirectUri = `http://127.0.0.1:${localPort}/oauth/callback`;
+
+  const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  authUrl.searchParams.set('client_id', GOOGLE_OAUTH_CLIENT_ID);
+  authUrl.searchParams.set('redirect_uri', redirectUri);
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('scope', 'openid email profile');
+  authUrl.searchParams.set('code_challenge', codeChallenge);
+  authUrl.searchParams.set('code_challenge_method', 'S256');
+  authUrl.searchParams.set('state', state);
+  authUrl.searchParams.set('nonce', nonce);
+  authUrl.searchParams.set('prompt', 'select_account');
+
+  const codePromise = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (pendingOAuth && pendingOAuth.state === state) {
+        pendingOAuth = null;
+        reject(new Error('Délai dépassé pour la connexion Google (3 minutes).'));
+      }
+    }, 180000);
+    pendingOAuth = { state, resolve, reject, timer };
+  });
+
+  await shell.openExternal(authUrl.toString());
+  const { code } = await codePromise;
+
+  const tokenResp = await fetch(OAUTH_TOKEN_PROXY_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      code,
+      code_verifier: codeVerifier,
+      redirect_uri: redirectUri,
+    }),
+  });
+  const tokenData = await tokenResp.json().catch(() => ({}));
+  if (!tokenResp.ok || !tokenData.id_token) {
+    throw new Error(tokenData.error || 'Échec de l’échange OAuth2 Google.');
+  }
+
+  return {
+    idToken: tokenData.id_token,
+    accessToken: tokenData.access_token || null,
+  };
+});
 
 ipcMain.on('nf-notify', (event, payload) => {
   try {
