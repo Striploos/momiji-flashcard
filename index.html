@@ -319,7 +319,9 @@
       animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Mode application native / Desktop : masque FAQ, footer et bouton flottant Contact (accessibles via Menu utilisateur > Aide & légal) */
+    /* Mode application native / Desktop : masque le fil/barre de progression du haut, la FAQ, le footer et le bouton Contact */
+    html.nf-app-mode #scroll-progress-bar,
+    html.nf-app-mode #back-to-top-btn,
     html.nf-app-mode #faq-section,
     html.nf-app-mode #app-footer,
     html.nf-app-mode #floating-contact-btn {
@@ -2729,6 +2731,7 @@
       }
       st.streak = computeStreak(st.activeDays);
       updateHeaderStats();
+      window.nfWidget?.syncDebounced();
       persistProfile();
     }
 
@@ -2835,6 +2838,7 @@
 
     /** Sauvegarde le profil (stats SRS quotidiennes & thème) dans Firestore */
     async function persistProfile() {
+      window.nfWidget?.syncDebounced();
       if (!cloud.db || !cloud.user) { saveLocalPrefs(); return; }
 
       try {
@@ -3730,6 +3734,19 @@
               ${DD_CLOSE_BTN_HTML}
             </div>
 
+            <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border/80 dark:border-dark-border/80">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${(appState.data?.stats?.activeDays || []).includes(getLocalDateKey()) ? 'bg-orange-500/15 text-orange-500' : 'bg-light-subtle dark:bg-dark-subtle text-light-muted dark:text-dark-muted'}">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${(appState.data?.stats?.activeDays || []).includes(getLocalDateKey()) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${FLAME_PATH}"></path></svg>
+                </span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold leading-tight tabular-nums">${Number(appState.data?.stats?.streak || 0)} jour${Number(appState.data?.stats?.streak || 0) > 1 ? 's' : ''} de flamme</div>
+                  <div class="text-[11px] text-light-muted dark:text-dark-muted truncate">${Number(appState.data?.stats?.reviewedToday || 0)} / ${Number(appState.data?.profile?.goal || 1)} aujourd’hui</div>
+                </div>
+              </div>
+              <button id="nf-widget-open-streak" type="button" class="nf-press px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle shrink-0">Série</button>
+            </div>
+
             <div class="space-y-1.5">
               <div class="text-[11px] font-medium text-light-muted dark:text-dark-muted">Paquet par défaut du widget</div>
               <div class="grid grid-cols-2 gap-1.5">
@@ -3795,6 +3812,11 @@
         document.getElementById('nf-widget-deck-select')?.addEventListener('change', (e) => {
           e.stopPropagation();
           window.nfWidget.updatePrefs({ mode: 'specific', deckId: e.target.value });
+        });
+        document.getElementById('nf-widget-open-streak')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAccountDropdown(false);
+          openStreakModal();
         });
         document.getElementById('nf-widget-study-now')?.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -7675,7 +7697,7 @@ Merci;Thank you"
     ===================================================================== */
     const nfNotif = (() => {
       const STORAGE_KEY = 'nojiflow_notif_prefs';
-      const CHANNEL_ID = 'nojiflow_study';
+      const CHANNEL_ID = 'nojiflow_study_v2';
       const BASE_ID = 7100;
       const MAX_SLOTS = 24;
       const IMMEDIATE_COOLDOWN_MS = 30 * 60 * 1000;
@@ -7714,6 +7736,29 @@ Merci;Thank you"
 
       function getNativePlugin() {
         return window.Capacitor?.isNativePlatform?.() ? window.Capacitor?.Plugins?.LocalNotifications || null : null;
+      }
+
+      function getNativePlatform() {
+        return window.Capacitor?.getPlatform?.() || 'web';
+      }
+
+      function getNativeSound() {
+        return getNativePlatform() === 'ios' ? 'nojiflow_notif.wav' : 'nojiflow_notif.mp3';
+      }
+
+      async function ensureAndroidChannel(native) {
+        if (!native || getNativePlatform() !== 'android') return;
+        try {
+          await native.createChannel?.({
+            id: CHANNEL_ID,
+            name: 'Rappels de révision',
+            description: 'Rappels NojiFlow pour réviser vos flashcards',
+            importance: 4,
+            visibility: 1,
+            sound: 'nojiflow_notif.mp3',
+            vibration: true,
+          });
+        } catch (e) {}
       }
 
       function computeDailySlotMinutes(p) {
@@ -7906,25 +7951,20 @@ Merci;Thank you"
             if (interactive) showToast('Autorisez les notifications dans les réglages de l’appareil.', 'info');
             return;
           }
-          try {
-            await native.createChannel?.({
-              id: CHANNEL_ID,
-              name: 'Rappels de révision',
-              description: 'Rappels NojiFlow pour réviser vos flashcards',
-              importance: 4,
-              visibility: 1,
-            });
-          } catch (e) {}
+          await ensureAndroidChannel(native);
 
           const upcoming = buildUpcomingSchedule(Date.now());
           if (!upcoming.length) return;
+          const soundName = getNativeSound();
+          const isAndroid = getNativePlatform() === 'android';
           try {
             await native.schedule({
               notifications: upcoming.map((it) => ({
                 id: it.id,
                 title: it.title,
                 body: it.body,
-                channelId: CHANNEL_ID,
+                sound: soundName,
+                ...(isAndroid ? { channelId: CHANNEL_ID } : {}),
                 schedule: { at: new Date(it.at), allowWhileIdle: true },
                 extra: { deckId: it.deckId },
               })),
@@ -7959,27 +7999,41 @@ Merci;Thank you"
       }
 
       async function fireForegroundNotification({ title, body, deckId }) {
-        window.nfSound?.play('notification');
+        // Joue le son de notification dès que le mode sonnerie est actif (coupé automatiquement en mode sourdine)
+        window.nfSound?.play('notification', { force: true });
         if (window.NojiFlowDesktop?.notify) {
-          window.NojiFlowDesktop.notify({ title, body, deckId, silent: Boolean(window.nfSound?.isMuted?.()) });
+          window.NojiFlowDesktop.notify({
+            title,
+            body,
+            deckId,
+            silent: Boolean(window.nfSound?.isDeviceSilent?.()),
+          });
           return true;
         }
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-          try {
-            if ('serviceWorker' in navigator) {
+          if ('serviceWorker' in navigator) {
+            try {
               const reg = await navigator.serviceWorker.getRegistration();
-              if (reg?.showNotification) {
+              if (reg?.active && reg?.showNotification) {
                 await reg.showNotification(title, {
                   body,
                   icon: 'icons/icon-192.png',
                   badge: 'icons/icon-192.png',
                   tag: 'nojiflow-study-reminder',
+                  silent: false,
                   data: { deckId },
                 });
                 return true;
               }
-            }
-            const n = new Notification(title, { body, icon: 'icons/icon-192.png', tag: 'nojiflow-study-reminder' });
+            } catch (e) {}
+          }
+          try {
+            const n = new Notification(title, {
+              body,
+              icon: 'icons/icon-192.png',
+              tag: 'nojiflow-study-reminder',
+              silent: false,
+            });
             n.onclick = () => {
               window.focus();
               openDeckFromNotification(deckId);
@@ -8074,31 +8128,28 @@ Merci;Thank you"
         if (native) {
           const ok = await ensurePermission(true);
           if (!ok) {
-            showToast('Autorisez les notifications pour recevoir le test.', 'error');
+            showToast('Autorisez les notifications dans les réglages pour recevoir le test.', 'error');
             return;
           }
+          await ensureAndroidChannel(native);
+          const isAndroid = getNativePlatform() === 'android';
           try {
-            await native.createChannel?.({
-              id: CHANNEL_ID,
-              name: 'Rappels de révision',
-              description: 'Rappels NojiFlow pour réviser vos flashcards',
-              importance: 4,
-              visibility: 1,
-            });
             await native.schedule({
               notifications: [
                 {
                   id: BASE_ID + 99,
                   title: target.title,
                   body: target.body,
-                  channelId: CHANNEL_ID,
-                  schedule: { at: new Date(Date.now() + 2000), allowWhileIdle: true },
+                  sound: getNativeSound(),
+                  ...(isAndroid ? { channelId: CHANNEL_ID } : {}),
+                  schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true },
                   extra: { deckId: target.deckId },
                 },
               ],
             });
-            showToast('Notification test envoyée dans 2 secondes.', 'success');
+            showToast('Notification test programmée (dans 2 s).', 'success');
           } catch (e) {
+            console.warn('Erreur notification test native :', e);
             showToast('Impossible de planifier la notification test.', 'error');
           }
           return;
@@ -8665,14 +8716,35 @@ Merci;Thank you"
 
         const tr = (s) => (window.nfI18n ? window.nfI18n.t(s) : s);
         const accent = getComputedStyle(document.documentElement).getPropertyValue('--nf-accent').trim() || '#622013';
+        normalizeDailyStats(appState.data?.stats);
+        const activeDays = Array.isArray(appState.data?.stats?.activeDays) ? appState.data.stats.activeDays : [];
+        const activeSet = new Set(activeDays);
+        const todayKey = getLocalDateKey(now);
+        const daysShort = window.nfI18n ? window.nfI18n.getDaysShort() : ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+        const last7Days = [];
+        for (let offset = 6; offset >= 0; offset--) {
+          const dt = new Date(now);
+          dt.setDate(dt.getDate() - offset);
+          const key = getLocalDateKey(dt);
+          const dow = (dt.getDay() + 6) % 7; // 0 = lundi .. 6 = dimanche
+          last7Days.push({
+            label: daysShort[dow] || '·',
+            active: activeSet.has(key),
+            today: offset === 0,
+          });
+        }
         return {
-          version: 1,
+          version: 2,
           updatedAt: now,
           lang: window.nfI18n ? window.nfI18n.getLang() : 'fr',
           dark: getCurrentTheme() === 'dark',
           accent,
           dueTotal,
           streak: Number(appState.data?.stats?.streak || 0),
+          reviewedToday: Number(appState.data?.stats?.reviewedToday || 0),
+          dailyGoal: Number(appState.data?.profile?.goal || 1),
+          litToday: activeSet.has(todayKey),
+          last7Days,
           defaultMode: prefs.mode,
           defaultDeckId: prefs.deckId,
           labels: {
@@ -8684,6 +8756,9 @@ Merci;Thank you"
             allDone: tr('Tout est à jour'),
             empty: tr('Paquet vide'),
             dueSuffix: tr('à réviser'),
+            streak: tr('Ma série'),
+            today: tr('aujourd’hui'),
+            dayShort: tr('j'),
           },
           decks,
         };
@@ -8746,6 +8821,10 @@ Merci;Thank you"
           pendingLaunch = req;
           return;
         }
+        if (req.mode === 'streak' || req.action === 'streak') {
+          openStreakModal();
+          return;
+        }
         const deck = pickDeckForTarget(req);
         if (!deck) {
           showToast('Créez d’abord un paquet avec des cartes pour réviser.', 'info');
@@ -8759,6 +8838,9 @@ Merci;Thank you"
         if (!urlStr) return null;
         try {
           const u = new URL(urlStr, location.origin);
+          if (u.protocol === 'com.nojiflow.app:' && (u.host === 'streak' || u.pathname.includes('streak'))) {
+            return { mode: 'streak', deckId: '' };
+          }
           const isStudyHost = u.protocol === 'com.nojiflow.app:' && (u.host === 'study' || u.pathname.includes('study'));
           const studyParam = u.searchParams.get('study');
           const modeParam = u.searchParams.get('mode');
@@ -8800,6 +8882,7 @@ Merci;Thank you"
               <div class="min-w-0 flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-light-accent dark:bg-dark-accent shrink-0"></span>
                 <span class="text-xs font-bold truncate" ${deck ? 'data-no-i18n' : ''}>${escapeHtml(deck ? deck.name : 'NojiFlow Widget')}</span>
+                <span class="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${(appState.data?.stats?.activeDays || []).includes(getLocalDateKey()) ? 'bg-orange-500/15 text-orange-600 dark:text-amber-400' : 'bg-light-subtle dark:bg-dark-subtle text-light-muted dark:text-dark-muted'} shrink-0 tabular-nums" title="Jours de série">${Number(appState.data?.stats?.streak || 0)}j</span>
                 ${deck ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-light-accent/10 text-light-accent dark:bg-dark-accent/15 dark:text-dark-accent shrink-0">${counts.totalDue > 0 ? `${counts.totalDue} due` : 'Libre'}</span>` : ''}
               </div>
               <div class="flex items-center gap-1 shrink-0">

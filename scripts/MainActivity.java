@@ -42,6 +42,7 @@ public class MainActivity extends BridgeActivity {
                             SharedPreferences prefs = getSharedPreferences(NojiFlowWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE);
                             prefs.edit().putString(NojiFlowWidgetProvider.KEY_SNAPSHOT, json).apply();
                             NojiFlowWidgetProvider.refreshAllWidgets(MainActivity.this);
+                            NojiFlowStreakWidgetProvider.refreshAllWidgets(MainActivity.this);
                         } catch (Exception ignored) {}
                     }
                 }, "NojiFlowAndroidWidget");
@@ -93,14 +94,17 @@ public class MainActivity extends BridgeActivity {
         Uri data = intent.getData();
         if (mode == null && data != null && "com.nojiflow.app".equals(data.getScheme())) {
             String host = data.getHost();
-            if ("study".equals(host)) {
+            if ("streak".equals(host)) {
+                mode = "streak";
+                deckId = "";
+            } else if ("study".equals(host)) {
                 deckId = data.getQueryParameter("deckId");
                 String qMode = data.getQueryParameter("mode");
                 mode = (deckId != null && !deckId.isEmpty() && !"random".equals(qMode)) ? "specific" : "random";
             }
         }
         if (mode != null) {
-            String safeMode = "specific".equals(mode) ? "specific" : "random";
+            String safeMode = "streak".equals(mode) ? "streak" : ("specific".equals(mode) ? "specific" : "random");
             String safeDeckId = (deckId != null && deckId.matches("^[A-Za-z0-9_-]{1,128}$")) ? deckId : "";
             if ("specific".equals(safeMode) && safeDeckId.isEmpty()) {
                 safeMode = "random";

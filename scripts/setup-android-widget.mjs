@@ -65,5 +65,30 @@ if (!manifest.includes('NojiFlowWidgetProvider')) {
   );
 }
 
+if (!manifest.includes('android:host="streak"')) {
+  manifest = manifest.replace(
+    '<data android:scheme="com.nojiflow.app" android:host="study" />',
+    '<data android:scheme="com.nojiflow.app" android:host="study" />\n                <data android:scheme="com.nojiflow.app" android:host="streak" />'
+  );
+}
+
+if (!manifest.includes('NojiFlowStreakWidgetProvider')) {
+  manifest = manifest.replace(
+    '</application>',
+    `        <receiver
+            android:name=".NojiFlowStreakWidgetProvider"
+            android:exported="true"
+            android:label="NojiFlow — Série 🔥">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nojiflow_streak_widget_info" />
+        </receiver>
+    </application>`
+  );
+}
+
 writeFileSync(manifestPath, manifest);
 console.log(`Widget Android configuré dans ${androidDir}`);

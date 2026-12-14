@@ -22,7 +22,13 @@
       ]
     },
     "LocalNotifications": {
-      "iconColor": "#622013"
+      "iconColor": "#622013",
+      "sound": "nojiflow_notif.mp3",
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
   }
 }

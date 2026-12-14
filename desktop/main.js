@@ -284,7 +284,7 @@ ipcMain.on('nf-notify', (event, payload) => {
       title,
       body,
       icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
-      silent: Boolean(payload?.silent),
+      silent: payload?.silent === true,
     });
     n.on('click', () => {
       if (mainWindow && !mainWindow.isDestroyed()) {

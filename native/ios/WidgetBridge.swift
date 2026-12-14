@@ -64,7 +64,7 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
     func handleDeepLink(_ url: URL, rootViewController: UIViewController?) -> Bool {
         guard url.scheme == "com.nojiflow.app",
               let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              comps.host == "study" else {
+              (comps.host == "study" || comps.host == "streak") else {
             return false
         }
         let items = comps.queryItems ?? []
@@ -72,7 +72,12 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
         let isValidDeckId = rawDeckId.count <= 128 && rawDeckId.range(of: "^[A-Za-z0-9_-]*$", options: .regularExpression) != nil
         let deckId = isValidDeckId ? rawDeckId : ""
         let modeParam = items.first(where: { $0.name == "mode" })?.value
-        let mode = (!deckId.isEmpty && modeParam != "random") ? "specific" : "random"
+        let mode: String
+        if comps.host == "streak" {
+            mode = "streak"
+        } else {
+            mode = (!deckId.isEmpty && modeParam != "random") ? "specific" : "random"
+        }
 
         if let data = try? JSONSerialization.data(withJSONObject: ["mode": mode, "deckId": deckId], options: []),
            let rawPayload = String(data: data, encoding: .utf8) {

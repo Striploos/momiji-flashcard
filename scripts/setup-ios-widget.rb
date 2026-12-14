@@ -16,6 +16,8 @@ FileUtils.mkdir_p(widget_dir)
 
 FileUtils.cp(File.join(root, 'native', 'ios', 'WidgetBridge.swift'), File.join(app_src_dir, 'WidgetBridge.swift'))
 FileUtils.cp(File.join(root, 'native', 'ios', 'App.entitlements'), File.join(app_src_dir, 'App.entitlements'))
+notif_wav_src = File.join(root, 'native', 'ios', 'nojiflow_notif.wav')
+FileUtils.cp(notif_wav_src, File.join(app_src_dir, 'nojiflow_notif.wav')) if File.exist?(notif_wav_src)
 FileUtils.cp(File.join(root, 'native', 'ios', 'NojiFlowWidget', 'NojiFlowWidget.swift'), File.join(widget_dir, 'NojiFlowWidget.swift'))
 FileUtils.cp(File.join(root, 'native', 'ios', 'NojiFlowWidget', 'NojiFlowWidget.entitlements'), File.join(widget_dir, 'NojiFlowWidget.entitlements'))
 FileUtils.cp(File.join(root, 'native', 'ios', 'NojiFlowWidget', 'Info.plist'), File.join(widget_dir, 'Info.plist'))
@@ -41,9 +43,13 @@ unless app_group.files.any? { |f| f.path == 'WidgetBridge.swift' }
   app_target.source_build_phase.add_file_reference(bridge_ref)
 end
 
-# Ajouter App.entitlements au groupe App et dans les build settings
+# Ajouter App.entitlements et le son de notification WAV au groupe App
 unless app_group.files.any? { |f| f.path == 'App.entitlements' }
   app_group.new_file('App.entitlements')
+end
+if File.exist?(File.join(app_src_dir, 'nojiflow_notif.wav')) && !app_group.files.any? { |f| f.path == 'nojiflow_notif.wav' }
+  wav_ref = app_group.new_file('nojiflow_notif.wav')
+  app_target.resources_build_phase.add_file_reference(wav_ref)
 end
 
 app_bundle_id = nil

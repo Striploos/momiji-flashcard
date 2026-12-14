@@ -13,6 +13,15 @@ struct NojiWidgetLabels: Codable, Sendable {
     var allDone: String?
     var empty: String?
     var dueSuffix: String?
+    var streak: String?
+    var today: String?
+    var dayShort: String?
+}
+
+struct NojiStreakDay: Codable, Sendable {
+    let label: String
+    let active: Bool
+    let today: Bool
 }
 
 struct NojiWidgetCard: Codable, Identifiable, Sendable {
@@ -35,6 +44,10 @@ struct NojiWidgetSnapshot: Codable, Sendable {
     let lang: String?
     let dueTotal: Int?
     let streak: Int?
+    let reviewedToday: Int?
+    let dailyGoal: Int?
+    let litToday: Bool?
+    let last7Days: [NojiStreakDay]?
     let defaultMode: String?
     let defaultDeckId: String?
     let labels: NojiWidgetLabels?
@@ -661,9 +674,279 @@ struct NojiFlowStudyWidget: Widget {
     }
 }
 
+// MARK: - Widget Série / Flamme (Streak)
+
+struct NojiStreakEntry: TimelineEntry {
+    let date: Date
+    let streak: Int
+    let reviewedToday: Int
+    let dailyGoal: Int
+    let litToday: Bool
+    let last7Days: [NojiStreakDay]
+    let labelStreak: String
+    let labelToday: String
+
+    var streakURL: URL {
+        URL(string: "com.nojiflow.app://streak")!
+    }
+}
+
+struct NojiStreakProvider: TimelineProvider {
+    func placeholder(in context: Context) -> NojiStreakEntry {
+        NojiStreakEntry(
+            date: Date(),
+            streak: 7,
+            reviewedToday: 12,
+            dailyGoal: 10,
+            litToday: true,
+            last7Days: [
+                NojiStreakDay(label: "L", active: true, today: false),
+                NojiStreakDay(label: "M", active: true, today: false),
+                NojiStreakDay(label: "M", active: true, today: false),
+                NojiStreakDay(label: "J", active: true, today: false),
+                NojiStreakDay(label: "V", active: true, today: false),
+                NojiStreakDay(label: "S", active: true, today: false),
+                NojiStreakDay(label: "D", active: true, today: true),
+            ],
+            labelStreak: "Ma série",
+            labelToday: "aujourd’hui"
+        )
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (NojiStreakEntry) -> Void) {
+        completion(buildEntry())
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<NojiStreakEntry>) -> Void) {
+        let entry = buildEntry()
+        let nextRefresh = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date().addingTimeInterval(1800)
+        completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
+    }
+
+    private func buildEntry() -> NojiStreakEntry {
+        let snap = NojiWidgetSharedStore.loadSnapshot()
+        let days = snap?.last7Days ?? []
+        return NojiStreakEntry(
+            date: Date(),
+            streak: snap?.streak ?? 0,
+            reviewedToday: snap?.reviewedToday ?? 0,
+            dailyGoal: max(1, snap?.dailyGoal ?? 1),
+            litToday: snap?.litToday ?? false,
+            last7Days: days,
+            labelStreak: snap?.labels?.streak ?? "Ma série",
+            labelToday: snap?.labels?.today ?? "aujourd’hui"
+        )
+    }
+}
+
+struct NojiStreakWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var scheme
+    let entry: NojiStreakEntry
+
+    private var bgColor: Color {
+        scheme == .dark ? Color(red: 0.086, green: 0.075, blue: 0.067) : Color(red: 0.980, green: 0.973, blue: 0.961)
+    }
+    private var cardBg: Color {
+        scheme == .dark ? Color(red: 0.137, green: 0.118, blue: 0.106) : Color.white
+    }
+    private var primaryText: Color {
+        scheme == .dark ? Color(red: 0.96, green: 0.94, blue: 0.92) : Color(red: 0.114, green: 0.098, blue: 0.086)
+    }
+    private var mutedText: Color {
+        scheme == .dark ? Color(red: 0.66, green: 0.62, blue: 0.59) : Color(red: 0.43, green: 0.40, blue: 0.37)
+    }
+    private var flameColor: Color {
+        entry.litToday ? Color(red: 0.976, green: 0.451, blue: 0.086) : mutedText
+    }
+    private var progressRatio: Double {
+        min(1.0, Double(entry.reviewedToday) / Double(max(1, entry.dailyGoal)))
+    }
+
+    var body: some View {
+        Group {
+            switch family {
+            case .accessoryCircular:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    VStack(spacing: 1) {
+                        Image(systemName: entry.litToday ? "flame.fill" : "flame")
+                            .font(.system(size: 16, weight: .bold))
+                        Text("\(entry.streak)")
+                            .font(.system(size: 16, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                    }
+                }
+            case .accessoryRectangular:
+                HStack(spacing: 8) {
+                    Image(systemName: entry.litToday ? "flame.fill" : "flame")
+                        .font(.system(size: 24, weight: .bold))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(entry.streak) \(entry.streak > 1 ? "jours" : "jour")")
+                            .font(.headline.weight(.bold))
+                            .monospacedDigit()
+                        Text("\(entry.reviewedToday)/\(entry.dailyGoal) \(entry.labelToday)")
+                            .font(.caption2)
+                            .opacity(0.85)
+                    }
+                }
+            case .systemMedium:
+                mediumStreakView
+            default:
+                smallStreakView
+            }
+        }
+        .containerBackground(for: .widget) {
+            if family == .accessoryCircular || family == .accessoryRectangular {
+                Color.clear
+            } else {
+                bgColor
+            }
+        }
+        .widgetURL(entry.streakURL)
+    }
+
+    private var smallStreakView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                ZStack {
+                    Circle()
+                        .fill(flameColor.opacity(entry.litToday ? 0.16 : 0.12))
+                        .frame(width: 36, height: 36)
+                    Image(systemName: entry.litToday ? "flame.fill" : "flame")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(flameColor)
+                }
+                Spacer(minLength: 0)
+                Text("NojiFlow")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(mutedText)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(entry.streak)")
+                    .font(.system(size: 38, weight: .heavy, design: .rounded))
+                    .foregroundStyle(primaryText)
+                    .monospacedDigit()
+                Text(entry.streak > 1 ? "jours" : "jour")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(mutedText)
+            }
+
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(entry.litToday ? Color(red: 0.976, green: 0.451, blue: 0.086) : mutedText.opacity(0.4))
+                    .frame(width: 6, height: 6)
+                Text("\(entry.reviewedToday)/\(entry.dailyGoal) \(entry.labelToday)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(mutedText)
+                    .lineLimit(1)
+            }
+        }
+        .padding(2)
+    }
+
+    private var mediumStreakView: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(flameColor.opacity(entry.litToday ? 0.16 : 0.12))
+                        .frame(width: 48, height: 48)
+                    Image(systemName: entry.litToday ? "flame.fill" : "flame")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(flameColor)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.labelStreak)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(mutedText)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text("\(entry.streak)")
+                            .font(.system(size: 32, weight: .heavy, design: .rounded))
+                            .foregroundStyle(primaryText)
+                            .monospacedDigit()
+                        Text(entry.streak > 1 ? "jours de flamme" : "jour de flamme")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(mutedText)
+                    }
+                }
+
+                Spacer(minLength: 4)
+
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("\(entry.reviewedToday)/\(entry.dailyGoal)")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundStyle(entry.litToday ? flameColor : primaryText)
+                        .monospacedDigit()
+                    Text(entry.labelToday)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(mutedText)
+                }
+            }
+
+            if !entry.last7Days.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(Array(entry.last7Days.enumerated()), id: \.offset) { _, day in
+                        VStack(spacing: 4) {
+                            ZStack {
+                                Circle()
+                                    .fill(day.active ? Color(red: 0.976, green: 0.451, blue: 0.086).opacity(0.18) : cardBg)
+                                    .frame(width: 28, height: 28)
+                                if day.active {
+                                    Image(systemName: "flame.fill")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(Color(red: 0.976, green: 0.451, blue: 0.086))
+                                } else {
+                                    Circle()
+                                        .stroke(mutedText.opacity(day.today ? 0.8 : 0.3), lineWidth: day.today ? 1.5 : 1)
+                                        .frame(width: 10, height: 10)
+                                }
+                            }
+                            Text(day.label)
+                                .font(.system(size: 10, weight: day.today ? .bold : .medium))
+                                .foregroundStyle(day.today ? primaryText : mutedText)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(.vertical, 6)
+                .padding(.horizontal, 6)
+                .background(cardBg.opacity(0.75), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(cardBg)
+                        Capsule().fill(flameColor).frame(width: max(8, geo.size.width * progressRatio))
+                    }
+                }
+                .frame(height: 8)
+            }
+        }
+        .padding(2)
+    }
+}
+
+struct NojiFlowStreakWidget: Widget {
+    let kind: String = "NojiFlowStreakWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: NojiStreakProvider()) { entry in
+            NojiStreakWidgetView(entry: entry)
+        }
+        .configurationDisplayName("NojiFlow — Série 🔥")
+        .description("Affichez votre série de révision et votre nombre de jours de flamme.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
+    }
+}
+
 @main
 struct NojiFlowWidgetBundle: WidgetBundle {
     var body: some Widget {
         NojiFlowStudyWidget()
+        NojiFlowStreakWidget()
     }
 }
