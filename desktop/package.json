@@ -35,12 +35,22 @@
     "linux": {
       "target": [
         "AppImage",
-        "deb"
+        "deb",
+        "pacman"
       ],
       "icon": "assets/icon.png",
       "category": "Education",
       "maintainer": "Striploos <jeremy.cardoso@icloud.com>",
       "artifactName": "NojiFlow-Linux-${arch}.${ext}"
+    },
+    "pacman": {
+      "depends": [
+        "gtk3",
+        "nss",
+        "libxss",
+        "libnotify",
+        "xdg-utils"
+      ]
     },
     "mac": {
       "target": [

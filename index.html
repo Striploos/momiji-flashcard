@@ -7228,6 +7228,7 @@ Merci;Thank you"
           macos: findAsset(/\.dmg$/i),
           linuxAppImage: findAsset(/\.AppImage$/i),
           linuxDeb: findAsset(/\.deb$/i),
+          linuxPacman: findAsset(/\.pacman$/i),
         };
         return cachedDesktopRelease;
       } catch (e) {
@@ -7258,12 +7259,15 @@ Merci;Thank you"
           {
             id: 'linux',
             name: 'Linux',
-            desc: 'AppImage universel ou paquet Debian/Ubuntu (.deb)',
-            url: rel?.linuxAppImage || rel?.linuxDeb || fallback,
-            secondaryUrl: rel?.linuxAppImage && rel?.linuxDeb ? rel.linuxDeb : null,
-            secondaryLabel: '.deb',
-            primaryLabel: rel?.linuxAppImage ? '.AppImage' : 'Télécharger',
-            direct: Boolean(rel?.linuxAppImage || rel?.linuxDeb),
+            desc: 'AppImage universel, Debian/Ubuntu (.deb) ou Arch Linux (.pacman)',
+            url: rel?.linuxAppImage || rel?.linuxPacman || rel?.linuxDeb || fallback,
+            primaryLabel: rel?.linuxAppImage ? '.AppImage' : rel?.linuxPacman ? 'Arch (.pacman)' : 'Télécharger',
+            extraLinks: [
+              rel?.linuxPacman && rel?.linuxAppImage ? { url: rel.linuxPacman, label: 'Arch (.pacman)' } : null,
+              rel?.linuxDeb && (rel?.linuxAppImage || rel?.linuxPacman) ? { url: rel.linuxDeb, label: '.deb' } : null,
+            ].filter(Boolean),
+            archUrl: rel?.linuxPacman || null,
+            direct: Boolean(rel?.linuxAppImage || rel?.linuxDeb || rel?.linuxPacman),
           },
         ];
         // Mettre le système détecté en premier
@@ -7284,25 +7288,38 @@ Merci;Thank you"
               ${platforms
                 .map((p) => {
                   const isCurrent = p.id === os;
+                  const archFile = p.archUrl ? decodeURIComponent(p.archUrl.split('/').pop() || 'NojiFlow-Linux.pacman') : 'NojiFlow-Linux-x64.pacman';
+                  const archCmd = p.archUrl ? `curl -fLO "${p.archUrl}" && sudo pacman -U "${archFile}"` : '';
                   return `
-                  <div class="rounded-2xl p-3.5 border ${isCurrent ? 'border-light-accent dark:border-dark-accent bg-light-accent/5 dark:bg-dark-accent/10' : 'border-light-border dark:border-dark-border bg-light-bg/60 dark:bg-dark-bg/60'} flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-2">
-                        <span class="text-sm font-semibold">${p.name}</span>
-                        ${isCurrent ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/15 text-light-accent dark:bg-dark-accent/20 dark:text-dark-accent">Votre PC</span>' : ''}
+                  <div class="rounded-2xl p-3.5 border ${isCurrent ? 'border-light-accent dark:border-dark-accent bg-light-accent/5 dark:bg-dark-accent/10' : 'border-light-border dark:border-dark-border bg-light-bg/60 dark:bg-dark-bg/60'}">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                          <span class="text-sm font-semibold">${p.name}</span>
+                          ${isCurrent ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/15 text-light-accent dark:bg-dark-accent/20 dark:text-dark-accent">Votre PC</span>' : ''}
+                        </div>
+                        <div class="text-xs text-light-muted dark:text-dark-muted mt-0.5">${p.desc}</div>
                       </div>
-                      <div class="text-xs text-light-muted dark:text-dark-muted mt-0.5">${p.desc}</div>
+                      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        ${(p.extraLinks || [])
+                          .map(
+                            (lnk) =>
+                              `<a href="${escapeHtml(appendUtmToUrl(lnk.url))}" target="_blank" rel="noopener noreferrer" class="nf-press px-2.5 py-2 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">${escapeHtml(lnk.label)}</a>`
+                          )
+                          .join('')}
+                        <a href="${escapeHtml(appendUtmToUrl(p.url))}" target="_blank" rel="noopener noreferrer" class="nf-press px-3.5 py-2 rounded-xl text-xs font-semibold ${isCurrent ? 'text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover' : 'border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'} transition-colors">
+                          ${p.primaryLabel || (p.direct ? 'Télécharger' : 'Voir les versions')}
+                        </a>
+                      </div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      ${
-                        p.secondaryUrl
-                          ? `<a href="${escapeHtml(appendUtmToUrl(p.secondaryUrl))}" target="_blank" rel="noopener noreferrer" class="nf-press px-2.5 py-2 rounded-xl text-xs font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors">${p.secondaryLabel}</a>`
-                          : ''
-                      }
-                      <a href="${escapeHtml(appendUtmToUrl(p.url))}" target="_blank" rel="noopener noreferrer" class="nf-press px-3.5 py-2 rounded-xl text-xs font-semibold ${isCurrent ? 'text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover' : 'border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'} transition-colors">
-                        ${p.primaryLabel || (p.direct ? 'Télécharger' : 'Voir les versions')}
-                      </a>
-                    </div>
+                    ${
+                      archCmd
+                        ? `<div class="mt-2.5 pt-2.5 border-t border-light-border/60 dark:border-dark-border/60 flex items-center justify-between gap-2">
+                            <code class="text-[11px] font-mono text-light-muted dark:text-dark-muted truncate select-all" data-no-i18n>${escapeHtml(archCmd)}</code>
+                            <button type="button" data-copy-arch-cmd class="nf-press px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle shrink-0 transition-colors">Copier</button>
+                          </div>`
+                        : ''
+                    }
                   </div>`;
                 })
                 .join('')}
@@ -7313,6 +7330,28 @@ Merci;Thank you"
             </div>
           </div>
         `);
+        const copyArchBtn = document.querySelector('[data-copy-arch-cmd]');
+        if (copyArchBtn && rel?.linuxPacman) {
+          const archFile = decodeURIComponent(rel.linuxPacman.split('/').pop() || 'NojiFlow-Linux.pacman');
+          const archCmd = `curl -fLO "${rel.linuxPacman}" && sudo pacman -U "${archFile}"`;
+          copyArchBtn.addEventListener('click', async () => {
+            let copied = false;
+            try {
+              if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(archCmd);
+                copied = true;
+              }
+            } catch (e) {}
+            if (!copied) copied = copyTextToClipboard(archCmd);
+            if (copied) {
+              window.nfSound?.play('success');
+              const prev = copyArchBtn.textContent;
+              copyArchBtn.textContent = 'Copié';
+              showToast('Commande Arch Linux copiée.', 'success');
+              setTimeout(() => { copyArchBtn.textContent = prev; }, 1600);
+            }
+          });
+        }
       };
 
       renderModal(cachedDesktopRelease);

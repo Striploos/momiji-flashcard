@@ -26,6 +26,7 @@ Les dernières versions compilées sont mises à jour automatiquement à chaque 
 | **iPhone & iPad** | `.ipa` (avec WidgetKit) | [NojiFlow.ipa (Release)](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow.ipa) · [Fichier dans le dépôt](NojiFlow.ipa) | Dépôt Git + Release |
 | **Android** | `.apk` (avec AppWidget) | [NojiFlow.apk (Release)](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow.apk) · [Fichier dans le dépôt](NojiFlow.apk) | Dépôt Git + Release |
 | **Linux** | `.AppImage` | [NojiFlow-Linux-x86_64.AppImage](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-Linux-x86_64.AppImage) | Dernière Release |
+| **Linux (Arch / Manjaro)** | `.pacman` | [NojiFlow-Linux-x64.pacman](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-Linux-x64.pacman) (`sudo pacman -U`) | Dernière Release |
 | **Linux (Debian/Ubuntu)** | `.deb` | [NojiFlow-Linux-amd64.deb](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-Linux-amd64.deb) | Dernière Release |
 | **macOS** | `.dmg` (Apple Silicon & Intel) | [NojiFlow-macOS-universal.dmg](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-macOS-universal.dmg) | Dernière Release |
 | **Windows** | `.exe` (Installeur x64) | [NojiFlow-Windows-x64.exe](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-Windows-x64.exe) | Dernière Release |
