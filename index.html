@@ -1157,11 +1157,12 @@
       }
     }
 
-    /** Retourne la date locale au format YYYY-MM-DD */
+    /** Retourne la date locale au format YYYY-MM-DD (accepte Date ou timestamp ms) */
     function getLocalDateKey(date = new Date()) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
+      const dt = date instanceof Date ? date : new Date(date);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
     }
 
@@ -8709,7 +8710,7 @@ Merci;Thank you"
         normalizeDailyStats(appState.data?.stats);
         const activeDays = Array.isArray(appState.data?.stats?.activeDays) ? appState.data.stats.activeDays : [];
         const activeSet = new Set(activeDays);
-        const todayKey = getLocalDateKey(now);
+        const todayKey = getLocalDateKey(new Date(now));
         const daysShort = window.nfI18n ? window.nfI18n.getDaysShort() : ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
         const last7Days = [];
         for (let offset = 6; offset >= 0; offset--) {
