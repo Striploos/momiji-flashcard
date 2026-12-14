@@ -3049,6 +3049,7 @@
                 };
                 normalizeDailyStats(appState.data.stats);
                 updateHeaderStats();
+                window.nfWidget?.syncDebounced();
               }
               const fJson = JSON.stringify(appState.data.folders);
               appState.data.folders = Array.isArray(data.folders) ? data.folders : [];
@@ -3440,7 +3441,6 @@
       if (cloud.dropdownView === 'notifications' && window.nfNotif) {
         const p = window.nfNotif.getPrefs();
         const decks = appState.data.decks || [];
-        const slotsPreview = window.nfNotif.previewSlots(p);
         const hourOpts = (sel, minH, maxH) => {
           let html = '';
           for (let h = minH; h <= maxH; h++) {
@@ -3460,10 +3460,7 @@
             </div>
 
             <div class="flex items-center justify-between gap-2 px-1">
-              <div class="min-w-0">
-                <div class="text-xs font-semibold">Rappels de révision</div>
-                <div class="text-[11px] text-light-muted dark:text-dark-muted">${p.enabled ? 'Activés — désactivables en 1 clic' : 'Désactivés'}</div>
-              </div>
+              <div class="text-xs font-semibold">Rappels de révision</div>
               <button id="nf-notif-enabled" type="button" role="switch" aria-checked="${p.enabled ? 'true' : 'false'}" class="nf-switch"></button>
             </div>
 
@@ -3471,13 +3468,11 @@
               <div>
                 <div class="text-[11px] font-semibold text-light-muted dark:text-dark-muted mb-1.5">Mode de rappel</div>
                 <div class="grid grid-cols-1 gap-1.5">
-                  <button type="button" data-notif-mode="daily" class="nf-press text-left p-2.5 rounded-xl border text-xs transition-colors ${p.mode === 'daily' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
-                    <div class="font-semibold">Rappels quotidiens (par défaut)</div>
-                    <div class="text-[11px] text-light-muted dark:text-dark-muted mt-0.5">2 à 4 fois par jour entre ${p.startHour}h et ${p.endHour}h sur un paquet à réviser.</div>
+                  <button type="button" data-notif-mode="daily" class="nf-press text-left p-2.5 rounded-xl border text-xs font-semibold transition-colors ${p.mode === 'daily' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                    Rappels quotidiens
                   </button>
-                  <button type="button" data-notif-mode="immediate" class="nf-press text-left p-2.5 rounded-xl border text-xs transition-colors ${p.mode === 'immediate' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
-                    <div class="font-semibold">Dès qu’il y a des cartes à réviser</div>
-                    <div class="text-[11px] text-light-muted dark:text-dark-muted mt-0.5">Envoie une alerte dès qu’une carte devient due.</div>
+                  <button type="button" data-notif-mode="immediate" class="nf-press text-left p-2.5 rounded-xl border text-xs font-semibold transition-colors ${p.mode === 'immediate' ? 'border-light-accent dark:border-dark-accent bg-light-accent/10 dark:bg-dark-accent/15' : 'border-light-border dark:border-dark-border hover:bg-light-subtle dark:hover:bg-dark-subtle'}">
+                    Dès qu’il y a des cartes à réviser
                   </button>
                 </div>
               </div>
@@ -3486,10 +3481,7 @@
                 p.mode === 'daily'
                   ? `
                 <div>
-                  <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[11px] font-semibold text-light-muted dark:text-dark-muted">Fréquence par jour</span>
-                    <span class="text-[11px] font-semibold tabular-nums">${p.dailyCount} fois / jour</span>
-                  </div>
+                  <div class="text-[11px] font-semibold text-light-muted dark:text-dark-muted mb-1.5">Fréquence par jour</div>
                   <div class="grid grid-cols-3 gap-1.5">
                     ${[2, 3, 4]
                       .map(
@@ -3497,7 +3489,6 @@
                       )
                       .join('')}
                   </div>
-                  <p class="text-[11px] text-light-muted dark:text-dark-muted mt-1.5">Créneaux prévus : ${escapeHtml(slotsPreview)}</p>
                 </div>
               `
                   : `
@@ -3516,7 +3507,7 @@
                   </select>
                 </label>
                 <label class="text-[11px] text-light-muted dark:text-dark-muted">
-                  <span class="block font-semibold mb-1">Jusqu’à (max)</span>
+                  <span class="block font-semibold mb-1">Jusqu’à</span>
                   <select id="nf-notif-end" class="w-full py-1.5 px-2 rounded-lg text-xs bg-light-card dark:bg-dark-subtle border border-light-border dark:border-dark-border text-light-text dark:text-dark-text">
                     ${hourOpts(p.endHour, 12, 23)}
                   </select>
@@ -3529,7 +3520,7 @@
                 <label class="block text-[11px] text-light-muted dark:text-dark-muted">
                   <span class="block font-semibold mb-1">Paquet rappelé</span>
                   <select id="nf-notif-deck" class="w-full py-1.5 px-2 rounded-lg text-xs bg-light-card dark:bg-dark-subtle border border-light-border dark:border-dark-border text-light-text dark:text-dark-text">
-                    <option value="auto" ${p.deckId === 'auto' ? 'selected' : ''}>Automatique (un paquet à réviser)</option>
+                    <option value="auto" ${p.deckId === 'auto' ? 'selected' : ''}>Automatique</option>
                     ${decks.map((d) => `<option value="${escapeHtml(d.id)}" ${p.deckId === d.id ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('')}
                   </select>
                 </label>
@@ -5987,6 +5978,7 @@ Merci;Thank you"
       const fl = document.getElementById('header-flame');
       if (fl) { fl.setAttribute('fill', lit ? 'currentColor' : 'none'); fl.style.color = lit ? '#f97316' : '#a3a3a3'; }
       if (streakEl) streakEl.style.color = lit ? '' : '#a3a3a3';
+      if (appState.ready) window.nfWidget?.syncDebounced();
     }
     let nfLastViewKey = '';
     function renderApp() {
@@ -8765,7 +8757,11 @@ Merci;Thank you"
       }
 
       function syncNow() {
-        if (!appState.ready) return;
+        const hasData =
+          appState.ready ||
+          Number(appState.data?.stats?.streak || 0) > 0 ||
+          (Array.isArray(appState.data?.decks) && appState.data.decks.length > 0);
+        if (!hasData) return;
         try {
           const snap = buildSnapshot();
           const json = JSON.stringify(snap);
@@ -8985,8 +8981,14 @@ Merci;Thank you"
               const parsed = parseDeepLinkUrl(data?.url);
               if (parsed) launchStudy(parsed);
             });
+            capApp.addListener('appStateChange', (state) => {
+              if (state && state.isActive) syncDebounced();
+            });
           }
         } catch (e) {}
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') syncDebounced();
+        });
       }
 
       function onAppReady() {

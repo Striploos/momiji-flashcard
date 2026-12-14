@@ -13,12 +13,45 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
     private weak var lastWebView: WKWebView?
     private var pendingLaunchPayload: String?
 
-    static var appGroupId: String {
-        if let groups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String],
-           let first = groups.first, !first.isEmpty {
-            return first
+    private static func readProvisioningAppGroups(from bundle: Bundle) -> [String] {
+        guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let raw = String(data: data, encoding: .isoLatin1),
+              let startRange = raw.range(of: "<plist"),
+              let endRange = raw.range(of: "</plist>") else {
+            return []
         }
-        return "group.com.nojiflow.app"
+        let plistStr = String(raw[startRange.lowerBound..<endRange.upperBound])
+        guard let plistData = plistStr.data(using: .utf8),
+              let dict = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any],
+              let entitlements = dict["Entitlements"] as? [String: Any],
+              let groups = entitlements["com.apple.security.application-groups"] as? [String] else {
+            return []
+        }
+        return groups
+    }
+
+    static var appGroupId: String {
+        var candidates: [String] = []
+        if let bid = Bundle.main.bundleIdentifier, !bid.isEmpty {
+            let mainBid = bid.hasSuffix(".widget") ? String(bid.dropLast(".widget".count)) : bid
+            candidates.append("group.\(mainBid)")
+        }
+        let provGroups = readProvisioningAppGroups(from: Bundle.main)
+            .sorted { $0.count < $1.count }
+        candidates.append(contentsOf: provGroups)
+        if let altGroups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+            candidates.append(contentsOf: altGroups)
+        }
+        candidates.append("group.com.nojiflow.app")
+
+        var seen = Set<String>()
+        for group in candidates where !group.isEmpty && seen.insert(group).inserted {
+            if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil {
+                return group
+            }
+        }
+        return candidates.first(where: { !$0.isEmpty }) ?? "group.com.nojiflow.app"
     }
 
     func attach(to rootViewController: UIViewController?) {
@@ -33,10 +66,10 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
                 ucc.removeScriptMessageHandler(forName: "NojiFlowWidget")
                 ucc.add(self, name: "NojiFlowWidget")
                 self.attachedController = ucc
-                // Demande une synchro immédiate dès que le pont est connecté
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                    webView.evaluateJavaScript("window.nfWidget && window.nfWidget.syncNow();", completionHandler: nil)
-                }
+            }
+            // Demande une synchro dès l'attachement et à chaque retour au premier plan
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                webView.evaluateJavaScript("window.nfWidget && window.nfWidget.syncNow();", completionHandler: nil)
             }
             self.flushPendingLaunch()
         }
@@ -50,7 +83,12 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
               json.utf8.count <= 524_288 else {
             return
         }
-        if let defaults = UserDefaults(suiteName: Self.appGroupId) {
+        let groupId = Self.appGroupId
+        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
+            let fileURL = containerURL.appendingPathComponent("nojiflow_widget_snapshot.json")
+            try? json.data(using: .utf8)?.write(to: fileURL, options: [.atomic])
+        }
+        if let defaults = UserDefaults(suiteName: groupId) {
             defaults.set(json, forKey: "nojiflow_widget_snapshot")
             defaults.synchronize()
         }

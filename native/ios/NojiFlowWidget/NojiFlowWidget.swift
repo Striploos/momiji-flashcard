@@ -63,21 +63,62 @@ struct NojiWidgetCardState: Codable, Sendable {
 // MARK: - Stockage App Group (compatible App Store + plumesign ALTAppGroups)
 
 enum NojiWidgetSharedStore {
-    static var appGroupId: String {
-        if let groups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String],
-           let first = groups.first, !first.isEmpty {
-            return first
+    private static func readProvisioningAppGroups(from bundle: Bundle) -> [String] {
+        guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let raw = String(data: data, encoding: .isoLatin1),
+              let startRange = raw.range(of: "<plist"),
+              let endRange = raw.range(of: "</plist>") else {
+            return []
         }
+        let plistStr = String(raw[startRange.lowerBound..<endRange.upperBound])
+        guard let plistData = plistStr.data(using: .utf8),
+              let dict = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any],
+              let entitlements = dict["Entitlements"] as? [String: Any],
+              let groups = entitlements["com.apple.security.application-groups"] as? [String] else {
+            return []
+        }
+        return groups
+    }
+
+    static var appGroupId: String {
+        var candidates: [String] = []
+        if let bid = Bundle.main.bundleIdentifier, !bid.isEmpty {
+            let mainBid = bid.hasSuffix(".widget") ? String(bid.dropLast(".widget".count)) : bid
+            candidates.append("group.\(mainBid)")
+        }
+        let ownProv = readProvisioningAppGroups(from: Bundle.main)
+            .filter { !$0.contains(".widget.") }
+            .sorted { $0.count < $1.count }
+        candidates.append(contentsOf: ownProv)
+
         let bundleURL = Bundle.main.bundleURL
         if bundleURL.pathExtension == "appex" {
             let mainAppURL = bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-            if let mainBundle = Bundle(url: mainAppURL),
-               let groups = mainBundle.object(forInfoDictionaryKey: "ALTAppGroups") as? [String],
-               let first = groups.first, !first.isEmpty {
-                return first
+            if let mainBundle = Bundle(url: mainAppURL) {
+                if let mainBid = mainBundle.bundleIdentifier, !mainBid.isEmpty {
+                    candidates.append("group.\(mainBid)")
+                }
+                let mainProv = readProvisioningAppGroups(from: mainBundle)
+                    .sorted { $0.count < $1.count }
+                candidates.append(contentsOf: mainProv)
+                if let altGroups = mainBundle.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+                    candidates.append(contentsOf: altGroups)
+                }
             }
         }
-        return "group.com.nojiflow.app"
+        if let altGroups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+            candidates.append(contentsOf: altGroups)
+        }
+        candidates.append("group.com.nojiflow.app")
+
+        var seen = Set<String>()
+        for group in candidates where !group.isEmpty && seen.insert(group).inserted {
+            if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil {
+                return group
+            }
+        }
+        return candidates.first(where: { !$0.isEmpty }) ?? "group.com.nojiflow.app"
     }
 
     static var defaults: UserDefaults? {
@@ -85,7 +126,15 @@ enum NojiWidgetSharedStore {
     }
 
     static func loadSnapshot() -> NojiWidgetSnapshot? {
-        guard let raw = defaults?.string(forKey: "nojiflow_widget_snapshot"),
+        let groupId = appGroupId
+        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
+            let fileURL = containerURL.appendingPathComponent("nojiflow_widget_snapshot.json")
+            if let data = try? Data(contentsOf: fileURL),
+               let decoded = try? JSONDecoder().decode(NojiWidgetSnapshot.self, from: data) {
+                return decoded
+            }
+        }
+        guard let raw = UserDefaults(suiteName: groupId)?.string(forKey: "nojiflow_widget_snapshot"),
               let data = raw.data(using: .utf8) else {
             return nil
         }
