@@ -7218,24 +7218,28 @@ Merci;Thank you"
       const ua = navigator.userAgent || '';
       const plat = navigator.userAgentData?.platform || navigator.platform || '';
       const s = `${plat} ${ua}`;
+      if (/Android/i.test(ua)) return 'android';
       if (/Win/i.test(s)) return 'windows';
       if (/Mac/i.test(s)) return 'macos';
       if (/Linux|X11/i.test(s)) return 'linux';
       return 'other';
     }
 
-    function isDesktopWebBrowser() {
+    function isDownloadPromptEligible() {
       if (window.NojiFlowDesktop?.isDesktop) return false;
       if (window.Capacitor?.isNativePlatform?.()) return false;
       const ua = navigator.userAgent || '';
       if (/Electron/i.test(ua)) return false;
-      if (/Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile|Tablet/i.test(ua)) return false;
+      if (/iPhone|iPad|iPod/i.test(ua)) return false;
       // iPadOS s'annonce parfois comme Macintosh : vérifier les points tactiles
       if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return false;
+      const os = detectDesktopOS();
+      if (os === 'android') return true;
+      if (/IEMobile|Opera Mini|Mobile|Tablet/i.test(ua)) return false;
       if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches) {
         return false;
       }
-      return detectDesktopOS() !== 'other';
+      return os !== 'other';
     }
 
     async function fetchLatestDesktopRelease() {
@@ -7254,6 +7258,7 @@ Merci;Thank you"
           linuxAppImage: findAsset(/\.AppImage$/i),
           linuxDeb: findAsset(/\.deb$/i),
           linuxPacman: findAsset(/\.pacman$/i),
+          android: findAsset(/\.apk$/i),
         };
         return cachedDesktopRelease;
       } catch (e) {
@@ -7263,7 +7268,6 @@ Merci;Thank you"
 
     async function openDesktopDownloadModal() {
       const os = detectDesktopOS();
-      const osLabels = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
       const renderModal = (rel) => {
         const fallback = rel?.pageUrl || DESKTOP_RELEASES_URL;
         const platforms = [
@@ -7293,6 +7297,13 @@ Merci;Thank you"
             archUrl: rel?.linuxPacman || null,
             direct: Boolean(rel?.linuxAppImage || rel?.linuxDeb || rel?.linuxPacman),
           },
+          {
+            id: 'android',
+            name: 'Android',
+            url: rel?.android || 'https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow.apk',
+            primaryLabel: '.apk',
+            direct: true,
+          },
         ];
         // Mettre le système détecté en premier
         platforms.sort((a, b) => (a.id === os ? -1 : b.id === os ? 1 : 0));
@@ -7300,7 +7311,7 @@ Merci;Thank you"
         openModal(`
           <div class="p-6">
             <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-              <h3 class="text-xl">NojiFlow pour ordinateur${rel?.tag ? ` <span class="text-sm font-medium text-light-muted dark:text-dark-muted">${escapeHtml(rel.tag)}</span>` : ''}</h3>
+              <h3 class="text-xl">Télécharger NojiFlow${rel?.tag ? ` <span class="text-sm font-medium text-light-muted dark:text-dark-muted">${escapeHtml(rel.tag)}</span>` : ''}</h3>
               ${NF_MODAL_CLOSE_BTN}
             </div>
             <div class="space-y-2.5">
@@ -7314,7 +7325,7 @@ Merci;Thank you"
                     <div class="flex flex-wrap items-center justify-between gap-3">
                       <div class="flex items-center gap-2 min-w-0 flex-1">
                         <span class="text-sm font-semibold">${p.name}</span>
-                        ${isCurrent ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/15 text-light-accent dark:bg-dark-accent/20 dark:text-dark-accent">Votre PC</span>' : ''}
+                        ${isCurrent ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-light-accent/15 text-light-accent dark:bg-dark-accent/20 dark:text-dark-accent">${p.id === 'android' ? 'Votre appareil' : 'Votre PC'}</span>` : ''}
                       </div>
                       <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                         ${(p.extraLinks || [])
@@ -7379,9 +7390,9 @@ Merci;Thank you"
     }
 
     function initDesktopDownloadPrompt() {
-      if (!isDesktopWebBrowser()) return;
+      if (!isDownloadPromptEligible()) return;
       const os = detectDesktopOS();
-      const osNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+      const osNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android' };
       const osName = osNames[os] || 'PC';
 
       const headerBtn = document.getElementById('header-desktop-download-btn');
