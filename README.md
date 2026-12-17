@@ -20,6 +20,14 @@
 
 Les dernières versions compilées sont mises à jour automatiquement à chaque modification sur `main`.
 
+**Où télécharger la dernière version, à chaque fois :**
+
+- **Liens directs ci-dessous** : ils ne changent jamais et donnent toujours le dernier build (`…/releases/latest/download/<fichier>`). Ajoutez-les à vos favoris.
+- **Depuis le site** : sur [striploos.github.io/nojiflow](https://striploos.github.io/nojiflow/), le bouton *App Linux / Windows / macOS / Android* de l'en-tête détecte votre système et propose le bon fichier de la dernière release.
+- **Page des releases** : [github.com/Striploos/nojiflow/releases/latest](https://github.com/Striploos/nojiflow/releases/latest) liste tous les fichiers.
+
+Après un push sur `main`, comptez environ 5 minutes avant que les nouveaux fichiers soient en ligne (onglet [Actions](https://github.com/Striploos/nojiflow/actions)).
+
 | Plateforme | Format | Téléchargement direct | Emplacement |
 | --- | --- | --- | --- |
 | **Web / PWA** | Navigateur | [striploos.github.io/nojiflow](https://striploos.github.io/nojiflow/) | GitHub Pages |

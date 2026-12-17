@@ -520,7 +520,7 @@
     .nf-pg .folio { text-align: center; font: 500 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; color: color-mix(in srgb, var(--ink) 55%, transparent); }
     .nf-leaf { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; transform-origin: left center; background: var(--paper); border-radius: 0 6px 6px 0; pointer-events: none; opacity: 0; box-shadow: inset 18px 0 24px -18px rgba(0,0,0,.28); }
     .nf-spread.turn .nf-leaf { animation: nfLeaf .32s cubic-bezier(.45,.05,.3,1) both; }
-    @keyframes nfLeaf { 0% { opacity: 1; transform: rotateY(0); filter: brightness(1); } 50% { filter: brightness(.82); } 100% { opacity: 1; transform: rotateY(-180deg); filter: brightness(1); } }
+    @keyframes nfLeaf { 0% { opacity: 1; transform: rotateY(0); filter: brightness(1); } 50% { filter: brightness(.82); } 100% { opacity: 0; transform: rotateY(-180deg); filter: brightness(1); } }
     .nf-rate { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
     .nf-rate button { min-height: 48px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
     .nf-rate button small { font-weight: 400; opacity: .66; font-size: 13px; }
@@ -5937,6 +5937,7 @@ Merci;Thank you"
 
       session.reviewedCount++;
       session.turnPage = true;
+      window.scrollTo(0, 0); // nouvelle page : sinon on reste en bas, sur la FAQ
       if (rating !== 'again') {
         session.successCount++;
       }
