@@ -1492,52 +1492,86 @@
         return a;
       }
 
-      /* ---- Éditeur de dessin (vectoriel, style Notes d'Apple) ---- */
+      /* ---- Éditeur de dessin (vectoriel, façon Notes d'Apple) ---- */
       function openDrawingEditor(existing, onDone) {
-        const W = 1200, H = 800;
+        const W = 1200, H = 800, PREF = 'nf-draw-prefs';
+        let saved = {}; try { saved = JSON.parse(localStorage.getItem(PREF) || '{}') || {}; } catch (_) {}
+        const cfg = { pen: { size: 4, alpha: 1 }, marker: { size: 16, alpha: 0.4 }, pencil: { size: 4, alpha: 0.85 }, eraser: { size: 18, mode: 'pixel' } };
+        if (saved.cfg) Object.keys(cfg).forEach((k) => Object.assign(cfg[k], saved.cfg[k]));
         const S = {
-          tool: 'pen', color: '#1c1b18', size: 5, alpha: 1, bg: (existing && existing.bg) || 'blank',
-          strokes: existing ? JSON.parse(JSON.stringify(existing.strokes || [])) : [],
-          undo: [], redo: [], sel: [], cur: null, lasso: null, drag: null, ruler: false, penOnly: false, snap: null, hold: null, pushed: false,
+          tool: ['pen', 'marker', 'pencil', 'eraser'].includes(saved.tool) ? saved.tool : 'pen', prev: 'pen', color: saved.color || '#1c1b18', cfg,
+          bg: (existing && existing.bg) || 'blank', strokes: existing ? JSON.parse(JSON.stringify(existing.strokes || [])) : [],
+          undo: [], redo: [], sel: [], cur: null, lasso: null, drag: null, ruler: false, penOnly: !!saved.penOnly, penSeen: !!saved.penSeen,
+          hold: null, holdKind: null, hover: null, editing: -1, pid: null, touches: new Map(), gest: null, dirty: true, css: 1, k: 1, raf: 0,
         };
-        const colors = ['#1c1b18', '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
-        const tools = [['pen', 'Stylo'], ['marker', 'Surligneur'], ['pencil', 'Crayon'], ['eraser', 'Gomme'], ['objeraser', 'Gomme objet'], ['lasso', 'Lasso']];
-        const defAlpha = { pen: 1, marker: 0.4, pencil: 0.75 };
-        const bcls = 'nf-press px-3 py-1.5 rounded-full text-xs font-medium bg-light-bg dark:bg-dark-subtle hover:bg-light-subtle dark:hover:bg-dark-border text-light-text dark:text-dark-text transition-colors';
+        const initial = JSON.stringify(S.strokes);
+        const SW = ['#1c1b18', '#2563eb', '#16a34a', '#eab308', '#dc2626'];
+        const GRID = ['#1c1b18', '#57534e', '#a8a29e', '#ffffff', '#7f1d1d', '#dc2626', '#f97316', '#eab308', '#facc15', '#84cc16', '#16a34a', '#0d9488',
+          '#06b6d4', '#0ea5e9', '#2563eb', '#4f46e5', '#7c3aed', '#c026d3', '#db2777', '#f43f5e', '#92400e', '#d6a26b', '#365314', '#1e3a8a'];
+        const SIZES = { pen: [2, 4, 7, 11, 16], marker: [8, 14, 20, 28, 38], pencil: [2, 4, 7, 11, 16], eraser: [10, 18, 32, 56] };
+        const NAMES = { pen: 'Stylo', marker: 'Surligneur', pencil: 'Crayon', eraser: 'Gomme', lasso: 'Lasso', ruler: 'Règle' };
+        const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const B = 'fill="#fafaf9" stroke="rgba(0,0,0,.28)"';
+        const toolSvg = (k) => `<svg viewBox="0 0 32 64" class="w-8 h-16 drop-shadow-sm" aria-hidden="true">${{
+          pen: `<path d="M9 30 16 6 23 30Z" fill="#e7e5e4" stroke="rgba(0,0,0,.28)"/><path class="tip" d="M14.3 12 16 6l1.7 6Z"/><rect x="9" y="30" width="14" height="40" rx="2" ${B}/><rect class="tip" x="9" y="40" width="14" height="4"/>`,
+          marker: `<path class="tip" d="M11 24V13l10-4v15Z"/><rect x="9" y="24" width="14" height="46" rx="2" ${B}/><rect class="tip" x="9" y="36" width="14" height="4"/>`,
+          pencil: `<path d="M9 30 16 6 23 30Z" fill="#e8c9a0" stroke="rgba(0,0,0,.28)"/><path class="tip" d="M13.7 13.5 16 6l2.3 7.5Z"/><rect x="9" y="30" width="14" height="40" rx="1" ${B}/><rect class="tip" x="9" y="40" width="14" height="4"/>`,
+          eraser: `<rect x="9" y="14" width="14" height="56" rx="3" ${B}/><path d="M9 24v-6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v6Z" fill="#f9a8b4" stroke="rgba(0,0,0,.28)"/>`,
+          lasso: `<path d="M9 30 16 12 23 30Z" fill="#e7e5e4" stroke="rgba(0,0,0,.28)"/><rect x="9" y="30" width="14" height="40" rx="2" ${B}/><circle cx="16" cy="7" r="5" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="2 2"/>`,
+          ruler: `<rect x="8" y="8" width="16" height="62" rx="2" fill="#d6d3d1" stroke="rgba(0,0,0,.28)"/>${[14, 20, 26, 32, 38].map((y, i) => `<path d="M8 ${y}h${i % 2 ? 4 : 7}" stroke="#57534e"/>`).join('')}`,
+        }[k]}</svg>`;
+        const ibtn = 'nf-press w-9 h-9 grid place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30';
+        const ico = (d) => `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+        const UNDO = ico('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'), REDO = ico('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>');
+        const undoBtns = (cls) => `<div class="${cls} items-center"><button type="button" data-undo class="${ibtn}" aria-label="Annuler le dernier trait">${UNDO}</button><button type="button" data-redo class="${ibtn}" aria-label="Rétablir">${REDO}</button></div>`;
         const ov = document.createElement('div');
         ov.id = 'draw-overlay';
-        ov.className = 'fixed inset-0 z-[60] bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text flex flex-col';
+        ov.className = 'fixed inset-0 z-[60] bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text flex flex-col select-none';
+        ov.style.webkitTouchCallout = 'none';
         ov.innerHTML = `
-          <div class="flex flex-wrap items-center gap-2 px-3 py-2 border-b-[0.5px] border-light-border dark:border-dark-border bg-light-card/90 dark:bg-dark-card/90 backdrop-blur-md">
-            <button type="button" id="dw-cancel" class="${bcls}">Annuler</button>
-            <div class="flex flex-wrap gap-1">${tools.map(([k, l]) => `<button type="button" data-tool="${k}" class="dw-t ${bcls}">${l}</button>`).join('')}</div>
-            <button type="button" id="dw-undo" class="${bcls}" title="Annuler (Ctrl+Z)">↩</button>
-            <button type="button" id="dw-redo" class="${bcls}" title="Rétablir (Ctrl+Maj+Z)">↪</button>
-            <label class="text-xs inline-flex items-center gap-1"><input type="checkbox" id="dw-ruler" class="accent-light-accent dark:accent-dark-accent"> Règle</label>
-            <label class="text-xs inline-flex items-center gap-1" title="Ignore les doigts (anti-paume)"><input type="checkbox" id="dw-penonly" class="accent-light-accent dark:accent-dark-accent"> Stylet seul</label>
-            <button type="button" id="dw-dup" class="${bcls} hidden">Dupliquer</button>
-            <button type="button" id="dw-del" class="${bcls} hidden text-rose-600 dark:text-rose-400">Supprimer</button>
-            <button type="button" id="dw-clear" class="${bcls}">Tout effacer</button>
-            <button type="button" id="dw-done" class="nf-press ml-auto px-4 py-1.5 rounded-full text-sm font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover transition-colors">Terminer</button>
+          <div class="flex items-center gap-2 px-3 pt-[max(8px,env(safe-area-inset-top))] pb-1">
+            <button type="button" id="dw-cancel" class="nf-press px-3 h-9 rounded-full text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10">Annuler</button>
+            ${undoBtns('flex md:hidden')}
+            <span id="dw-hint" role="status" class="flex-1 min-w-0 text-center text-xs text-light-muted dark:text-dark-muted truncate opacity-0 transition-opacity duration-200"></span>
+            <button type="button" id="dw-done" class="nf-press px-4 h-9 rounded-full text-sm font-semibold text-white bg-light-accent hover:bg-light-accentHover dark:bg-dark-accent dark:hover:bg-dark-accentHover">Terminer</button>
           </div>
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-b-[0.5px] border-light-border dark:border-dark-border bg-light-card/70 dark:bg-dark-card/70 text-xs">
-            <div class="flex items-center gap-1.5">${colors.map((c) => `<button type="button" data-color="${c}" class="dw-c w-6 h-6 rounded-full border border-neutral-400" style="background:${c}"></button>`).join('')}<input type="color" id="dw-color" value="#1c1b18" class="w-7 h-7 p-0 border-0 bg-transparent cursor-pointer" title="Palette complète" /></div>
-            <label class="inline-flex items-center gap-1.5">Épaisseur <input type="range" id="dw-size" min="1" max="40" value="5" class="accent-light-accent dark:accent-dark-accent" /></label>
-            <label class="inline-flex items-center gap-1.5">Opacité <input type="range" id="dw-alpha" min="10" max="100" value="100" class="accent-light-accent dark:accent-dark-accent" /></label>
-            <label class="inline-flex items-center gap-1.5">Papier <select id="dw-bg" class="px-2.5 py-1 rounded-[10px] bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"><option value="blank">Blanc</option><option value="grid">Quadrillé</option><option value="lines">Ligné</option><option value="dots">Points</option></select></label>
-            <span class="text-light-muted dark:text-dark-muted hidden md:inline">Astuce : maintenez la pression en fin de trait pour obtenir une forme parfaite.</span>
+          <div id="dw-area" class="flex-1 min-h-0 flex items-center justify-center px-3 py-2">
+            <div id="dw-wrap" class="relative">
+              <canvas id="dw-cv" class="block bg-white rounded-[14px] shadow-[0_12px_36px_-12px_rgba(0,0,0,0.28)] border border-black/10" style="touch-action:none"></canvas>
+              <textarea id="dw-txt" wrap="off" rows="1" placeholder="Texte" aria-label="Texte du dessin" class="hidden absolute left-0 top-0 m-0 p-0 border-0 bg-transparent resize-none overflow-hidden whitespace-pre" style="font-family:${FONT.replace(/"/g, "'")};line-height:1.25;transform-origin:0 0;outline:1.5px dashed rgba(59,130,246,.7);outline-offset:4px;-webkit-user-select:text;user-select:text"></textarea>
+              <div id="dw-selbar" class="hidden absolute -translate-x-1/2 flex gap-0.5 p-1 rounded-full bg-neutral-900/90 text-white text-xs font-medium shadow-lg backdrop-blur">
+                <button type="button" data-act="edit" class="nf-press px-3 h-8 rounded-full hover:bg-white/15">Modifier</button>
+                <button type="button" data-act="dup" class="nf-press px-3 h-8 rounded-full hover:bg-white/15">Dupliquer</button>
+                <button type="button" data-act="del" class="nf-press px-3 h-8 rounded-full hover:bg-white/15 text-rose-300">Supprimer</button>
+              </div>
+            </div>
           </div>
-          <div class="flex-1 min-h-0 flex items-center justify-center p-3">
-            <canvas id="dw-cv" width="${W}" height="${H}" class="bg-white rounded-[16px] shadow-[0_12px_36px_-12px_rgba(0,0,0,0.28)] border border-black/10" style="touch-action:none;aspect-ratio:3/2;width:min(100%,calc((100dvh - 170px)*1.5))"></canvas>
+          <div class="px-2 pb-[max(10px,env(safe-area-inset-bottom))] flex justify-center">
+            <div class="flex items-center gap-1 sm:gap-2 h-16 pl-2 pr-1.5 max-w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] rounded-[28px] bg-white/90 dark:bg-neutral-900/90 backdrop-blur-xl border border-black/10 dark:border-white/10 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.4)]" style="touch-action:manipulation">
+              ${undoBtns('hidden md:flex')}
+              <div class="flex items-end h-16 overflow-hidden shrink-0">${['pen', 'marker', 'pencil', 'eraser', 'lasso', 'ruler'].map((k) => `<button type="button" data-tool="${k}" class="dw-t w-8 sm:w-10 h-16 flex justify-center items-start" aria-label="${NAMES[k]}" title="${NAMES[k]}">${toolSvg(k)}</button>`).join('')}</div>
+              <div class="hidden sm:grid grid-cols-3 gap-1.5 shrink-0">${SW.map((c) => `<button type="button" data-color="${c}" class="dw-c w-6 h-6 rounded-full border border-black/15" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('')}<button type="button" data-pop="colors" class="w-6 h-6 rounded-full border border-black/15" style="background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)" aria-label="Autres couleurs"></button></div>
+              <button type="button" id="dw-curc" data-pop="colors" class="sm:hidden w-7 h-7 shrink-0 rounded-full border-2 border-white shadow ring-1 ring-black/20" aria-label="Couleur"></button>
+              <button type="button" data-pop="add" class="${ibtn} shrink-0 bg-black/5 dark:bg-white/10" aria-label="Ajouter du texte ou une forme">${ico('<path d="M12 5v14M5 12h14"/>')}</button>
+              <button type="button" data-pop="more" class="${ibtn} shrink-0 bg-black/5 dark:bg-white/10" aria-label="Plus d'options">${ico('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>')}</button>
+            </div>
           </div>`;
         document.body.appendChild(ov);
         const $ = (id) => ov.querySelector('#' + id);
-        const cv = $('dw-cv'), lay = document.createElement('canvas');
-        lay.width = W; lay.height = H;
-        $('dw-bg').value = S.bg;
+        const cv = $('dw-cv'), wrap = $('dw-wrap'), ta = $('dw-txt');
+        let c, base, tmp;
 
+        const mk = (w, h, k) => { const el = document.createElement('canvas'); el.width = w; el.height = h; const x = el.getContext('2d'); x.k = k; x.setTransform(k, 0, 0, k, 0, 0); return x; };
+        const grainC = document.createElement('canvas'); grainC.width = grainC.height = 64;
+        { const g = grainC.getContext('2d'), d = g.createImageData(64, 64); for (let i = 3; i < d.data.length; i += 4) d.data[i] = Math.random() < 0.4 ? 60 + Math.random() * 150 : 0; g.putImageData(d, 0, 0); }
+        const mctx = document.createElement('canvas').getContext('2d');
         const snapshot = () => JSON.stringify(S.strokes);
-        const pushUndo = (snap) => { S.undo.push(snap); if (S.undo.length > 60) S.undo.shift(); S.redo = []; };
+        const pushUndo = (snap) => { S.undo.push(snap); if (S.undo.length > 80) S.undo.shift(); S.redo = []; };
+        const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const hint = (m) => { const h = $('dw-hint'); h.textContent = m; h.style.opacity = 1; clearTimeout(S.hintT); S.hintT = setTimeout(() => (h.style.opacity = 0), 3200); };
+        const req = () => { if (!S.raf) S.raf = requestAnimationFrame(() => { S.raf = 0; render(); }); };
+        const widthAt = (s, q) => s.tool === 'pen' ? s.size * (0.35 + 1.3 * (q[2] ?? 0.5)) : s.tool === 'pencil' ? s.size * (0.6 + 0.8 * (q[2] ?? 0.5)) * (q[3] || 1) : s.size;
 
         function paper(x) {
           x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
@@ -1546,61 +1580,120 @@
           if (S.bg === 'grid' || S.bg === 'lines') { for (let j = 40; j < H; j += 40) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); } }
           if (S.bg === 'dots') { for (let i = 40; i < W; i += 40) for (let j = 40; j < H; j += 40) { x.beginPath(); x.arc(i, j, 2, 0, 7); x.fill(); } }
         }
-        function drawStroke(x, s) {
-          const p = s.pts; if (!p.length) return;
-          x.save(); x.lineCap = x.lineJoin = s.tool === 'marker' ? 'butt' : 'round';
-          if (s.tool === 'eraser') { x.globalCompositeOperation = 'destination-out'; x.strokeStyle = x.fillStyle = '#000'; x.globalAlpha = 1; }
-          else { x.strokeStyle = x.fillStyle = s.color; x.globalAlpha = s.alpha; }
-          if (s.tool === 'pencil') { x.shadowColor = s.color; x.shadowBlur = Math.max(1, s.size * 0.5); }
-          if (p.length === 1) { x.beginPath(); x.arc(p[0][0], p[0][1], Math.max(0.5, s.size / 2), 0, 7); x.fill(); x.restore(); return; }
-          if (s.tool === 'pen' && s.alpha >= 1) {
+        function textInfo(s) {
+          mctx.font = `${s.size}px ${FONT}`; const lines = s.text.split('\n');
+          const w = Math.max(s.size * 0.6, ...lines.map((l) => mctx.measureText(l).width)), h = lines.length * s.size * 1.25;
+          const [o, u] = s.pts, a = Math.atan2(u[1] - o[1], u[0] - o[0]), cs = Math.cos(a), sn = Math.sin(a);
+          return { lines, a, corners: [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => [o[0] + x * cs - y * sn, o[1] + x * sn + y * cs]) };
+        }
+        function bbox(s) {
+          let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+          if (s.tool === 'text') { textInfo(s).corners.forEach((q) => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }); return { x0, y0, x1, y1 }; }
+          s.pts.forEach((q) => { const r = widthAt(s, q) / 2 + 2; x0 = Math.min(x0, q[0] - r); y0 = Math.min(y0, q[1] - r); x1 = Math.max(x1, q[0] + r); y1 = Math.max(y1, q[1] + r); });
+          return { x0, y0, x1, y1 };
+        }
+        function strokePath(x, s) {
+          const p = s.pts; x.save();
+          x.strokeStyle = x.fillStyle = s.tool === 'eraser' ? '#000' : s.color;
+          x.lineCap = s.tool === 'marker' ? 'butt' : 'round'; x.lineJoin = 'round';
+          if (p.length === 1) { x.beginPath(); x.arc(p[0][0], p[0][1], Math.max(0.5, widthAt(s, p[0]) / 2), 0, 7); x.fill(); }
+          else if (s.poly || (s.tool !== 'pen' && s.tool !== 'pencil')) {
+            x.lineWidth = widthAt(s, p[0]); x.beginPath(); x.moveTo(p[0][0], p[0][1]);
+            if (s.poly) for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]);
+            else { for (let i = 1; i < p.length - 1; i++) x.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); x.lineTo(p[p.length - 1][0], p[p.length - 1][1]); }
+            x.stroke();
+          } else {
             let m0 = p[0];
             for (let i = 1; i < p.length; i++) {
               const m = i === p.length - 1 ? p[i] : [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2];
-              x.lineWidth = Math.max(0.6, s.size * (0.4 + 1.2 * (p[i][2] == null ? 0.5 : p[i][2])));
-              x.beginPath(); x.moveTo(m0[0], m0[1]); x.quadraticCurveTo(p[i][0], p[i][1], m[0], m[1]); x.stroke(); m0 = m;
+              x.lineWidth = Math.max(0.6, widthAt(s, p[i])); x.beginPath(); x.moveTo(m0[0], m0[1]); x.quadraticCurveTo(p[i][0], p[i][1], m[0], m[1]); x.stroke(); m0 = m;
             }
-          } else {
-            x.lineWidth = s.size; x.beginPath(); x.moveTo(p[0][0], p[0][1]);
-            for (let i = 1; i < p.length - 1; i++) x.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2);
-            x.lineTo(p[p.length - 1][0], p[p.length - 1][1]); x.stroke();
           }
           x.restore();
         }
+        // Chaque trait est peint opaque à part puis posé avec son opacité : pas de surépaisseur aux jointures.
+        function drawStroke(x, s, t) {
+          if (!s.pts.length) return;
+          if (s.tool === 'text') {
+            const { lines, a } = textInfo(s), o = s.pts[0];
+            x.save(); x.translate(o[0], o[1]); x.rotate(a); x.font = `${s.size}px ${FONT}`; x.fillStyle = s.color; x.textBaseline = 'top';
+            lines.forEach((l, i) => x.fillText(l, 0, i * s.size * 1.25 + s.size * 0.125)); x.restore(); return;
+          }
+          const b = bbox(s), k = x.k, cw = x.canvas.width, ch = x.canvas.height;
+          const X0 = Math.max(0, Math.floor(b.x0 * k)), Y0 = Math.max(0, Math.floor(b.y0 * k)), X1 = Math.min(cw, Math.ceil(b.x1 * k)), Y1 = Math.min(ch, Math.ceil(b.y1 * k));
+          if (X1 <= X0 || Y1 <= Y0) return;
+          t.save(); t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(X0, Y0, X1 - X0, Y1 - Y0); t.restore();
+          strokePath(t, s);
+          if (s.tool === 'pencil') { t.save(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'destination-out'; t.fillStyle = t.grain || (t.grain = t.createPattern(grainC, 'repeat')); t.fillRect(X0, Y0, X1 - X0, Y1 - Y0); t.restore(); }
+          x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+          if (s.tool === 'eraser') x.globalCompositeOperation = 'destination-out'; else x.globalAlpha = s.alpha;
+          x.drawImage(t.canvas, X0, Y0, X1 - X0, Y1 - Y0, X0, Y0, X1 - X0, Y1 - Y0); x.restore();
+        }
+        function rebuild() {
+          base.save(); base.setTransform(1, 0, 0, 1, 0, 0); base.clearRect(0, 0, base.canvas.width, base.canvas.height); base.restore();
+          S.strokes.forEach((s, i) => { if (i !== S.editing) drawStroke(base, s, tmp); });
+          S.dirty = false;
+        }
         function selBox() {
           let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-          S.sel.forEach((i) => { const s = S.strokes[i]; if (!s) return; s.pts.forEach((q) => { x0 = Math.min(x0, q[0] - s.size / 2); y0 = Math.min(y0, q[1] - s.size / 2); x1 = Math.max(x1, q[0] + s.size / 2); y1 = Math.max(y1, q[1] + s.size / 2); }); });
-          return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-        }
-        function composite(withOverlay) {
-          const out = document.createElement('canvas'); out.width = W; out.height = H;
-          const x = out.getContext('2d'); paper(x); x.drawImage(lay, 0, 0);
-          if (withOverlay) {
-            x.save(); x.strokeStyle = '#3b82f6'; x.fillStyle = '#3b82f6'; x.lineWidth = 2; x.setLineDash([8, 6]);
-            if (S.lasso && S.lasso.length > 1) { x.beginPath(); S.lasso.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.stroke(); }
-            if (S.sel.length) {
-              const b = selBox(); x.strokeRect(b.x, b.y, b.w, b.h); x.setLineDash([]);
-              x.beginPath(); x.arc(b.x + b.w, b.y + b.h, 10, 0, 7); x.fill();
-              x.beginPath(); x.moveTo(b.x + b.w / 2, b.y); x.lineTo(b.x + b.w / 2, b.y - 28); x.stroke();
-              x.beginPath(); x.arc(b.x + b.w / 2, b.y - 28, 10, 0, 7); x.fill();
-            }
-            x.restore();
-          }
-          return out;
+          S.sel.forEach((i) => { const s = S.strokes[i]; if (!s) return; const b = bbox(s); x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1); });
+          return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
         }
         function render() {
-          const lx = lay.getContext('2d'); lx.clearRect(0, 0, W, H);
-          S.strokes.forEach((s) => drawStroke(lx, s)); if (S.cur) drawStroke(lx, S.cur);
-          const c = cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(composite(true), 0, 0);
-          $('dw-dup').classList.toggle('hidden', !S.sel.length); $('dw-del').classList.toggle('hidden', !S.sel.length);
+          if (S.dirty) rebuild();
+          const u = 1 / S.css;
+          c.setTransform(S.k, 0, 0, S.k, 0, 0); paper(c);
+          c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base.canvas, 0, 0); c.restore();
+          if (S.cur) drawStroke(c, S.cur, tmp);
+          c.save(); c.strokeStyle = '#3b82f6'; c.lineWidth = 1.5 * u; c.setLineDash([6 * u, 5 * u]);
+          if (S.lasso && S.lasso.length > 1) { c.beginPath(); S.lasso.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.stroke(); }
+          if (S.sel.length) {
+            const b = selBox(); c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); c.setLineDash([]);
+            c.beginPath(); c.moveTo(b.cx, b.y0); c.lineTo(b.cx, b.y0 - 28 * u); c.stroke();
+            c.fillStyle = '#fff'; [[b.x1, b.y1], [b.cx, b.y0 - 28 * u]].forEach((q) => { c.beginPath(); c.arc(q[0], q[1], 8 * u, 0, 7); c.fill(); c.stroke(); });
+          }
+          const cur = S.drag && S.drag.m === 'erase' ? S.drag.last : S.hover;
+          if (cur) {
+            const t = S.drag ? 'eraser' : S.tool, r = t === 'eraser' ? S.cfg.eraser.size / 2 : t === 'lasso' || t === 'ruler' ? 3 * u : Math.max(2 * u, S.cfg[t].size / 2);
+            c.setLineDash([]); c.lineWidth = u; c.strokeStyle = 'rgba(0,0,0,.5)'; c.beginPath(); c.arc(cur[0], cur[1], r, 0, 7);
+            if (t in S.cfg && t !== 'eraser') { c.fillStyle = S.color; c.globalAlpha = 0.35; c.fill(); c.globalAlpha = 1; }
+            c.stroke();
+          }
+          c.restore();
+          selBar();
+          ov.querySelectorAll('[data-undo]').forEach((b) => (b.disabled = !S.undo.length));
+          ov.querySelectorAll('[data-redo]').forEach((b) => (b.disabled = !S.redo.length));
         }
-        function paintUi() {
-          ov.querySelectorAll('.dw-t').forEach((b) => b.classList.toggle('bg-light-subtle', b.dataset.tool === S.tool));
-          ov.querySelectorAll('.dw-t').forEach((b) => b.classList.toggle('ring-2', b.dataset.tool === S.tool));
-          ov.querySelectorAll('.dw-c').forEach((b) => b.classList.toggle('ring-2', b.dataset.color === S.color));
+        function selBar() {
+          const bar = $('dw-selbar'), show = S.sel.length && !S.drag && S.pid == null && S.editing < 0;
+          bar.classList.toggle('hidden', !show); if (!show) return;
+          const b = selBox(), w = wrap.clientWidth, h = wrap.clientHeight;
+          bar.querySelector('[data-act="edit"]').classList.toggle('hidden', !(S.sel.length === 1 && S.strokes[S.sel[0]].tool === 'text'));
+          let top = b.y1 * S.css + 14; if (top + 44 > h) top = Math.max(4, b.y0 * S.css - 86);
+          bar.style.left = Math.max(110, Math.min(w - 110, b.cx * S.css)) + 'px'; bar.style.top = top + 'px';
         }
-        const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height, e.pointerType === 'mouse' ? 0.5 : (e.pressure || 0.5)]; };
-        const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        function fit() {
+          const a = $('dw-area'), aw = a.clientWidth - 24, ah = a.clientHeight - 16;
+          const w = Math.max(120, Math.min(aw, ah * 1.5)), h = w / 1.5, dpr = Math.min(3, window.devicePixelRatio || 1);
+          wrap.style.width = cv.style.width = w + 'px'; wrap.style.height = cv.style.height = h + 'px';
+          S.css = w / W; S.k = S.css * dpr;
+          cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+          c = cv.getContext('2d'); c.k = S.k; base = mk(cv.width, cv.height, S.k); tmp = mk(cv.width, cv.height, S.k);
+          if (S.editing >= 0) commitText();
+          S.dirty = true; render();
+        }
+        function pos(e) {
+          const r = S.rect || cv.getBoundingClientRect();
+          let tilt = 1;
+          if (e.pointerType === 'pen') {
+            let alt = e.altitudeAngle;
+            if (alt == null && (e.tiltX || e.tiltY)) alt = Math.atan(1 / Math.hypot(Math.tan(e.tiltX * Math.PI / 180), Math.tan(e.tiltY * Math.PI / 180)));
+            if (alt != null) tilt = 1 + 2.2 * Math.max(0, 1 - alt / 0.9); // Crayon incliné : trait plus large, comme une mine couchée
+          }
+          const q = [Math.round((e.clientX - r.left) / S.css * 10) / 10, Math.round((e.clientY - r.top) / S.css * 10) / 10, e.pointerType === 'mouse' ? 0.5 : Math.round((e.pressure || 0.5) * 100) / 100];
+          if (tilt > 1.01) q.push(Math.round(tilt * 100) / 100);
+          return q;
+        }
         function segDist(p, a, b) {
           const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
           let t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
@@ -1613,6 +1706,15 @@
           }
           return ins;
         }
+        function densify(pts, step) {
+          const o = [pts[0]];
+          for (let i = 1; i < pts.length; i++) {
+            const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(dist(a, b) / step));
+            for (let j = 1; j <= n; j++) o.push(b.map((v, m) => (a[m] ?? v) + (v - (a[m] ?? v)) * (j / n)));
+          }
+          return o;
+        }
+        const textAt = (p) => { for (let i = S.strokes.length - 1; i >= 0; i--) if (S.strokes[i].tool === 'text' && inPoly(p, textInfo(S.strokes[i]).corners)) return i; return -1; };
         function perfect(pts) {
           const a = pts[0], z = pts[pts.length - 1];
           let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -1623,109 +1725,353 @@
           let e1 = 0, e2 = 0;
           pts.forEach((q) => { e1 += Math.abs(Math.hypot((q[0] - cx) / rx, (q[1] - cy) / ry) - 1); e2 += Math.min(Math.min(Math.abs(q[0] - x0), Math.abs(q[0] - x1)) / w, Math.min(Math.abs(q[1] - y0), Math.abs(q[1] - y1)) / h); });
           if (e1 <= e2 * 1.6) { const o = []; for (let i = 0; i <= 64; i++) { const t = (i / 64) * Math.PI * 2; o.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t), 0.5]); } return { kind: 'shape', pts: o }; }
-          return { kind: 'shape', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map((q) => [q[0], q[1], 0.5]) };
+          return { kind: 'shape', poly: true, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map((q) => [q[0], q[1], 0.5]) };
         }
-        function xf(fn) { S.sel.forEach((i) => { const s = S.strokes[i]; s.pts = s.pts.map((q) => { const r = fn(q[0], q[1]); return [r[0], r[1], q[2]]; }); }); }
-
-        cv.onpointerdown = (e) => {
-          if (S.penOnly && e.pointerType === 'touch') return;
-          e.preventDefault(); cv.setPointerCapture(e.pointerId);
-          const p = pos(e); S.snap = snapshot(); S.pushed = false;
-          if (S.tool === 'lasso') {
-            if (S.sel.length) {
-              const b = selBox(), c = [b.x + b.w / 2, b.y + b.h / 2];
-              if (dist(p, [b.x + b.w, b.y + b.h]) < 24) { pushUndo(S.snap); S.drag = { m: 'scale', c, last: p }; return; }
-              if (dist(p, [c[0], b.y - 28]) < 24) { pushUndo(S.snap); S.drag = { m: 'rot', c, last: p }; return; }
-              if (p[0] > b.x && p[0] < b.x + b.w && p[1] > b.y && p[1] < b.y + b.h) { pushUndo(S.snap); S.drag = { m: 'move', last: p }; return; }
-              S.sel = [];
-            }
-            S.lasso = [p]; render(); return;
+        function xf(fn) { S.sel.forEach((i) => { const s = S.strokes[i]; s.pts = s.pts.map((q) => { const r = fn(q[0], q[1]); const o = q.slice(); o[0] = r[0]; o[1] = r[1]; return o; }); }); }
+        function hitObj(s, p, rad) {
+          if (s.tool === 'text') return inPoly(p, textInfo(s).corners);
+          if (s.tool === 'eraser') return false;
+          return s.pts.length === 1 ? dist(p, s.pts[0]) < rad + s.size / 2 : s.pts.some((q, i) => i && segDist(p, s.pts[i - 1], q) < rad + s.size / 2);
+        }
+        function touched() { if (!S.pushed) { pushUndo(S.snap); S.pushed = true; } S.dirty = true; }
+        function eraseAt(p) {
+          const r = S.cfg.eraser.size / 2;
+          if (S.cfg.eraser.mode === 'object') {
+            const keep = S.strokes.filter((s) => !hitObj(s, p, r));
+            if (keep.length !== S.strokes.length) { touched(); S.strokes = keep; S.sel = []; }
+            return;
           }
-          if (S.tool === 'objeraser') { S.drag = { m: 'obj' }; eraseObj(p); return; }
-          const eras = S.tool === 'eraser';
-          S.cur = { tool: S.tool, color: S.color, alpha: eras ? 1 : S.alpha, size: eras ? S.size * 3 : S.tool === 'marker' ? S.size * 2.5 : S.size, pts: [p], start: p };
-          S.holdKind = null; clearTimeout(S.hold); S.hold = setTimeout(holdSnap, 550); render();
-        };
+          // Gomme pixel : coupe vraiment les traits (vectoriel), le texte n'est pas gommé.
+          let hit = false; const out = [];
+          S.strokes.forEach((s) => {
+            if (s.tool === 'text' || s.tool === 'eraser') { out.push(s); return; }
+            const b = bbox(s);
+            if (p[0] < b.x0 - r || p[0] > b.x1 + r || p[1] < b.y0 - r || p[1] > b.y1 + r) { out.push(s); return; }
+            const lim = r + s.size * 0.3, segs = [[]]; let cut = false;
+            densify(s.pts, 3).forEach((q) => { if (dist(q, p) < lim) { cut = true; if (segs[segs.length - 1].length) segs.push([]); } else segs[segs.length - 1].push(q); });
+            if (!cut) { out.push(s); return; }
+            hit = true; segs.forEach((g) => { if (g.length > 1) { const n = { ...s, pts: g }; delete n.poly; out.push(n); } });
+          });
+          if (hit) { touched(); S.strokes = out; S.sel = []; }
+        }
         function holdSnap() {
-          if (!S.cur || S.cur.tool === 'eraser') return;
-          const r = perfect(S.cur.pts); S.cur.pts = r.pts; S.holdKind = r.kind; render();
+          if (!S.cur) return;
+          const r = perfect(S.cur.pts); S.cur.pts = r.pts; S.holdKind = r.kind; if (r.poly || r.kind === 'line') S.cur.poly = true; req();
         }
-        function eraseObj(p) {
-          const rad = 8 + S.size;
-          const keep = S.strokes.filter((s) => !(s.tool !== 'eraser' && (s.pts.length === 1 ? dist(p, s.pts[0]) < rad + s.size : s.pts.some((q, i) => i && segDist(p, s.pts[i - 1], q) < rad + s.size / 2))));
-          if (keep.length !== S.strokes.length) { if (!S.pushed) { pushUndo(S.snap); S.pushed = true; } S.strokes = keep; S.sel = []; render(); }
+        function cancelCurrent() {
+          clearTimeout(S.hold);
+          if (S.pushed) { S.strokes = JSON.parse(S.undo.pop()); S.pushed = false; S.dirty = true; }
+          S.cur = null; S.lasso = null; S.drag = null; S.pid = null; S.holdKind = null; req();
         }
-        cv.onpointermove = (e) => {
-          const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-          for (const ev of (evs.length ? evs : [e])) {
-            const p = pos(ev);
-            if (S.drag) {
-              const d = S.drag;
-              if (d.m === 'obj') eraseObj(p);
-              else if (d.m === 'move') { const dx = p[0] - d.last[0], dy = p[1] - d.last[1]; xf((x, y) => [x + dx, y + dy]); }
+
+        cv.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (S.editing >= 0) { commitText(); return; }
+          closePop();
+          if (e.pointerType === 'touch') {
+            S.touches.set(e.pointerId, pos(e));
+            if (S.touches.size >= 2) { // geste à plusieurs doigts : annule le trait commencé au doigt
+              if (S.pid != null && S.ptype === 'touch') cancelCurrent();
+              if (S.gest) S.gest.n = Math.max(S.gest.n, S.touches.size);
+              return;
+            }
+            S.gest = { t: performance.now(), n: 1, moved: false };
+            if (S.penOnly || S.pid != null) return; // anti-paume
+          } else if (S.pid != null && !(e.pointerType === 'pen' && S.ptype === 'touch')) return;
+          if (e.pointerType === 'pen') {
+            if (S.pid != null) cancelCurrent(); // la paume avait commencé un trait
+            if (!S.penSeen) { S.penSeen = true; S.penOnly = true; hint('Stylet détecté : les doigts ne dessinent plus (menu « … »).'); }
+          }
+          S.rect = cv.getBoundingClientRect();
+          try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+          S.pid = e.pointerId; S.ptype = e.pointerType; S.t0 = performance.now(); S.maxMove = 0; S.hover = null;
+          const p = pos(e), u = 1 / S.css; S.snap = snapshot(); S.pushed = false; S.down = p;
+          // Bouton latéral ou bout gomme du stylet (Android, Windows, S Pen) : gomme temporaire
+          const tool = e.pointerType === 'pen' && (e.button === 5 || e.buttons & 32 || e.buttons & 2) ? 'eraser' : S.tool;
+          if (S.sel.length) {
+            const b = selBox(), cc = [b.cx, b.cy];
+            if (dist(p, [b.x1, b.y1]) < 24 * u) { S.drag = { m: 'scale', c: cc, last: p }; req(); return; }
+            if (dist(p, [b.cx, b.y0 - 28 * u]) < 24 * u) { S.drag = { m: 'rot', c: cc, last: p }; req(); return; }
+            if (p[0] > b.x0 && p[0] < b.x1 && p[1] > b.y0 && p[1] < b.y1) { S.drag = { m: 'move', last: p }; req(); return; }
+            S.sel = [];
+          }
+          if (tool === 'lasso') { S.lasso = [p]; req(); return; }
+          if (tool === 'eraser') { S.drag = { m: 'erase', last: p }; eraseAt(p); req(); return; }
+          S.cur = { tool, color: S.color, alpha: S.cfg[tool].alpha, size: S.cfg[tool].size, pts: [p] };
+          if (S.ruler) S.cur.poly = true;
+          S.holdKind = null; clearTimeout(S.hold); S.hold = setTimeout(holdSnap, 550); req();
+        });
+        function step(p, ev) {
+          S.maxMove = Math.max(S.maxMove, dist(p, S.down));
+          const d = S.drag;
+          if (d) {
+            if (d.m === 'erase') densify([d.last, p], Math.max(2, S.cfg.eraser.size / 4)).slice(1).forEach(eraseAt);
+            else {
+              touched();
+              if (d.m === 'move') { const dx = p[0] - d.last[0], dy = p[1] - d.last[1]; xf((x, y) => [x + dx, y + dy]); }
               else if (d.m === 'scale') { const k = Math.max(0.05, dist(p, d.c) / Math.max(1, dist(d.last, d.c))); xf((x, y) => [d.c[0] + (x - d.c[0]) * k, d.c[1] + (y - d.c[1]) * k]); S.sel.forEach((i) => (S.strokes[i].size *= k)); }
               else if (d.m === 'rot') { const da = Math.atan2(p[1] - d.c[1], p[0] - d.c[0]) - Math.atan2(d.last[1] - d.c[1], d.last[0] - d.c[0]); const cs = Math.cos(da), sn = Math.sin(da); xf((x, y) => [d.c[0] + (x - d.c[0]) * cs - (y - d.c[1]) * sn, d.c[1] + (x - d.c[0]) * sn + (y - d.c[1]) * cs]); }
-              d.last = p;
-            } else if (S.lasso) S.lasso.push(p);
-            else if (S.cur) {
-              const prev = S.cur.pts[S.cur.pts.length - 1];
-              if (S.holdKind === 'line' || S.ruler) { const a = S.cur.start; let q = [p[0], p[1], 0.5];
-                if (S.ruler || ev.shiftKey) { const ang = Math.round(Math.atan2(p[1] - a[1], p[0] - a[0]) / (Math.PI / 12)) * (Math.PI / 12), l = dist(a, p); q = [a[0] + l * Math.cos(ang), a[1] + l * Math.sin(ang), 0.5]; }
-                S.cur.pts = [[a[0], a[1], 0.5], q]; }
-              else if (!S.holdKind) { if (dist(prev, p) > 0.8) S.cur.pts.push(p); if (dist(prev, p) > 4) { clearTimeout(S.hold); S.hold = setTimeout(holdSnap, 550); } }
             }
+            d.last = p; return;
           }
-          if (S.drag || S.lasso || S.cur) render();
-        };
-        cv.onpointerup = cv.onpointercancel = () => {
-          clearTimeout(S.hold);
-          if (S.drag) { S.drag = null; render(); return; }
+          if (S.lasso) { S.lasso.push(p); return; }
+          const cur = S.cur; if (!cur) return;
+          const prev = cur.pts[cur.pts.length - 1];
+          if (S.holdKind === 'line' || cur.poly && !S.holdKind) {
+            const a = cur.pts[0]; let q = [p[0], p[1], 0.5];
+            if (S.ruler || ev.shiftKey) { const ang = Math.round(Math.atan2(p[1] - a[1], p[0] - a[0]) / (Math.PI / 12)) * (Math.PI / 12), l = dist(a, p); q = [a[0] + l * Math.cos(ang), a[1] + l * Math.sin(ang), 0.5]; }
+            cur.pts = [[a[0], a[1], 0.5], q];
+          } else if (!S.holdKind) {
+            if (dist(prev, p) > 0.6) { p[2] = Math.round((prev[2] * 0.5 + p[2] * 0.5) * 100) / 100; cur.pts.push(p); }
+            if (dist(prev, p) * S.css > 2) { clearTimeout(S.hold); S.hold = setTimeout(holdSnap, 550); }
+          }
+        }
+        cv.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch' && S.touches.has(e.pointerId) && S.gest && dist(S.touches.get(e.pointerId), pos(e)) * S.css > 10) S.gest.moved = true;
+          if (e.pointerId !== S.pid) {
+            if (e.pointerType !== 'touch' && !e.buttons && S.pid == null) { S.rect = null; S.hover = pos(e); req(); }
+            return;
+          }
+          const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+          (evs.length ? evs : [e]).forEach((ev) => step(pos(ev), ev));
+          req();
+        });
+        cv.addEventListener('pointerleave', () => { if (S.hover) { S.hover = null; req(); } });
+        function up(e) {
+          if (e.pointerType === 'touch' && S.touches.delete(e.pointerId) && !S.touches.size && S.gest) {
+            const g = S.gest; S.gest = null;
+            if (g.n >= 2 && !g.moved && performance.now() - g.t < 400) { g.n === 2 ? undo() : redo(); return; } // 2 doigts : annuler, 3 doigts : rétablir
+          }
+          if (e.pointerId !== S.pid) return;
+          S.pid = null; clearTimeout(S.hold); S.rect = null;
+          const tap = performance.now() - S.t0 < 300 && S.maxMove * S.css < 6;
+          if (S.drag) {
+            const m = S.drag.m; S.drag = null;
+            if (m === 'move' && tap) { const ti = textAt(S.down); if (ti >= 0 && S.sel.includes(ti)) { editText(ti); return; } }
+            req(); return;
+          }
           if (S.lasso) {
             const poly = S.lasso; S.lasso = null; S.sel = [];
-            if (poly.length > 3) S.strokes.forEach((s, i) => { if (s.tool === 'eraser') return; const n = s.pts.filter((q) => inPoly(q, poly)).length; if (n / s.pts.length > 0.5) S.sel.push(i); });
-            render(); return;
+            if (tap) { const ti = textAt(S.down); if (ti >= 0) S.sel = [ti]; }
+            else if (poly.length > 3) S.strokes.forEach((s, i) => {
+              if (s.tool === 'eraser') return;
+              if (s.tool === 'text') { const q = textInfo(s).corners; if (inPoly([(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2], poly)) S.sel.push(i); return; }
+              if (s.pts.filter((q) => inPoly(q, poly)).length / s.pts.length > 0.5) S.sel.push(i);
+            });
+            req(); return;
           }
-          if (S.cur) { pushUndo(S.snap); delete S.cur.start; S.strokes.push(S.cur); S.cur = null; S.holdKind = null; render(); }
+          if (S.cur) {
+            const cur = S.cur; S.cur = null; S.holdKind = null;
+            if (tap) { const ti = textAt(S.down); if (ti >= 0) { editText(ti); return; } }
+            pushUndo(S.snap); S.strokes.push(cur); drawStroke(base, cur, tmp); req();
+          }
+        }
+        cv.addEventListener('pointerup', up);
+        cv.addEventListener('pointercancel', up);
+        ov.addEventListener('gesturestart', (e) => e.preventDefault());
+
+        /* --- Texte --- */
+        function editText(i, fresh) {
+          const s = S.strokes[i]; if (!fresh) S.textSnap = snapshot();
+          S.editing = i; S.sel = []; S.dirty = true;
+          const o = s.pts[0], a = textInfo(s).a, fs = s.size * S.css, sc = fs < 16 ? fs / 16 : 1; // < 16 px : iOS zoomerait sur le champ
+          Object.assign(ta.style, { left: o[0] * S.css + 'px', top: o[1] * S.css + 'px', fontSize: fs / sc + 'px', color: s.color, caretColor: s.color, transform: `rotate(${a}rad) scale(${sc})` });
+          ta.value = s.text; ta.classList.remove('hidden'); autosize(); ta.focus(); render();
+        }
+        function autosize() { ta.style.width = '0px'; ta.style.height = '0px'; ta.style.width = Math.max(24, ta.scrollWidth + 6) + 'px'; ta.style.height = ta.scrollHeight + 'px'; }
+        function commitText() {
+          if (S.editing < 0) return;
+          const i = S.editing, s = S.strokes[i], v = ta.value.replace(/\s+$/, '');
+          S.editing = -1; ta.classList.add('hidden'); ta.blur();
+          if (v !== s.text) pushUndo(S.textSnap);
+          if (v) s.text = v; else S.strokes.splice(i, 1);
+          S.dirty = true; req();
+        }
+        ta.addEventListener('input', autosize);
+        ta.addEventListener('blur', () => setTimeout(commitText, 0));
+        ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commitText(); } });
+        function addText() {
+          commitText(); S.textSnap = snapshot();
+          const x = W / 2 - 140, y = H / 2 - 30;
+          S.strokes.push({ tool: 'text', text: '', color: S.color === '#ffffff' ? '#1c1b18' : S.color, size: 44, pts: [[x, y], [x + 1, y]] });
+          editText(S.strokes.length - 1, true);
+        }
+        function addShape(kind) {
+          const cx = W / 2, cy = H / 2, w = 360, h = 240, l = cx - w / 2, r = cx + w / 2;
+          let pts = { line: [[l, cy], [r, cy]], arrow: [[l, cy], [r, cy], [r - 40, cy - 28], [r, cy], [r - 40, cy + 28]], rect: [[l, cy - h / 2], [r, cy - h / 2], [r, cy + h / 2], [l, cy + h / 2], [l, cy - h / 2]] }[kind];
+          if (kind === 'oval') { pts = []; for (let i = 0; i <= 64; i++) { const t = (i / 64) * Math.PI * 2; pts.push([cx + (w / 2) * Math.cos(t), cy + (h / 2) * Math.sin(t)]); } }
+          const t = S.tool === 'marker' || S.tool === 'pencil' ? S.tool : 'pen';
+          pushUndo(snapshot());
+          S.strokes.push({ tool: t, color: S.color, alpha: S.cfg[t].alpha, size: S.cfg[t].size, poly: kind !== 'oval', pts: pts.map((q) => [q[0], q[1], 0.5]) });
+          S.sel = [S.strokes.length - 1]; S.dirty = true; req();
+        }
+
+        /* --- Popovers (options d'outil, couleurs, +, …) --- */
+        let pop = null, popAnchor = null, popClosed = 0;
+        function closePop() {
+          if (!pop) return; const p = pop; pop = null; popClosed = performance.now();
+          if (reduce) p.remove(); else p.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 140, easing: 'ease-in' }).onfinish = () => p.remove();
+        }
+        function openPop(anchor, html, at) {
+          if (pop && anchor && anchor === popAnchor && !at) { pop.innerHTML = html; return pop; } // mise à jour sur place
+          closePop(); popAnchor = anchor;
+          const el = document.createElement('div');
+          el.className = 'absolute z-10 w-max max-w-[calc(100vw-16px)] p-3 rounded-[22px] bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl border border-black/10 dark:border-white/10 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.45)] text-sm';
+          el.innerHTML = html; ov.appendChild(el);
+          const w = el.offsetWidth, h = el.offsetHeight, r = anchor ? anchor.getBoundingClientRect() : null;
+          let x = at ? at[0] - w / 2 : r.left + r.width / 2 - w / 2, y = at ? at[1] - h - 16 : r.top - h - 10;
+          if (y < 8) y = at ? at[1] + 16 : r.bottom + 10;
+          x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
+          el.style.left = x + 'px'; el.style.top = y + 'px';
+          el.style.transformOrigin = `${(at ? at[0] : r.left + r.width / 2) - x}px ${y < (at ? at[1] : r.top) ? '100%' : '0'}`;
+          if (!reduce) el.animate([{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+          pop = el; return el;
+        }
+        ov.addEventListener('pointerdown', (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+        const reopening = (btn) => btn === popAnchor && performance.now() - popClosed < 400;
+        const row = 'nf-press w-full flex items-center justify-between gap-6 px-3 h-10 rounded-[12px] hover:bg-black/5 dark:hover:bg-white/10 text-left';
+        const seg = (on) => `nf-press px-3 h-8 rounded-full text-xs font-medium ${on ? 'bg-light-accent dark:bg-dark-accent text-white' : 'bg-black/5 dark:bg-white/10'}`;
+        function openToolOpts(anchor, k) {
+          k = k in S.cfg ? k : 'pen'; const o = S.cfg[k];
+          const sizes = SIZES[k].map((v) => `<button type="button" data-size="${v}" class="nf-press w-10 h-10 grid place-items-center rounded-full ${Math.abs(o.size - v) < 0.5 ? 'bg-black/10 dark:bg-white/15' : 'hover:bg-black/5 dark:hover:bg-white/10'}" aria-label="Épaisseur ${v}"><span class="block rounded-full bg-current" style="width:${Math.min(26, 3 + v * (k === 'marker' ? 0.6 : k === 'eraser' ? 0.4 : 1.4))}px;height:${Math.min(26, 3 + v * (k === 'marker' ? 0.6 : k === 'eraser' ? 0.4 : 1.4))}px"></span></button>`).join('');
+          const el = openPop(anchor, `<div class="font-semibold mb-2">${NAMES[k]}</div>
+            ${k === 'eraser' ? `<div class="flex gap-1.5 mb-3"><button type="button" data-mode="pixel" class="${seg(o.mode === 'pixel')}">Gomme pixel</button><button type="button" data-mode="object" class="${seg(o.mode === 'object')}">Gomme objet</button></div>` : ''}
+            <div class="flex gap-1">${sizes}</div>
+            ${k === 'eraser' ? '' : `<label class="mt-3 flex items-center gap-3 text-xs">Opacité <input type="range" min="10" max="100" value="${Math.round(o.alpha * 100)}" class="flex-1 accent-light-accent dark:accent-dark-accent" data-alpha /> <span data-av class="w-12 text-right tabular-nums whitespace-nowrap">${Math.round(o.alpha * 100)} %</span></label>`}`);
+          el.querySelectorAll('[data-size]').forEach((b) => (b.onclick = () => { o.size = +b.dataset.size; openToolOpts(anchor, k); }));
+          el.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { o.mode = b.dataset.mode; openToolOpts(anchor, k); }));
+          const al = el.querySelector('[data-alpha]');
+          if (al) al.oninput = () => { o.alpha = +al.value / 100; el.querySelector('[data-av]').textContent = al.value + ' %'; };
+        }
+        function setColor(col) {
+          S.color = col;
+          if (S.sel.length) { pushUndo(snapshot()); S.sel.forEach((i) => (S.strokes[i].color = col)); S.dirty = true; req(); }
+          paintUi();
+        }
+        function openColors(anchor, at) {
+          const el = openPop(anchor, `<div class="grid grid-cols-6 gap-2">${GRID.map((col) => `<button type="button" data-c="${col}" class="nf-press w-9 h-9 rounded-full border border-black/15 ${col === S.color ? 'ring-2 ring-offset-2 ring-light-accent dark:ring-dark-accent dark:ring-offset-neutral-900' : ''}" style="background:${col}" aria-label="Couleur ${col}"></button>`).join('')}</div>
+            <label class="mt-3 flex items-center justify-between gap-3 text-xs">Autre couleur <input type="color" value="${/^#[0-9a-f]{6}$/i.test(S.color) ? S.color : '#1c1b18'}" class="w-10 h-8 p-0 border-0 bg-transparent cursor-pointer" data-cc /></label>`, at);
+          el.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { setColor(b.dataset.c); closePop(); }));
+          el.querySelector('[data-cc]').oninput = (e) => setColor(e.target.value);
+        }
+        function openQuick(at) { // pression du Pencil Pro : palette rapide sous la pointe
+          const el = openPop(at ? null : ov.querySelector('[data-tool="' + S.tool + '"]'), `<div class="flex items-end h-14 overflow-hidden">${['pen', 'marker', 'pencil', 'eraser', 'lasso'].map((k) => `<button type="button" data-q="${k}" class="dw-t w-9 h-14 flex justify-center" aria-label="${NAMES[k]}">${toolSvg(k)}</button>`).join('')}</div>
+            <div class="mt-2 flex gap-2 justify-center">${SW.map((col) => `<button type="button" data-c="${col}" class="nf-press w-7 h-7 rounded-full border border-black/15" style="background:${col}" aria-label="Couleur ${col}"></button>`).join('')}</div>`, at);
+          el.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { setTool(b.dataset.q); closePop(); }));
+          el.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { setColor(b.dataset.c); closePop(); }));
+          paintUi();
+        }
+        function openAdd(anchor) {
+          const el = openPop(anchor, `<div class="min-w-[200px]">${[['text', 'Zone de texte'], ['line', 'Ligne'], ['arrow', 'Flèche'], ['rect', 'Rectangle'], ['oval', 'Ovale']].map(([k, l]) => `<button type="button" data-add="${k}" class="${row}">${l}</button>`).join('')}</div>`);
+          el.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => { closePop(); b.dataset.add === 'text' ? addText() : addShape(b.dataset.add); }));
+        }
+        function openMore(anchor) {
+          const el = openPop(anchor, `<div class="min-w-[260px] max-w-[320px]">
+            <div class="text-xs text-light-muted dark:text-dark-muted px-1 mb-1.5">Papier</div>
+            <div class="flex flex-wrap gap-1.5 px-1 mb-2">${[['blank', 'Blanc'], ['grid', 'Quadrillé'], ['lines', 'Ligné'], ['dots', 'Points']].map(([k, l]) => `<button type="button" data-bg="${k}" class="${seg(S.bg === k)}">${l}</button>`).join('')}</div>
+            <label class="${row} cursor-pointer"><span>Dessiner uniquement au stylet</span><input type="checkbox" data-penonly ${S.penOnly ? 'checked' : ''} class="w-4 h-4 accent-light-accent dark:accent-dark-accent" /></label>
+            <button type="button" data-clear class="${row} text-rose-600 dark:text-rose-400">Tout effacer</button>
+            <div class="mt-2 pt-2 border-t border-black/10 dark:border-white/10 px-1 text-xs leading-relaxed text-light-muted dark:text-dark-muted">
+              <p>Double-touche ou pression du Pencil : l'action choisie dans Réglages &gt; Apple Pencil.</p>
+              <p>Maintenir en fin de trait : forme parfaite.</p>
+              <p>Toucher un texte : le modifier. Lasso : déplacer, pivoter, agrandir.</p>
+              <p>Deux doigts : annuler. Trois doigts : rétablir.</p>
+              <p>Bouton du stylet ou bout gomme : gomme.</p>
+            </div></div>`);
+          el.querySelectorAll('[data-bg]').forEach((b) => (b.onclick = () => { S.bg = b.dataset.bg; req(); openMore(anchor); }));
+          el.querySelector('[data-penonly]').onchange = (e) => { S.penOnly = e.target.checked; S.penSeen = true; };
+          el.querySelector('[data-clear]').onclick = () => { closePop(); if (!S.strokes.length) return; pushUndo(snapshot()); S.strokes = []; S.sel = []; S.dirty = true; req(); };
+        }
+
+        function setTool(k) {
+          if (k === 'ruler') { S.ruler = !S.ruler; paintUi(); return; }
+          if (k !== S.tool) { S.prev = S.tool; S.tool = k; }
+          if (k !== 'lasso') S.sel = [];
+          paintUi(); req();
+        }
+        function paintUi() {
+          ov.querySelectorAll('.dw-t').forEach((b) => {
+            const k = b.dataset.tool || b.dataset.q, on = k === 'ruler' ? S.ruler : k === S.tool;
+            const svg = b.querySelector('svg'); svg.style.transition = reduce ? '' : 'transform .2s cubic-bezier(.2,.8,.2,1)';
+            svg.style.transform = `translateY(${on ? 4 : 18}px)`; b.setAttribute('aria-pressed', on);
+            svg.querySelectorAll('.tip').forEach((t) => t.setAttribute('fill', S.color));
+          });
+          ov.querySelectorAll('.dw-c').forEach((b) => b.classList.toggle('ring-2', b.dataset.color === S.color));
+          ov.querySelectorAll('.dw-c').forEach((b) => b.classList.toggle('ring-offset-2', b.dataset.color === S.color));
+          $('dw-curc').style.background = S.color;
+        }
+        function undo() { commitText(); if (!S.undo.length) return; S.redo.push(snapshot()); S.strokes = JSON.parse(S.undo.pop()); S.sel = []; S.dirty = true; req(); }
+        function redo() { commitText(); if (!S.redo.length) return; S.undo.push(snapshot()); S.strokes = JSON.parse(S.redo.pop()); S.sel = []; S.dirty = true; req(); }
+        function close() {
+          try { localStorage.setItem(PREF, JSON.stringify({ tool: S.tool, color: S.color, cfg: S.cfg, penOnly: S.penOnly, penSeen: S.penSeen })); } catch (_) {}
+          document.removeEventListener('keydown', onKey, true); window.removeEventListener('nf-pencil', onPencil); ro.disconnect(); closePop(); ov.remove();
+        }
+        function cancel() {
+          commitText();
+          if (JSON.stringify(S.strokes) !== initial && !window.confirm('Abandonner les modifications de ce dessin ?')) return;
+          close();
+        }
+        const delSel = () => { pushUndo(snapshot()); S.strokes = S.strokes.filter((_, i) => !S.sel.includes(i)); S.sel = []; S.dirty = true; req(); };
+        const dupSel = () => {
+          pushUndo(snapshot()); const n = S.strokes.length;
+          S.sel.slice().forEach((i) => { const cp = JSON.parse(JSON.stringify(S.strokes[i])); cp.pts = cp.pts.map((q) => { const o = q.slice(); o[0] += 30; o[1] += 30; return o; }); S.strokes.push(cp); });
+          S.sel = S.strokes.map((_, i) => i).filter((i) => i >= n); S.dirty = true; req();
         };
-        function undo() { if (!S.undo.length) return; S.redo.push(snapshot()); S.strokes = JSON.parse(S.undo.pop()); S.sel = []; render(); }
-        function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); S.strokes = JSON.parse(S.redo.pop()); S.sel = []; render(); }
-        function close() { document.removeEventListener('keydown', onKey, true); ov.remove(); }
         function onKey(e) {
-          if (!document.body.contains(ov)) return;
-          const mod = e.ctrlKey || e.metaKey;
-          if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
-          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
-          else if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel.length && !/input|select/i.test(e.target.tagName)) { e.preventDefault(); $('dw-del').click(); }
+          if (!document.body.contains(ov) || e.target === ta) return;
+          const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+          if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+          else if (mod && key === 'y') { e.preventDefault(); redo(); }
+          else if (mod && key === 'd' && S.sel.length) { e.preventDefault(); dupSel(); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (pop) closePop(); else if (S.sel.length) { S.sel = []; req(); } else cancel(); }
+          else if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel.length && !/input|select/i.test(e.target.tagName)) { e.preventDefault(); delSel(); }
+        }
+        let lastPencil = 0;
+        function onPencil(ev) {
+          const d = ev.detail || {}; if (performance.now() - lastPencil < 200) return; lastPencil = performance.now();
+          // Action choisie par l'utilisateur dans Réglages > Apple Pencil (UIPencilPreferredAction)
+          const r = cv.getBoundingClientRect(), at = S.hover ? [r.left + S.hover[0] * S.css, r.top + S.hover[1] * S.css] : null;
+          switch (d.action) {
+            case 1: setTool(S.tool === 'eraser' ? (S.prev === 'eraser' ? 'pen' : S.prev) : 'eraser'); break;
+            case 2: setTool(S.prev); break;
+            case 3: openColors([...ov.querySelectorAll('[data-pop="colors"]')].find((b) => b.offsetParent), at); break;
+            case 4: openToolOpts(ov.querySelector(`[data-tool="${S.tool}"]`), S.tool); break;
+            case 5: openQuick(at); break;
+            default: break;
+          }
         }
         document.addEventListener('keydown', onKey, true);
+        window.addEventListener('nf-pencil', onPencil);
 
-        ov.querySelectorAll('.dw-t').forEach((b) => b.addEventListener('click', () => {
-          S.tool = b.dataset.tool; if (defAlpha[S.tool] != null) { S.alpha = defAlpha[S.tool]; $('dw-alpha').value = Math.round(S.alpha * 100); }
-          if (S.tool !== 'lasso') S.sel = []; paintUi(); render();
+        ov.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => {
+          const k = b.dataset.tool;
+          if (k === S.tool && k !== 'lasso') { if (!reopening(b)) openToolOpts(b, k); return; }
+          setTool(k);
         }));
-        ov.querySelectorAll('.dw-c').forEach((b) => b.addEventListener('click', () => { S.color = b.dataset.color; $('dw-color').value = S.color; paintUi(); }));
-        $('dw-color').addEventListener('input', (e) => { S.color = e.target.value; paintUi(); });
-        $('dw-size').addEventListener('input', (e) => (S.size = +e.target.value));
-        $('dw-alpha').addEventListener('input', (e) => (S.alpha = +e.target.value / 100));
-        $('dw-bg').addEventListener('change', (e) => { S.bg = e.target.value; render(); });
-        $('dw-ruler').addEventListener('change', (e) => (S.ruler = e.target.checked));
-        $('dw-penonly').addEventListener('change', (e) => (S.penOnly = e.target.checked));
-        $('dw-undo').addEventListener('click', undo); $('dw-redo').addEventListener('click', redo);
-        $('dw-clear').addEventListener('click', () => { if (!S.strokes.length) return; pushUndo(snapshot()); S.strokes = []; S.sel = []; render(); });
-        $('dw-del').addEventListener('click', () => { pushUndo(snapshot()); S.strokes = S.strokes.filter((_, i) => !S.sel.includes(i)); S.sel = []; render(); });
-        $('dw-dup').addEventListener('click', () => {
-          pushUndo(snapshot()); const n = S.strokes.length;
-          S.sel.slice().forEach((i) => { const c = JSON.parse(JSON.stringify(S.strokes[i])); c.pts = c.pts.map((q) => [q[0] + 30, q[1] + 30, q[2]]); S.strokes.push(c); });
-          S.sel = S.strokes.map((_, i) => i).filter((i) => i >= n); render();
+        ov.querySelectorAll('.dw-c').forEach((b) => b.addEventListener('click', () => setColor(b.dataset.color)));
+        ov.querySelectorAll('[data-pop]').forEach((b) => b.addEventListener('click', () => {
+          if (reopening(b)) return;
+          ({ colors: openColors, add: openAdd, more: openMore })[b.dataset.pop](b);
+        }));
+        ov.querySelectorAll('[data-undo]').forEach((b) => b.addEventListener('click', undo));
+        ov.querySelectorAll('[data-redo]').forEach((b) => b.addEventListener('click', redo));
+        $('dw-selbar').addEventListener('click', (e) => {
+          const a = e.target.closest('[data-act]'); if (!a) return;
+          if (a.dataset.act === 'del') delSel(); else if (a.dataset.act === 'dup') dupSel(); else editText(S.sel[0]);
         });
-        $('dw-cancel').addEventListener('click', close);
+        $('dw-cancel').addEventListener('click', cancel);
         $('dw-done').addEventListener('click', () => {
-          if (!S.strokes.some((s) => s.tool !== 'eraser')) { showToast('Le dessin est vide.', 'info'); return; }
-          const url = composite(false).toDataURL('image/png');
-          const res = { kind: 'drawing', url, strokes: S.strokes, bg: S.bg };
+          commitText();
+          if (!S.strokes.some((s) => s.tool !== 'eraser')) { hint('Le dessin est vide.'); return; }
+          const ink = mk(W, H, 1), t = mk(W, H, 1), out = mk(W, H, 1);
+          S.strokes.forEach((s) => drawStroke(ink, s, t));
+          paper(out); out.drawImage(ink.canvas, 0, 0);
+          const res = { kind: 'drawing', url: out.canvas.toDataURL('image/png'), strokes: S.strokes, bg: S.bg };
           close(); onDone(res);
         });
-        paintUi(); render();
+        const ro = new ResizeObserver(() => fit());
+        ro.observe($('dw-area'));
+        paintUi(); fit();
       }
 
 

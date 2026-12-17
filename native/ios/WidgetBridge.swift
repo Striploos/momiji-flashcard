@@ -155,6 +155,12 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
             ucc.add(self, name: "NojiFlowWidget")
             self.attachedController = ucc
         }
+        // Double-touche / pression de l'Apple Pencil : transmis à l'éditeur de dessin web
+        if !webView.interactions.contains(where: { $0 is UIPencilInteraction }) {
+            let pencil = UIPencilInteraction()
+            pencil.delegate = self
+            webView.addInteraction(pencil)
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             self.triggerWebSync()
         }
@@ -246,5 +252,29 @@ final class NojiWidgetBridge: NSObject, WKScriptMessageHandler {
         let js = "(function(){var d=\(payload);window.__nfPendingWidgetLaunch=d;window.dispatchEvent(new CustomEvent('nf-widget-launch',{detail:d}));})();"
         webView.evaluateJavaScript(js, completionHandler: nil)
         pendingLaunchPayload = nil
+    }
+}
+
+// action = UIPencilPreferredAction.rawValue (réglage de l'utilisateur) :
+// 0 ignorer, 1 gomme, 2 outil précédent, 3 couleurs, 4 attributs d'encre, 5 palette contextuelle, 6 raccourci système
+extension NojiWidgetBridge: UIPencilInteractionDelegate {
+    private func sendPencil(_ kind: String, _ action: Int) {
+        lastWebView?.evaluateJavaScript("window.dispatchEvent(new CustomEvent('nf-pencil',{detail:{kind:'\(kind)',action:\(action)}}));", completionHandler: nil)
+    }
+
+    func pencilInteractionDidTap(_ interaction: UIPencilInteraction) {
+        sendPencil("tap", UIPencilInteraction.preferredTapAction.rawValue)
+    }
+
+    @available(iOS 17.5, *)
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        sendPencil("tap", UIPencilInteraction.preferredTapAction.rawValue)
+    }
+
+    @available(iOS 17.5, *)
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+        if squeeze.phase == .ended {
+            sendPencil("squeeze", UIPencilInteraction.preferredSqueezeAction.rawValue)
+        }
     }
 }
