@@ -12,6 +12,15 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <ImageView
+            android:id="@+id/widget_mascot"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginEnd="6dp"
+            android:contentDescription="Momiji"
+            android:scaleType="fitCenter"
+            android:src="@drawable/momiji_content" />
+
         <TextView
             android:id="@+id/widget_deck_title"
             android:layout_width="0dp"

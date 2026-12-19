@@ -21,6 +21,8 @@ FileUtils.cp(notif_wav_src, File.join(app_src_dir, 'nojiflow_notif.wav')) if Fil
 FileUtils.cp(File.join(root, 'native', 'ios', 'NojiFlowWidget', 'NojiFlowWidget.swift'), File.join(widget_dir, 'NojiFlowWidget.swift'))
 FileUtils.cp(File.join(root, 'native', 'ios', 'NojiFlowWidget', 'NojiFlowWidget.entitlements'), File.join(widget_dir, 'NojiFlowWidget.entitlements'))
 FileUtils.cp(File.join(root, 'native', 'ios', 'NojiFlowWidget', 'Info.plist'), File.join(widget_dir, 'Info.plist'))
+MOMIJI_PNGS = %w[momiji_encourage.png momiji_dodo.png momiji_fier.png]
+MOMIJI_PNGS.each { |png| FileUtils.cp(File.join(root, 'native', 'ios', 'NojiFlowWidget', png), File.join(widget_dir, png)) }
 
 # Synchroniser la version du widget sur celle de l'app principale (exigence Apple)
 app_plist = File.join(app_src_dir, 'Info.plist')
@@ -75,6 +77,12 @@ unless widget_group.files.any? { |f| f.path == 'NojiFlowWidget.swift' }
 end
 unless widget_group.files.any? { |f| f.path == 'Info.plist' }
   widget_group.new_file('Info.plist')
+end
+# Images de Momiji dans le bundle du widget
+MOMIJI_PNGS.each do |png|
+  next if widget_group.files.any? { |f| f.path == png }
+  png_ref = widget_group.new_file(png)
+  widget_target.resources_build_phase.add_file_reference(png_ref)
 end
 unless widget_group.files.any? { |f| f.path == 'NojiFlowWidget.entitlements' }
   widget_group.new_file('NojiFlowWidget.entitlements')

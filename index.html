@@ -2325,7 +2325,7 @@
         $('ai-result').innerHTML = `
           <div class="space-y-3">
             <div class="flex items-center justify-between text-xs text-light-muted dark:text-dark-muted">
-              <span id="ai-step-msg">${st.files.length ? 'Analyse de vos documents et structuration des cartes…' : 'Création de vos flashcards sur ce sujet…'}</span>
+              <span class="flex items-center gap-2">${nojiSVG('reflechit', 40)}<span id="ai-step-msg">${st.files.length ? 'Analyse de vos documents et structuration des cartes…' : 'Création de vos flashcards sur ce sujet…'}</span></span>
               <span id="ai-step-pct" class="tabular-nums font-medium">15 %</span>
             </div>
             <div class="w-full h-1.5 rounded-full bg-light-subtle dark:bg-dark-subtle overflow-hidden">
@@ -2539,8 +2539,10 @@
       const st = appState.data.stats;
       normalizeDailyStats(st);
       const days = new Set(st.activeDays || []);
+      const frozen = new Set(st.frozenDays || []);
       const goal = (appState.data.profile && appState.data.profile.goal) || 1;
       const view = new Date(); view.setDate(1);
+      const leaf = '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="#3E8E6A" aria-hidden="true"><path d="M5 19c0-8 6-14 15-14-1 9-6 15-14 15l-1-1zm1 0L14 11"/><path d="M6 19 14 11" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
       openModal('<div id="streak-body" class="p-6"></div>', 'max-w-sm');
       const flame = (c, fill) => `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="${fill ? c : 'none'}" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${FLAME_PATH}"></path></svg>`;
       function draw() {
@@ -2551,7 +2553,7 @@
         for (let i = 0; i < first; i++) cells += '<span></span>';
         for (let d = 1; d <= dim; d++) {
           const key = getLocalDateKey(new Date(y, m, d)), active = days.has(key), future = key > todayKey, today = key === todayKey;
-          cells += `<div class="flex flex-col items-center"><span class="w-9 h-9 rounded-full flex items-center justify-center ${active ? 'bg-orange-100 dark:bg-orange-500/20' : 'bg-light-subtle dark:bg-dark-subtle'} ${today ? 'ring-2 ring-orange-400' : ''}">${future ? `<span class="text-xs opacity-30">${d}</span>` : active ? flame('#f97316', true) : flame('#a3a3a3', false)}</span><span class="text-[10px] mt-0.5 ${future ? 'opacity-30' : 'text-light-muted dark:text-dark-muted'}">${d}</span></div>`;
+          cells += `<div class="flex flex-col items-center"><span class="w-9 h-9 rounded-full flex items-center justify-center ${active ? 'bg-orange-100 dark:bg-orange-500/20' : 'bg-light-subtle dark:bg-dark-subtle'} ${today ? 'ring-2 ring-orange-400' : ''}">${future ? `<span class="text-xs opacity-30">${d}</span>` : frozen.has(key) ? leaf : active ? flame('#f97316', true) : flame('#a3a3a3', false)}</span><span class="text-[10px] mt-0.5 ${future ? 'opacity-30' : 'text-light-muted dark:text-dark-muted'}">${d}</span></div>`;
         }
         document.getElementById('streak-body').innerHTML = `
           <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70"><h3 class="text-xl">Ma série</h3>
@@ -2565,6 +2567,8 @@
             <div class="flex justify-between py-2.5"><dt class="text-light-muted dark:text-dark-muted">Meilleure série</dt><dd class="font-medium tabular-nums">${bestStreak([...days])} jour${bestStreak([...days]) > 1 ? 's' : ''}</dd></div>
             <div class="flex justify-between py-2.5"><dt class="text-light-muted dark:text-dark-muted">Jours actifs</dt><dd class="font-medium tabular-nums">${days.size}</dd></div>
             <div class="flex justify-between py-2.5"><dt class="text-light-muted dark:text-dark-muted">Objectif du jour</dt><dd class="font-medium tabular-nums">${st.reviewedToday || 0} sur ${goal}</dd></div>
+            <div class="py-2.5"><div class="flex justify-between"><dt class="text-light-muted dark:text-dark-muted">Feuilles de bambou</dt><dd class="font-medium tabular-nums">${st.bamboo || 0} sur ${BAMBOO_MAX}</dd></div>
+              <p class="text-xs text-light-muted dark:text-dark-muted mt-1">Une feuille protège ta série si tu rates un jour. Tu en gagnes une tous les 7 jours de série.</p></div>
           </dl>
           <div class="flex items-center justify-between mb-2"><button type="button" data-nav="-1" class="h-11 px-2 -ml-2 text-sm rounded-lg hover:bg-light-subtle dark:hover:bg-dark-subtle">Mois précédent</button>
             <span class="text-sm font-semibold capitalize" data-no-i18n>${view.toLocaleDateString(window.nfI18n?.getLocale() || 'fr-FR', { month: 'long', year: 'numeric' })}</span>
@@ -3119,7 +3123,6 @@
       if (t.closest('[data-open-contact]')) { toggleAccountDropdown(false); return openContactModal(); }
       if (t.closest('[data-open-faq]')) { toggleAccountDropdown(false); return openFaqModal(); }
       if (t.closest('#header-streak-btn')) return openStreakModal();
-      if (t.closest('#dd-noji-toggle')) { e.stopPropagation(); try { localStorage.setItem('nf-noji', nojiOn() ? '0' : '1'); } catch (er) {} renderAccountDropdown(); renderApp(); return; }
       if (t.closest('#dd-profile')) { toggleAccountDropdown(false); return openProfileModal(); }
       if (t.closest('#dd-join')) { toggleAccountDropdown(false); return openJoinModal(); }
       const sh = t.closest('[data-share-deck]'); if (sh) return openShareModal(sh.dataset.shareDeck);
@@ -3202,6 +3205,18 @@
       }
       return best;
     }
+    const BAMBOO_MAX = 2;
+    /** Feuille de bambou : comble un ou deux jours ratés juste avant aujourd'hui, si la série en a en réserve. */
+    function applyBamboo(stats) {
+      if (!(stats.bamboo > 0) || !stats.activeDays.length) return;
+      const s = new Set(stats.activeDays), d = new Date(), gap = [];
+      d.setDate(d.getDate() - 1);
+      while (!s.has(getLocalDateKey(d)) && gap.length <= stats.bamboo) { gap.push(getLocalDateKey(d)); d.setDate(d.getDate() - 1); }
+      if (!gap.length || gap.length > stats.bamboo) return;
+      stats.activeDays.push(...gap);
+      stats.bamboo -= gap.length;
+      stats.frozenDays = [...(stats.frozenDays || []), ...gap].slice(-60);
+    }
     function normalizeDailyStats(stats) {
       if (!stats) return;
       const today = getLocalDateKey();
@@ -3213,6 +3228,7 @@
         }
       }
       if (stats.lastReviewDate !== today) stats.reviewedToday = 0;
+      applyBamboo(stats);
       stats.streak = computeStreak(stats.activeDays);
     }
 
@@ -3227,6 +3243,10 @@
       if (st.reviewedToday >= goal && !st.activeDays.includes(today)) {
         st.activeDays.push(today);
         if (st.activeDays.length > 800) st.activeDays = st.activeDays.slice(-800);
+        st.streak = computeStreak(st.activeDays);
+        // Récompenses de série : une feuille de bambou tous les 7 jours, l'écharpe de Momiji à 7 jours
+        if (st.streak % 7 === 0) st.bamboo = Math.min(BAMBOO_MAX, (st.bamboo || 0) + 1);
+        if (st.streak >= 7 && !st.scarf) { st.scarf = true; if (appState.study) appState.study.unlock = 'scarf'; }
       }
       st.streak = computeStreak(st.activeDays);
       updateHeaderStats();
@@ -3545,6 +3565,9 @@
                   lastReviewDate: data.stats.lastReviewDate || null,
                   streak: data.stats.streak || 0,
                   activeDays: Array.isArray(data.stats.activeDays) ? data.stats.activeDays : undefined,
+                  bamboo: Math.min(BAMBOO_MAX, Number(data.stats.bamboo) || 0),
+                  frozenDays: Array.isArray(data.stats.frozenDays) ? data.stats.frozenDays : [],
+                  scarf: !!data.stats.scarf,
                 };
                 normalizeDailyStats(appState.data.stats);
                 updateHeaderStats();
@@ -3748,11 +3771,12 @@
     /** Affiche le contenu du menu déroulant utilisateur */
 
     /* -------------------------------------------------------------------
-       MOMIJI, LA MASCOTTE (panda roux) : désactivable dans le menu du compte
+       MOMIJI, LA MASCOTTE (panda roux)
     ------------------------------------------------------------------- */
     const NOJI_TPL = "<defs><linearGradient id=\"nojiBody\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"{fur}\"></stop><stop offset=\"1\" stop-color=\"#9A4118\"></stop></linearGradient><clipPath id=\"nojiTailClip\"><path d=\"M126 178 C172 186 198 156 190 122 C184 98 160 96 156 112 C168 132 160 156 130 158 Z\"></path></clipPath></defs><ellipse cx=\"100\" cy=\"192\" rx=\"62\" ry=\"6\" fill=\"#8A4A20\" opacity=\"0.14\"></ellipse><path d=\"M126 178 C172 186 198 156 190 122 C184 98 160 96 156 112 C168 132 160 156 130 158 Z\" fill=\"{fur}\"></path><g clip-path=\"url(#nojiTailClip)\"><path d=\"M150 92 L200 104 M160 126 L200 128 M148 150 L196 166\" stroke=\"#7A3315\" stroke-width=\"12\"></path></g><path d=\"M126 178 C172 186 198 156 190 122 C184 98 160 96 156 112 C168 132 160 156 130 158 Z\" fill=\"none\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M64 122 C52 142 50 170 58 188 C80 192 120 192 142 188 C150 170 148 142 136 122 Z\" fill=\"url(#nojiBody)\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><ellipse cx=\"60\" cy=\"182\" rx=\"15\" ry=\"11\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><ellipse cx=\"140\" cy=\"182\" rx=\"15\" ry=\"11\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><sc-if v=\"legL\"><path d=\"M72 140 C70 160 72 178 76 188 C82 192 90 192 94 188 C96 176 96 156 92 140 Z\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M80 187 v-5 M88 187 v-5\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"legR\"><path d=\"M128 140 C130 160 128 178 124 188 C118 192 110 192 106 188 C104 176 104 156 108 140 Z\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M112 187 v-5 M120 187 v-5\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"bisFier\"><path d=\"M66 150 Q34 138 26 76\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M66 150 Q34 138 26 76\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 150 Q166 138 174 76\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 150 Q166 138 174 76\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"bisEncourage\"><path d=\"M134 150 Q168 138 176 76\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 150 Q168 138 176 76\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><g transform=\"translate(100 86) scale(1.12) translate(-100 -86)\"><path d=\"M46 66 L38 20 C37 12 45 9 52 13 L88 38 Z\" fill=\"{fur}\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M51 58 L46 23 L80 40 Z\" fill=\"#FFF6EA\"></path><path d=\"M55 52 L52 30 L73 42 Z\" fill=\"#4E2516\"></path><path d=\"M154 66 L162 20 C163 12 155 9 148 13 L112 38 Z\" fill=\"{fur}\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M149 58 L154 23 L120 40 Z\" fill=\"#FFF6EA\"></path><path d=\"M145 52 L148 30 L127 42 Z\" fill=\"#4E2516\"></path><path d=\"M40 72 C40 42 68 28 100 28 C132 28 160 42 160 72 C162 82 168 88 174 96 L163 99 L170 108 L158 109 L161 119 L150 118 C136 132 118 138 100 138 C82 138 64 132 50 118 L39 119 L42 109 L30 108 L37 99 L26 96 C32 88 38 82 40 72 Z\" fill=\"{fur}\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M47 104 C49 92 62 86 76 92 C86 98 92 100 100 100 C108 100 114 98 124 92 C138 86 151 92 153 104 L160 110 L151 113 C140 127 122 135 100 135 C78 135 60 127 49 113 L40 110 Z\" fill=\"#FFF6EA\"></path><ellipse cx=\"75\" cy=\"62\" rx=\"8\" ry=\"4.5\" transform=\"rotate(-14 75 62)\" fill=\"#FFF6EA\"></ellipse><ellipse cx=\"125\" cy=\"62\" rx=\"8\" ry=\"4.5\" transform=\"rotate(14 125 62)\" fill=\"#FFF6EA\"></ellipse><path d=\"M92 99 C92 95 108 95 108 99 C108 104 103 108 100 108 C97 108 92 104 92 99 Z\" fill=\"#2A1610\"></path><ellipse cx=\"97\" cy=\"98\" rx=\"2.6\" ry=\"1.3\" fill=\"#ffffff\" opacity=\"0.6\"></ellipse><path d=\"M100 108 V111\" stroke=\"#2A1610\" stroke-width=\"2.6\" stroke-linecap=\"round\"></path><sc-if v=\"isContent\"><ellipse cx=\"{eL}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><ellipse cx=\"{eR}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><circle cx=\"{hL}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{hR}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{sL}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><circle cx=\"{sR}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><path d=\"M89 111 Q94.5 117 100 111 Q105.5 117 111 111\" stroke=\"#2A1610\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"isFier\"><path d=\"M63 86 Q76 72 89 86 M111 86 Q124 72 137 86\" stroke=\"#2A1610\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M87 111 Q100 109 113 111 Q111 128 100 128 Q89 128 87 111 Z\" fill=\"#7A2418\"></path><path d=\"M92 122 Q100 117 108 122 Q105 128 100 128 Q95 128 92 122 Z\" fill=\"#F07C6C\"></path></sc-if><sc-if v=\"isEncourage\"><ellipse cx=\"{eL}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><ellipse cx=\"{eR}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><circle cx=\"{hL}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{hR}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{sL}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><circle cx=\"{sR}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><path d=\"M64 66 Q75 61 87 65 M136 66 Q125 61 113 65\" stroke=\"#2A1610\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M92 113 Q100 119 108 113\" stroke=\"#2A1610\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"isDodo\"><path d=\"M63 84 Q76 93 89 84 M111 84 Q124 93 137 84\" stroke=\"#2A1610\" stroke-width=\"4.5\" fill=\"none\" stroke-linecap=\"round\"></path><ellipse cx=\"100\" cy=\"116\" rx=\"4\" ry=\"3.5\" fill=\"#7A2418\"></ellipse></sc-if><sc-if v=\"isReflechit\"><ellipse cx=\"{eL}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><ellipse cx=\"{eR}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><circle cx=\"{hL}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{hR}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{sL}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><circle cx=\"{sR}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><path d=\"M93 116 Q101 113 108 115\" stroke=\"#2A1610\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if></g><sc-if v=\"isFier\"><ellipse cx=\"25\" cy=\"72\" rx=\"12\" ry=\"13\" transform=\"rotate(-15 25 72)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><g transform=\"rotate(-15 25 72)\" fill=\"#B9785C\"><ellipse cx=\"25\" cy=\"75\" rx=\"5\" ry=\"4\"></ellipse><circle cx=\"19\" cy=\"67\" r=\"2.3\"></circle><circle cx=\"25\" cy=\"64.5\" r=\"2.3\"></circle><circle cx=\"31\" cy=\"67\" r=\"2.3\"></circle></g><ellipse cx=\"175\" cy=\"72\" rx=\"12\" ry=\"13\" transform=\"rotate(15 175 72)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><g transform=\"rotate(15 175 72)\" fill=\"#B9785C\"><ellipse cx=\"175\" cy=\"75\" rx=\"5\" ry=\"4\"></ellipse><circle cx=\"169\" cy=\"67\" r=\"2.3\"></circle><circle cx=\"175\" cy=\"64.5\" r=\"2.3\"></circle><circle cx=\"181\" cy=\"67\" r=\"2.3\"></circle></g></sc-if><sc-if v=\"isEncourage\"><ellipse cx=\"177\" cy=\"72\" rx=\"12\" ry=\"13\" transform=\"rotate(15 177 72)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><g transform=\"rotate(15 177 72)\" fill=\"#B9785C\"><ellipse cx=\"177\" cy=\"75\" rx=\"5\" ry=\"4\"></ellipse><circle cx=\"171\" cy=\"67\" r=\"2.3\"></circle><circle cx=\"177\" cy=\"64.5\" r=\"2.3\"></circle><circle cx=\"183\" cy=\"67\" r=\"2.3\"></circle></g><path d=\"M190 54 q6 6 4 14 M196 46 q9 9 6 22\" stroke=\"#7A3315\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"isDodo\"><text x=\"152\" y=\"30\" font-size=\"20\" font-weight=\"800\" fill=\"#7A3315\" font-family=\"system-ui, sans-serif\">z</text><text x=\"166\" y=\"16\" font-size=\"28\" font-weight=\"800\" fill=\"#7A3315\" font-family=\"system-ui, sans-serif\">Z</text></sc-if><sc-if v=\"isReflechit\"><path d=\"M134 152 Q140 140 118 136\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 152 Q140 140 118 136\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path><ellipse cx=\"114\" cy=\"134\" rx=\"12\" ry=\"13\" transform=\"rotate(-60 114 134)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><path d=\"M110 141 v-4 M118 141 v-4\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\" transform=\"rotate(-60 114 134)\"></path><text x=\"160\" y=\"26\" font-size=\"32\" font-weight=\"800\" fill=\"#7A3315\" font-family=\"system-ui, sans-serif\">?</text></sc-if><sc-if v=\"withCard\"><path d=\"M66 146 Q60 160 68 166\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M66 146 Q60 160 68 166\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 146 Q140 160 132 166\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 146 Q140 160 132 166\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path><rect x=\"66\" y=\"142\" width=\"68\" height=\"42\" rx=\"7\" fill=\"#ffffff\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></rect><path d=\"M78 156 H116 M78 168 H104\" stroke=\"#D3C8BC\" stroke-width=\"3.5\" stroke-linecap=\"round\"></path><ellipse cx=\"68\" cy=\"164\" rx=\"12\" ry=\"13\" transform=\"rotate(-20 68 164)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><path d=\"M64 171 v-4 M72 171 v-4\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\" transform=\"rotate(-20 68 164)\"></path><ellipse cx=\"132\" cy=\"164\" rx=\"12\" ry=\"13\" transform=\"rotate(20 132 164)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><path d=\"M128 171 v-4 M136 171 v-4\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\" transform=\"rotate(20 132 164)\"></path></sc-if>";
+    // Écharpe débloquée à 7 jours de série, dessinée sous la tête
+    const NOJI_SCARF = '<path d="M62 134 Q100 152 138 134 L140 150 Q100 168 60 150 Z" fill="#3E8E6A" stroke="#5B2E1A" stroke-width="3.4" stroke-linejoin="round"></path><path d="M72 150 L64 180 L80 183 L86 155 Z" fill="#3E8E6A" stroke="#5B2E1A" stroke-width="3.4" stroke-linejoin="round"></path><path d="M70 164 L82 166 M67 174 L80 176" stroke="#A8DCC2" stroke-width="3" stroke-linecap="round"></path>';
     let nojiN = 0;
-    const nojiOn = () => { try { return localStorage.getItem('nf-noji') !== '0'; } catch (e) { return true; } };
     function nojiSVG(mood = 'content', size = 72, card = false) {
       const up = mood === 'reflechit', c = card && mood === 'content';
       const v = {
@@ -3765,16 +3789,15 @@
       const id = ++nojiN; // ids uniques : plusieurs Noji peuvent cohabiter dans la page
       const body = NOJI_TPL.replace(/<sc-if v="(\w+)">([\s\S]*?)<\/sc-if>/g, (_, k, b) => (v[k] ? b : ''))
         .replace(/\{(\w+)\}/g, (_, k) => v[k]).replace(/noji(Body|TailClip)/g, (m) => m + id);
-      return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" class="shrink-0" style="overflow:visible" aria-hidden="true">${body}</svg>`;
+      const scarf = appState.data?.stats?.scarf ? NOJI_SCARF : '';
+      return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" class="shrink-0" style="overflow:visible" aria-hidden="true">${scarf ? body.replace('<g transform="translate(100 86)', scarf + '<g transform="translate(100 86)') : body}</svg>`;
     }
-    /** Noji et sa bulle (une phrase courte), ou rien si Momiji est désactivé */
+    /** Momiji et sa bulle (une phrase courte) */
     function nojiSayHTML(mood, text, size = 72) {
-      if (!nojiOn()) return '';
       return `<div class="flex items-end gap-3 mb-4">${nojiSVG(mood, size)}<p class="nf-noji-bubble mb-3 px-4 py-2.5 rounded-[18px] rounded-bl-[6px] bg-light-card dark:bg-dark-card text-[15px] font-medium">${text}</p></div>`;
     }
     /** Réaction brève en bas d'écran pendant la révision, jamais devant la carte */
     function nojiPop(mood, text) {
-      if (!nojiOn()) return;
       document.getElementById('nf-noji-pop')?.remove();
       const el = document.createElement('div');
       el.id = 'nf-noji-pop';
@@ -3785,13 +3808,6 @@
       if (banner && !banner.classList.contains('hidden')) el.style.bottom = (innerHeight - banner.getBoundingClientRect().top + 8) + 'px';
       document.body.appendChild(el);
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 200); }, 2200);
-    }
-    function nojiToggleHTML() {
-      return `
-        <div class="w-full py-2 px-3 rounded-xl text-xs font-medium border border-light-border/80 dark:border-dark-border/80 flex items-center justify-between gap-2">
-          <span class="flex items-center gap-2 min-w-0">${nojiSVG('content', 18)}<span class="font-semibold truncate">Momiji, la mascotte</span></span>
-          <button id="dd-noji-toggle" type="button" role="switch" aria-checked="${nojiOn()}" aria-label="Afficher ou masquer Momiji" class="nf-switch"></button>
-        </div>`;
     }
 
     /* -------------------------------------------------------------------
@@ -4515,7 +4531,6 @@
             <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70 space-y-2">
               ${nfNotifSubmenuTriggerHTML()}
               ${nfSoundSubmenuTriggerHTML()}
-              ${nojiToggleHTML()}
               ${nfWidgetSubmenuTriggerHTML()}
               ${nfThemeSubmenuTriggerHTML()}
               ${nfLangSubmenuTriggerHTML()}
@@ -4609,7 +4624,6 @@
           <div class="space-y-2">
             ${nfNotifSubmenuTriggerHTML()}
             ${nfSoundSubmenuTriggerHTML()}
-              ${nojiToggleHTML()}
             ${nfWidgetSubmenuTriggerHTML()}
             ${nfThemeSubmenuTriggerHTML()}
             ${nfLangSubmenuTriggerHTML()}
@@ -6611,7 +6625,11 @@ Merci;Thank you"
             </button>` : ''}
           </div>
 
-          ${current ? nojiSayHTML('content', `${globalDue} carte${globalDue > 1 ? 's' : ''} t’attend${globalDue > 1 ? 'ent' : ''}. On s’y met ?`) : decks.length ? nojiSayHTML('dodo', 'Tout est révisé. À demain !') : ''}
+          ${current
+            ? (streak > 0 && !(stats.activeDays || []).includes(getLocalDateKey())
+              ? nojiSayHTML('encourage', `Ta série de ${streak} jour${streak > 1 ? 's' : ''} t’attend. Quelques cartes suffisent.`)
+              : nojiSayHTML('content', `${globalDue} carte${globalDue > 1 ? 's' : ''} t’attend${globalDue > 1 ? 'ent' : ''}. On s’y met ?`))
+            : decks.length ? nojiSayHTML('dodo', 'Tout est révisé. À demain !') : ''}
           ${heroHtml}
 
           <div class="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
@@ -7263,6 +7281,12 @@ Merci;Thank you"
     /* -------------------------------------------------------------------
        VUE 3 : SESSION DE RÉVISION (SRS & RÉVISION LIBRE)
     ------------------------------------------------------------------- */
+    /** « 15 jours de suite, nouveau record. » quand la série du jour est allumée */
+    function endStreakNote() {
+      const st = appState.data.stats || {}, n = st.streak || 0;
+      if (n < 2 || !(st.activeDays || []).includes(getLocalDateKey())) return '';
+      return ` ${n} jours de suite${n >= bestStreak(st.activeDays) ? ', nouveau record' : ''}.`;
+    }
     function renderStudyView(container, deck) {
       const session = appState.study;
       const now = Date.now();
@@ -7343,17 +7367,18 @@ Merci;Thank you"
           <div class="animate-fade-slide">
             ${topBarHtml}
             <div class="nf-end max-w-[720px] mx-auto mt-8 p-8 sm:p-12 text-center animate-fade-slide">
-              ${nojiOn() ? `<div class="flex justify-center mb-3">${nojiSVG(session.reviewedCount > 0 ? 'fier' : 'dodo', 150)}</div>` : '<p class="fin">— Fin du chapitre —</p>'}
+              <div class="flex justify-center mb-3">${nojiSVG(session.reviewedCount > 0 ? 'fier' : 'dodo', 150)}</div>
               <h2 class="text-3xl sm:text-[40px] leading-tight mt-2">
                 ${session.mode === 'free' ? 'Révision libre terminée' : 'Paquet terminé pour aujourd’hui'}
               </h2>
               <p class="mt-2 opacity-75">
                 ${
                   session.reviewedCount > 0
-                    ? 'Vous avez revu toutes les cartes prévues pour le moment.'
+                    ? `Momiji est fier de toi.${endStreakNote()}`
                     : 'Aucune carte n’est due pour le moment dans ce paquet.'
                 }
               </p>
+              ${session.unlock === 'scarf' ? '<p class="mt-4 inline-block px-4 py-2 rounded-full soft text-sm font-semibold">Écharpe débloquée : Momiji la porte dès maintenant.</p>' : ''}
 
               <div class="mt-7 flex justify-center gap-10">
                 <div>
@@ -8338,8 +8363,8 @@ Merci;Thank you"
         return {
           deckId: chosen.deck.id,
           dueCount: due,
-          title: tr(`Révision : « ${chosen.deck.name} »`),
-          body: tr(`${due} carte${due > 1 ? 's' : ''} à réviser (environ ${mins} min).`),
+          title: tr('Momiji t’attend'),
+          body: tr(`${due} carte${due > 1 ? 's' : ''} à réviser dans « ${chosen.deck.name} », environ ${mins} min.`),
         };
       }
 
@@ -8387,9 +8412,30 @@ Merci;Thank you"
         return tsMs;
       }
 
+      /** Rappel du soir quand la série risque de s'arrêter à minuit (annulé dès que la flamme du jour est allumée) */
+      function streakDangerItem(now) {
+        const st = appState.data?.stats || {};
+        if (!(st.streak > 0) || (st.activeDays || []).includes(getLocalDateKey())) return null;
+        const at = new Date(now);
+        at.setHours(Math.min(21, prefs.endHour || 21) - 1, 45, 0, 0);
+        if (at.getTime() <= now + 30000) return null;
+        const goal = (appState.data.profile && appState.data.profile.goal) || 1;
+        const left = Math.max(1, goal - (st.reviewedToday || 0));
+        const tr = (s) => (window.nfI18n ? window.nfI18n.t(s) : s);
+        return {
+          id: BASE_ID + 20,
+          at: at.getTime(),
+          deckId: pickReminderAt(at.getTime(), 0)?.deckId || '',
+          title: tr('Momiji t’attend'),
+          body: tr(`Ta série de ${st.streak} jour${st.streak > 1 ? 's' : ''} s’arrête à minuit. ${left} carte${left > 1 ? 's' : ''} suffi${left > 1 ? 'sent' : 't'}.`),
+        };
+      }
+
       function buildUpcomingSchedule(now = Date.now()) {
         if (!prefs.enabled) return [];
         const items = [];
+        const danger = streakDangerItem(now);
+        if (danger) items.push(danger);
 
         if (prefs.mode === 'immediate') {
           const nextDue = findEarliestDueTimestamp(now);
@@ -8493,7 +8539,7 @@ Merci;Thank you"
                 title: it.title,
                 body: it.body,
                 sound: soundName,
-                ...(isAndroid ? { channelId: CHANNEL_ID } : {}),
+                ...(isAndroid ? { channelId: CHANNEL_ID, largeIcon: 'momiji_encourage' } : {}),
                 schedule: { at: new Date(it.at), allowWhileIdle: true },
                 extra: { deckId: it.deckId },
               })),

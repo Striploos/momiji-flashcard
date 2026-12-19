@@ -1,6 +1,20 @@
 import WidgetKit
 import SwiftUI
+import UIKit
 import AppIntents
+
+/// Momiji, la mascotte (PNG du widget). En mode teinté ou transparent (iOS 18+), il suit la teinte du système.
+struct MomijiImage: View {
+    let mood: String
+    var body: some View {
+        let img = Image(uiImage: UIImage(named: "momiji_\(mood)") ?? UIImage())
+        if #available(iOS 18.0, *) {
+            img.widgetAccentedRenderingMode(.accentedDesaturated).resizable().scaledToFit()
+        } else {
+            img.resizable().scaledToFit()
+        }
+    }
+}
 
 // MARK: - Modèles partagés (JSON synchronisé par index.html)
 
@@ -532,9 +546,8 @@ struct NojiWidgetView: View {
     private var smallView: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
-                Image(systemName: entry.isRandomMode ? "shuffle" : "book.closed.fill")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(accent)
+                MomijiImage(mood: entry.dueCount > 0 ? "encourage" : "dodo")
+                    .frame(width: 24, height: 24)
                 Text(entry.deckName)
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(primaryText)
@@ -580,9 +593,8 @@ struct NojiWidgetView: View {
     private var mediumView: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: entry.isRandomMode ? "shuffle" : "rectangle.stack.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(accent)
+                MomijiImage(mood: entry.dueCount > 0 ? "encourage" : "dodo")
+                    .frame(width: 24, height: 24)
                 Text(entry.deckName)
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(primaryText)
@@ -653,9 +665,8 @@ struct NojiWidgetView: View {
     private var largeView: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Image(systemName: entry.isRandomMode ? "shuffle" : "rectangle.stack.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(accent)
+                MomijiImage(mood: entry.dueCount > 0 ? "encourage" : "dodo")
+                    .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(entry.deckName)
                         .font(.system(size: 15, weight: .bold))
@@ -888,9 +899,8 @@ struct NojiStreakWidgetView: View {
                         .foregroundStyle(flameColor)
                 }
                 Spacer(minLength: 0)
-                Text("Momiji FlashCard")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(mutedText)
+                MomijiImage(mood: entry.litToday ? "fier" : "encourage")
+                    .frame(width: 44, height: 44)
             }
 
             Spacer(minLength: 0)
@@ -946,6 +956,9 @@ struct NojiStreakWidgetView: View {
                 }
 
                 Spacer(minLength: 4)
+
+                MomijiImage(mood: entry.litToday ? "fier" : "encourage")
+                    .frame(width: 52, height: 52)
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("\(entry.reviewedToday)/\(entry.dailyGoal)")

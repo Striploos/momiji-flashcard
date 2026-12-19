@@ -67,6 +67,7 @@ public class NojiFlowStreakWidgetProvider extends AppWidgetProvider {
         views.setInt(R.id.streak_flame_badge, "setBackgroundResource",
                 litToday ? R.drawable.widget_flame_lit : R.drawable.widget_flame_off);
         views.setTextViewText(R.id.streak_flame_emoji, "🔥");
+        views.setImageViewResource(R.id.streak_mascot, litToday ? R.drawable.momiji_fier : R.drawable.momiji_encourage);
 
         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
         Intent launch = new Intent(context, MainActivity.class);

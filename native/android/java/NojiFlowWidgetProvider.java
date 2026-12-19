@@ -181,6 +181,8 @@ public class NojiFlowWidgetProvider extends AppWidgetProvider {
             int totalCards = cards != null ? cards.length() : 0;
 
             views.setTextViewText(R.id.widget_deck_title, deckName);
+            // Momiji encourage tant qu'il reste des cartes, dort une fois tout révisé
+            views.setImageViewResource(R.id.widget_mascot, dueCount > 0 ? R.drawable.momiji_encourage : R.drawable.momiji_dodo);
             String badge = dueCount > 0
                     ? dueCount + " " + labelDueSuffix
                     : ("random".equals(mode) ? labelRandom : totalCards + " cartes");
@@ -198,6 +200,7 @@ public class NojiFlowWidgetProvider extends AppWidgetProvider {
             }
         } else {
             views.setTextViewText(R.id.widget_deck_title, "Momiji FlashCard");
+            views.setImageViewResource(R.id.widget_mascot, R.drawable.momiji_content);
             views.setTextViewText(R.id.widget_badge, "random".equals(mode) ? labelRandom : labelStudy);
             views.setTextViewText(R.id.widget_card_side, "MOMIJI FLASHCARD");
             views.setTextViewText(R.id.widget_card_text, labelEmpty);

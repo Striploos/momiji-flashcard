@@ -38,7 +38,7 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npx cap add ios || true
-          if [ -f assets/icon.png ]; then npx capacitor-assets generate --ios; fi
+          if [ -f assets/icon.png ]; then npx capacitor-assets generate --ios && node scripts/ios-icon-appearances.mjs; fi
           python3 - <<'PY'
           p = "ios/App/Podfile"
           s = open(p).read()

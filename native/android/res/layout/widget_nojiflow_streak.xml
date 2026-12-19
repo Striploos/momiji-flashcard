@@ -71,6 +71,19 @@
             android:textColor="@color/nf_widget_muted"
             android:textSize="12sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/streak_mascot"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:contentDescription="Momiji"
+            android:scaleType="fitCenter"
+            android:src="@drawable/momiji_encourage" />
     </LinearLayout>
 
     <TextView
