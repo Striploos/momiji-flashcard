@@ -9,7 +9,7 @@ struct MomijiImage: View {
     var body: some View {
         let img = Image(uiImage: UIImage(named: "momiji_\(mood)") ?? UIImage())
         if #available(iOS 18.0, *) {
-            img.widgetAccentedRenderingMode(.accentedDesaturated).resizable().scaledToFit()
+            img.resizable().widgetAccentedRenderingMode(.accentedDesaturated).scaledToFit()
         } else {
             img.resizable().scaledToFit()
         }
