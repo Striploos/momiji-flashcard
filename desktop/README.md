@@ -1,4 +1,4 @@
-# NojiFlow Desktop (Linux, macOS, Windows)
+# Momiji FlashCard Desktop (Linux, macOS, Windows)
 
 > **Source unique.** L'application bureau réutilise directement `index.html`, `icons/` et `assets/icon.png` depuis la racine du dépôt via `npm run sync-www`.
 

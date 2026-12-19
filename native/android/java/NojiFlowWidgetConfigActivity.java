@@ -69,7 +69,7 @@ public class NojiFlowWidgetConfigActivity extends Activity {
         root.setPadding(dp(20), dp(42), dp(20), dp(24));
 
         TextView title = new TextView(this);
-        title.setText("Widget NojiFlow");
+        title.setText("Widget Momiji FlashCard");
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(textColor);

@@ -6,8 +6,8 @@ on:
     branches:
       - main
     paths-ignore:
-      - 'NojiFlow.ipa'
-      - 'NojiFlow.apk'
+      - 'MomijiFlashCard.ipa'
+      - 'MomijiFlashCard.apk'
       - 'README.md'
       - 'NOTES_ERREURS.md'
       - '**/*.md'
@@ -174,50 +174,50 @@ jobs:
         run: |
           APP_PATH=$(find ios/App/build -name "App.app" -type d | head -n 1)
           mkdir -p Payload
-          cp -R "$APP_PATH" Payload/NojiFlow.app
+          cp -R "$APP_PATH" Payload/MomijiFlashCard.app
           # Intégrer les entitlements App Group en signature ad-hoc pour que plumesign/AltStore/Xcode les détectent
-          if [ -d "Payload/NojiFlow.app/PlugIns/NojiFlowWidget.appex" ]; then
-            codesign --force --sign - --entitlements native/ios/NojiFlowWidget/NojiFlowWidget.entitlements "Payload/NojiFlow.app/PlugIns/NojiFlowWidget.appex"
+          if [ -d "Payload/MomijiFlashCard.app/PlugIns/NojiFlowWidget.appex" ]; then
+            codesign --force --sign - --entitlements native/ios/NojiFlowWidget/NojiFlowWidget.entitlements "Payload/MomijiFlashCard.app/PlugIns/NojiFlowWidget.appex"
           fi
-          codesign --force --sign - --entitlements native/ios/App.entitlements "Payload/NojiFlow.app"
-          zip -qr NojiFlow.ipa Payload
+          codesign --force --sign - --entitlements native/ios/App.entitlements "Payload/MomijiFlashCard.app"
+          zip -qr MomijiFlashCard.ipa Payload
 
       - name: Publier l'artefact IPA
         uses: actions/upload-artifact@v5
         with:
-          name: NojiFlow-ipa
-          path: NojiFlow.ipa
+          name: MomijiFlashCard-ipa
+          path: MomijiFlashCard.ipa
 
-      - name: Mettre à jour NojiFlow.ipa dans le dépôt et la Release
+      - name: Mettre à jour MomijiFlashCard.ipa dans le dépôt et la Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # 1. Publier dans la dernière GitHub Release (ou v1.4.0 par défaut)
           TAG=$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName 2>/dev/null || echo "v1.4.0")
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" NojiFlow.ipa --clobber --repo "${{ github.repository }}"
+            gh release upload "$TAG" MomijiFlashCard.ipa --clobber --repo "${{ github.repository }}"
           else
-            gh release create "$TAG" NojiFlow.ipa \
+            gh release create "$TAG" MomijiFlashCard.ipa \
               --repo "${{ github.repository }}" \
-              --title "NojiFlow $TAG" \
-              --notes "Dernières versions compilées de NojiFlow (iOS, Android, Linux, macOS, Windows)." \
+              --title "Momiji FlashCard $TAG" \
+              --notes "Dernières versions compilées de Momiji FlashCard (iOS, Android, Linux, macOS, Windows)." \
               --latest
           fi
 
-          # 2. Mettre à jour NojiFlow.ipa directement sur la branche main
-          cp -f NojiFlow.ipa /tmp/NojiFlow-latest.ipa
+          # 2. Mettre à jour MomijiFlashCard.ipa directement sur la branche main
+          cp -f MomijiFlashCard.ipa /tmp/MomijiFlashCard-latest.ipa
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            cp -f /tmp/NojiFlow-latest.ipa NojiFlow.ipa
-            git add NojiFlow.ipa
+            cp -f /tmp/MomijiFlashCard-latest.ipa MomijiFlashCard.ipa
+            git add MomijiFlashCard.ipa
             if git diff --cached --quiet; then
-              echo "NojiFlow.ipa déjà à jour."
+              echo "MomijiFlashCard.ipa déjà à jour."
               break
             fi
-            git commit -m "chore(release): mettre à jour NojiFlow.ipa [skip ci]"
+            git commit -m "chore(release): mettre à jour MomijiFlashCard.ipa [skip ci]"
             git push origin HEAD:main && break
             echo "Conflit de push (tentative $attempt), nouvelle tentative..."
             sleep 3

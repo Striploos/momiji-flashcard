@@ -5,31 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://lh3.googleusercontent.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.github.com https://nojiflow.jeremy-cardoso-78.workers.dev https://cdn.jsdelivr.net https://www.gstatic.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="description" content="NojiFlow : flashcards gratuites et répétition espacée (SRS) avec synchro cloud, import CSV, génération IA et apps Web, iOS, Android, Linux, macOS, Windows." />
+  <meta name="description" content="Momiji FlashCard : flashcards gratuites et répétition espacée (SRS) avec synchro cloud, import CSV, génération IA et apps Web, iOS, Android, Linux, macOS, Windows." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://striploos.github.io/nojiflow/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="fr_FR" />
-  <meta property="og:title" content="NojiFlow — Flashcards & Répétition Espacée multi-appareils" />
+  <meta property="og:title" content="Momiji FlashCard — Flashcards & Répétition Espacée multi-appareils" />
   <meta property="og:description" content="Créez, importez et révisez vos flashcards par répétition espacée sur Web, iOS, Android, Linux, macOS et Windows." />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="NojiFlow — Flashcards & Répétition Espacée" />
+  <meta name="twitter:title" content="Momiji FlashCard — Flashcards & Répétition Espacée" />
   <meta name="twitter:description" content="Flashcards intelligentes, répétition espacée SRS, import CSV et synchronisation multi-appareils." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="NojiFlow" />
+  <meta name="apple-mobile-web-app-title" content="Momiji FlashCard" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#FFFFFF" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
-  <title>NojiFlow — Flashcards &amp; Répétition Espacée (Web, Mobile &amp; Desktop)</title>
+  <title>Momiji FlashCard — Flashcards &amp; Répétition Espacée (Web, Mobile &amp; Desktop)</title>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "NojiFlow",
+    "name": "Momiji FlashCard",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Web, iOS, iPadOS, Android, Linux, macOS, Windows",
     "inLanguage": "fr",
@@ -526,6 +526,11 @@
     .nf-rate button small { font-weight: 400; opacity: .66; font-size: 13px; }
     .nf-rate .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
     .nf-end { --paper: var(--nf-paper); --ink: var(--nf-ink); background: var(--paper); color: var(--ink); border-radius: 4px 14px 14px 4px; }
+    .nf-noji-pop { animation: nfNojiIn .22s ease-out both; transform-origin: bottom left; }
+    .nf-noji-pop.out { animation: nfNojiOut .18s ease-in both; }
+    @keyframes nfNojiIn { from { opacity: 0; transform: translateY(12px) scale(.95); } }
+    @keyframes nfNojiOut { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+    @media (prefers-reduced-motion: reduce) { .nf-noji-pop, .nf-noji-pop.out { animation-duration: 1ms; } }
     .nf-end .fin { font: 500 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; opacity: .6; }
     .nf-end h2 { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -0.02em; }
     .nf-end .soft { background: color-mix(in srgb, var(--ink) 8%, transparent); }
@@ -741,7 +746,7 @@
           <img src="icons/icon-180.png" alt="" class="w-full h-full object-cover block" decoding="async" />
         </div>
         <div class="text-left">
-          <span class="font-semibold text-[15px] sm:text-[17px] tracking-tight block leading-none">NojiFlow</span>
+          <span class="font-semibold text-[15px] sm:text-[17px] tracking-tight block leading-none">Momiji FlashCard</span>
           
         </div>
       </button>
@@ -776,7 +781,7 @@
           id="header-desktop-download-btn"
           type="button"
           class="nf-press hidden items-center gap-1.5 h-11 px-3.5 rounded-full hover:bg-light-card dark:hover:bg-dark-card text-sm font-medium text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text transition-colors"
-          title="Télécharger l'application NojiFlow pour ordinateur"
+          title="Télécharger l'application Momiji FlashCard pour ordinateur"
         >
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
@@ -922,7 +927,7 @@
     <h2 id="faq-heading" class="text-lg font-bold tracking-tight mb-2">Questions fréquentes</h2>
     <div class="nf-faq-list">
     <details>
-      <summary>Comment fonctionne la répétition espacée dans NojiFlow ?</summary>
+      <summary>Comment fonctionne la répétition espacée dans Momiji FlashCard ?</summary>
       <p class="pb-4 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Chaque flashcard réapparaît juste avant que vous ne l’oubliiez. Selon votre évaluation (À revoir, Difficile, Bien ou Facile), l’algorithme ajuste automatiquement le prochain intervalle de révision.</p>
     </details>
     <details>
@@ -943,7 +948,7 @@
   <!-- Pied de page discret (Conformité RGPD, mentions légales & date de mise à jour — masqué dans l'app) -->
   <footer id="app-footer" class="nf-shell px-4 sm:px-6 pb-24 pt-5 border-t border-light-border/60 dark:border-dark-border/60 flex flex-wrap items-center justify-between gap-3 text-xs text-light-muted dark:text-dark-muted">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="font-medium text-light-text dark:text-dark-text">NojiFlow</span>
+      <span class="font-medium text-light-text dark:text-dark-text">Momiji FlashCard</span>
       <span>Dernière mise à jour : <time datetime="2026-12-14">14 décembre 2026</time></span>
     </div>
     <nav class="flex flex-wrap items-center gap-4" aria-label="Informations légales et contact">
@@ -969,8 +974,8 @@
       type="button"
       data-open-contact
       class="pointer-events-auto h-11 px-3.5 rounded-full bg-light-card/95 dark:bg-dark-card/95 backdrop-blur-md border border-light-border dark:border-dark-border shadow-lg inline-flex items-center gap-2 text-xs font-semibold text-light-text dark:text-dark-text hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors"
-      aria-label="Contacter l'équipe NojiFlow"
-      title="Contacter NojiFlow"
+      aria-label="Contacter l'équipe Momiji FlashCard"
+      title="Contacter Momiji FlashCard"
     >
       <svg class="w-4 h-4 text-light-accent dark:text-dark-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
       <span class="hidden sm:inline">Contact</span>
@@ -1002,7 +1007,7 @@
     style="--r-out: 18px; --r-pad: 10px; --r-b: 1px;"
     class="hidden fixed bottom-4 left-4 z-30 max-w-sm nf-concentric-outer bg-light-bg/95 dark:bg-dark-card/95 backdrop-blur-xl border-[0.5px] border-black/13 dark:border-white/14 shadow-[0_18px_48px_-14px_rgba(0,0,0,0.3)] px-3 py-2.5 animate-toast"
     role="region"
-    aria-label="Télécharger l'application bureau NojiFlow"
+    aria-label="Télécharger l'application bureau Momiji FlashCard"
   >
     <div class="flex items-center gap-3">
       <div class="w-9 h-9 nf-concentric-inner bg-light-accent/12 dark:bg-dark-accent/15 text-light-accent dark:text-dark-accent flex items-center justify-center shrink-0">
@@ -1013,7 +1018,7 @@
         </svg>
       </div>
       <div class="min-w-0 flex-1">
-        <div id="desktop-banner-title" class="text-xs font-semibold truncate">NojiFlow pour ordinateur</div>
+        <div id="desktop-banner-title" class="text-xs font-semibold truncate">Momiji FlashCard pour ordinateur</div>
       </div>
       <button
         id="desktop-banner-cta"
@@ -2940,7 +2945,7 @@
           <div class="flex items-start justify-between gap-3 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
             <div>
               <h3 class="text-xl">Politique de confidentialité &amp; RGPD</h3>
-              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">Dernière mise à jour : décembre 2026 — NojiFlow</p>
+              <p class="text-xs text-light-muted dark:text-dark-muted mt-0.5">Dernière mise à jour : décembre 2026 — Momiji FlashCard</p>
             </div>
             ${NF_MODAL_CLOSE_BTN}
           </div>
@@ -2948,7 +2953,7 @@
           <section class="space-y-1.5">
             <h4 class="font-semibold">1. Données collectées</h4>
             <p class="text-xs text-light-muted dark:text-dark-muted">
-              NojiFlow collecte uniquement les données nécessaires à la synchronisation de vos flashcards : adresse e-mail, nom d’affichage et identifiant Firebase (si vous créez un compte ou utilisez Google Sign-In), contenu de vos paquets, cartes, images/dessins, progression de répétition espacée (SRS), dossiers, préférences d’apparence et dates de série quotidienne. Aucun traceur publicitaire ni outil d’analyse comportementale n’est utilisé.
+              Momiji FlashCard collecte uniquement les données nécessaires à la synchronisation de vos flashcards : adresse e-mail, nom d’affichage et identifiant Firebase (si vous créez un compte ou utilisez Google Sign-In), contenu de vos paquets, cartes, images/dessins, progression de répétition espacée (SRS), dossiers, préférences d’apparence et dates de série quotidienne. Aucun traceur publicitaire ni outil d’analyse comportementale n’est utilisé.
             </p>
           </section>
 
@@ -2971,7 +2976,7 @@
           <section class="space-y-1.5">
             <h4 class="font-semibold">4. Gratuité, résiliation &amp; absence d’abonnement</h4>
             <p class="text-xs text-light-muted dark:text-dark-muted">
-              NojiFlow est actuellement entièrement gratuit, sans abonnement payant ni essai reconductible. En cas d’offre payante ultérieure, la résiliation sera garantie en 3 clics maximum et un rappel automatique sera envoyé avant toute fin d’essai gratuit.
+              Momiji FlashCard est actuellement entièrement gratuit, sans abonnement payant ni essai reconductible. En cas d’offre payante ultérieure, la résiliation sera garantie en 3 clics maximum et un rappel automatique sera envoyé avant toute fin d’essai gratuit.
             </p>
           </section>
 
@@ -2995,7 +3000,7 @@
       openModal(`
         <form id="contact-form" class="p-6 space-y-4">
           <div class="flex items-center justify-between gap-3 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-            <h3 class="text-xl">Contacter NojiFlow</h3>
+            <h3 class="text-xl">Contacter Momiji FlashCard</h3>
             ${NF_MODAL_CLOSE_BTN}
           </div>
           <div class="flex items-center justify-between gap-2 rounded-[12px] bg-light-card/70 dark:bg-dark-bg border-[0.5px] border-light-border dark:border-dark-border px-3.5 py-2.5 text-xs">
@@ -3041,7 +3046,7 @@
           return;
         }
         const body = utmTag ? `${msg}\n\n---\nOrigine : ${utmTag}` : msg;
-        const mailto = `mailto:jeremy.cardoso@icloud.com?subject=${encodeURIComponent('[NojiFlow] ' + subj)}&body=${encodeURIComponent(body)}`;
+        const mailto = `mailto:jeremy.cardoso@icloud.com?subject=${encodeURIComponent('[Momiji FlashCard] ' + subj)}&body=${encodeURIComponent(body)}`;
         fb.className = 'text-xs rounded-xl px-3 py-2 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
         fb.textContent = 'Votre client e-mail s’ouvre avec le message pré-rempli.';
         fb.classList.remove('hidden');
@@ -3085,7 +3090,7 @@
           </div>
           <div class="nf-faq">
             <details open>
-              <summary>Comment fonctionne la répétition espacée dans NojiFlow ?</summary>
+              <summary>Comment fonctionne la répétition espacée dans Momiji FlashCard ?</summary>
               <p class="pb-3.5 pl-6 text-sm text-light-muted dark:text-dark-muted leading-relaxed">Chaque flashcard réapparaît juste avant que vous ne l’oubliiez. Selon votre évaluation (À revoir, Difficile, Bien ou Facile), l’algorithme ajuste automatiquement le prochain intervalle de révision.</p>
             </details>
             <details>
@@ -3114,6 +3119,7 @@
       if (t.closest('[data-open-contact]')) { toggleAccountDropdown(false); return openContactModal(); }
       if (t.closest('[data-open-faq]')) { toggleAccountDropdown(false); return openFaqModal(); }
       if (t.closest('#header-streak-btn')) return openStreakModal();
+      if (t.closest('#dd-noji-toggle')) { e.stopPropagation(); try { localStorage.setItem('nf-noji', nojiOn() ? '0' : '1'); } catch (er) {} renderAccountDropdown(); renderApp(); return; }
       if (t.closest('#dd-profile')) { toggleAccountDropdown(false); return openProfileModal(); }
       if (t.closest('#dd-join')) { toggleAccountDropdown(false); return openJoinModal(); }
       const sh = t.closest('[data-share-deck]'); if (sh) return openShareModal(sh.dataset.shareDeck);
@@ -3158,7 +3164,7 @@
         updatedAt: Date.now(),
         cards: [
           createCardObject(
-            'Comment fonctionne la répétition espacée sur NojiFlow ?',
+            'Comment fonctionne la répétition espacée sur Momiji FlashCard ?',
             'Chaque carte revient juste avant que vous ne l’oubliez.\n\nPlus vous répondez facilement, plus l’intervalle avant la prochaine révision s’allonge automatiquement (`10 min`, puis `1 j`, `3 j`, et plusieurs semaines).'
           ),
           createCardObject(
@@ -3740,6 +3746,53 @@
     }
 
     /** Affiche le contenu du menu déroulant utilisateur */
+
+    /* -------------------------------------------------------------------
+       MOMIJI, LA MASCOTTE (panda roux) : désactivable dans le menu du compte
+    ------------------------------------------------------------------- */
+    const NOJI_TPL = "<defs><linearGradient id=\"nojiBody\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"{fur}\"></stop><stop offset=\"1\" stop-color=\"#9A4118\"></stop></linearGradient><clipPath id=\"nojiTailClip\"><path d=\"M126 178 C172 186 198 156 190 122 C184 98 160 96 156 112 C168 132 160 156 130 158 Z\"></path></clipPath></defs><ellipse cx=\"100\" cy=\"192\" rx=\"62\" ry=\"6\" fill=\"#8A4A20\" opacity=\"0.14\"></ellipse><path d=\"M126 178 C172 186 198 156 190 122 C184 98 160 96 156 112 C168 132 160 156 130 158 Z\" fill=\"{fur}\"></path><g clip-path=\"url(#nojiTailClip)\"><path d=\"M150 92 L200 104 M160 126 L200 128 M148 150 L196 166\" stroke=\"#7A3315\" stroke-width=\"12\"></path></g><path d=\"M126 178 C172 186 198 156 190 122 C184 98 160 96 156 112 C168 132 160 156 130 158 Z\" fill=\"none\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M64 122 C52 142 50 170 58 188 C80 192 120 192 142 188 C150 170 148 142 136 122 Z\" fill=\"url(#nojiBody)\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><ellipse cx=\"60\" cy=\"182\" rx=\"15\" ry=\"11\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><ellipse cx=\"140\" cy=\"182\" rx=\"15\" ry=\"11\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><sc-if v=\"legL\"><path d=\"M72 140 C70 160 72 178 76 188 C82 192 90 192 94 188 C96 176 96 156 92 140 Z\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M80 187 v-5 M88 187 v-5\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"legR\"><path d=\"M128 140 C130 160 128 178 124 188 C118 192 110 192 106 188 C104 176 104 156 108 140 Z\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M112 187 v-5 M120 187 v-5\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"bisFier\"><path d=\"M66 150 Q34 138 26 76\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M66 150 Q34 138 26 76\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 150 Q166 138 174 76\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 150 Q166 138 174 76\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"bisEncourage\"><path d=\"M134 150 Q168 138 176 76\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 150 Q168 138 176 76\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><g transform=\"translate(100 86) scale(1.12) translate(-100 -86)\"><path d=\"M46 66 L38 20 C37 12 45 9 52 13 L88 38 Z\" fill=\"{fur}\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M51 58 L46 23 L80 40 Z\" fill=\"#FFF6EA\"></path><path d=\"M55 52 L52 30 L73 42 Z\" fill=\"#4E2516\"></path><path d=\"M154 66 L162 20 C163 12 155 9 148 13 L112 38 Z\" fill=\"{fur}\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M149 58 L154 23 L120 40 Z\" fill=\"#FFF6EA\"></path><path d=\"M145 52 L148 30 L127 42 Z\" fill=\"#4E2516\"></path><path d=\"M40 72 C40 42 68 28 100 28 C132 28 160 42 160 72 C162 82 168 88 174 96 L163 99 L170 108 L158 109 L161 119 L150 118 C136 132 118 138 100 138 C82 138 64 132 50 118 L39 119 L42 109 L30 108 L37 99 L26 96 C32 88 38 82 40 72 Z\" fill=\"{fur}\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></path><path d=\"M47 104 C49 92 62 86 76 92 C86 98 92 100 100 100 C108 100 114 98 124 92 C138 86 151 92 153 104 L160 110 L151 113 C140 127 122 135 100 135 C78 135 60 127 49 113 L40 110 Z\" fill=\"#FFF6EA\"></path><ellipse cx=\"75\" cy=\"62\" rx=\"8\" ry=\"4.5\" transform=\"rotate(-14 75 62)\" fill=\"#FFF6EA\"></ellipse><ellipse cx=\"125\" cy=\"62\" rx=\"8\" ry=\"4.5\" transform=\"rotate(14 125 62)\" fill=\"#FFF6EA\"></ellipse><path d=\"M92 99 C92 95 108 95 108 99 C108 104 103 108 100 108 C97 108 92 104 92 99 Z\" fill=\"#2A1610\"></path><ellipse cx=\"97\" cy=\"98\" rx=\"2.6\" ry=\"1.3\" fill=\"#ffffff\" opacity=\"0.6\"></ellipse><path d=\"M100 108 V111\" stroke=\"#2A1610\" stroke-width=\"2.6\" stroke-linecap=\"round\"></path><sc-if v=\"isContent\"><ellipse cx=\"{eL}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><ellipse cx=\"{eR}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><circle cx=\"{hL}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{hR}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{sL}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><circle cx=\"{sR}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><path d=\"M89 111 Q94.5 117 100 111 Q105.5 117 111 111\" stroke=\"#2A1610\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"isFier\"><path d=\"M63 86 Q76 72 89 86 M111 86 Q124 72 137 86\" stroke=\"#2A1610\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M87 111 Q100 109 113 111 Q111 128 100 128 Q89 128 87 111 Z\" fill=\"#7A2418\"></path><path d=\"M92 122 Q100 117 108 122 Q105 128 100 128 Q95 128 92 122 Z\" fill=\"#F07C6C\"></path></sc-if><sc-if v=\"isEncourage\"><ellipse cx=\"{eL}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><ellipse cx=\"{eR}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><circle cx=\"{hL}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{hR}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{sL}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><circle cx=\"{sR}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><path d=\"M64 66 Q75 61 87 65 M136 66 Q125 61 113 65\" stroke=\"#2A1610\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M92 113 Q100 119 108 113\" stroke=\"#2A1610\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"isDodo\"><path d=\"M63 84 Q76 93 89 84 M111 84 Q124 93 137 84\" stroke=\"#2A1610\" stroke-width=\"4.5\" fill=\"none\" stroke-linecap=\"round\"></path><ellipse cx=\"100\" cy=\"116\" rx=\"4\" ry=\"3.5\" fill=\"#7A2418\"></ellipse></sc-if><sc-if v=\"isReflechit\"><ellipse cx=\"{eL}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><ellipse cx=\"{eR}\" cy=\"{eY}\" rx=\"12\" ry=\"15\" fill=\"#2A1610\"></ellipse><circle cx=\"{hL}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{hR}\" cy=\"{hY}\" r=\"5\" fill=\"#ffffff\"></circle><circle cx=\"{sL}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><circle cx=\"{sR}\" cy=\"{sY}\" r=\"2.2\" fill=\"#ffffff\"></circle><path d=\"M93 116 Q101 113 108 115\" stroke=\"#2A1610\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if></g><sc-if v=\"isFier\"><ellipse cx=\"25\" cy=\"72\" rx=\"12\" ry=\"13\" transform=\"rotate(-15 25 72)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><g transform=\"rotate(-15 25 72)\" fill=\"#B9785C\"><ellipse cx=\"25\" cy=\"75\" rx=\"5\" ry=\"4\"></ellipse><circle cx=\"19\" cy=\"67\" r=\"2.3\"></circle><circle cx=\"25\" cy=\"64.5\" r=\"2.3\"></circle><circle cx=\"31\" cy=\"67\" r=\"2.3\"></circle></g><ellipse cx=\"175\" cy=\"72\" rx=\"12\" ry=\"13\" transform=\"rotate(15 175 72)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><g transform=\"rotate(15 175 72)\" fill=\"#B9785C\"><ellipse cx=\"175\" cy=\"75\" rx=\"5\" ry=\"4\"></ellipse><circle cx=\"169\" cy=\"67\" r=\"2.3\"></circle><circle cx=\"175\" cy=\"64.5\" r=\"2.3\"></circle><circle cx=\"181\" cy=\"67\" r=\"2.3\"></circle></g></sc-if><sc-if v=\"isEncourage\"><ellipse cx=\"177\" cy=\"72\" rx=\"12\" ry=\"13\" transform=\"rotate(15 177 72)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><g transform=\"rotate(15 177 72)\" fill=\"#B9785C\"><ellipse cx=\"177\" cy=\"75\" rx=\"5\" ry=\"4\"></ellipse><circle cx=\"171\" cy=\"67\" r=\"2.3\"></circle><circle cx=\"177\" cy=\"64.5\" r=\"2.3\"></circle><circle cx=\"183\" cy=\"67\" r=\"2.3\"></circle></g><path d=\"M190 54 q6 6 4 14 M196 46 q9 9 6 22\" stroke=\"#7A3315\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"></path></sc-if><sc-if v=\"isDodo\"><text x=\"152\" y=\"30\" font-size=\"20\" font-weight=\"800\" fill=\"#7A3315\" font-family=\"system-ui, sans-serif\">z</text><text x=\"166\" y=\"16\" font-size=\"28\" font-weight=\"800\" fill=\"#7A3315\" font-family=\"system-ui, sans-serif\">Z</text></sc-if><sc-if v=\"isReflechit\"><path d=\"M134 152 Q140 140 118 136\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 152 Q140 140 118 136\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path><ellipse cx=\"114\" cy=\"134\" rx=\"12\" ry=\"13\" transform=\"rotate(-60 114 134)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><path d=\"M110 141 v-4 M118 141 v-4\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\" transform=\"rotate(-60 114 134)\"></path><text x=\"160\" y=\"26\" font-size=\"32\" font-weight=\"800\" fill=\"#7A3315\" font-family=\"system-ui, sans-serif\">?</text></sc-if><sc-if v=\"withCard\"><path d=\"M66 146 Q60 160 68 166\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M66 146 Q60 160 68 166\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 146 Q140 160 132 166\" stroke=\"#5B2E1A\" stroke-width=\"25.8\" fill=\"none\" stroke-linecap=\"round\"></path><path d=\"M134 146 Q140 160 132 166\" stroke=\"#4E2516\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"></path><rect x=\"66\" y=\"142\" width=\"68\" height=\"42\" rx=\"7\" fill=\"#ffffff\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></rect><path d=\"M78 156 H116 M78 168 H104\" stroke=\"#D3C8BC\" stroke-width=\"3.5\" stroke-linecap=\"round\"></path><ellipse cx=\"68\" cy=\"164\" rx=\"12\" ry=\"13\" transform=\"rotate(-20 68 164)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><path d=\"M64 171 v-4 M72 171 v-4\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\" transform=\"rotate(-20 68 164)\"></path><ellipse cx=\"132\" cy=\"164\" rx=\"12\" ry=\"13\" transform=\"rotate(20 132 164)\" fill=\"#4E2516\" stroke=\"#5B2E1A\" stroke-width=\"3.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></ellipse><path d=\"M128 171 v-4 M136 171 v-4\" stroke=\"#2C140B\" stroke-width=\"1.6\" stroke-linecap=\"round\" transform=\"rotate(20 132 164)\"></path></sc-if>";
+    let nojiN = 0;
+    const nojiOn = () => { try { return localStorage.getItem('nf-noji') !== '0'; } catch (e) { return true; } };
+    function nojiSVG(mood = 'content', size = 72, card = false) {
+      const up = mood === 'reflechit', c = card && mood === 'content';
+      const v = {
+        fur: '#DE6A2A', eL: up ? 78 : 76, eR: up ? 126 : 124, eY: up ? 81 : 84, hL: up ? 83 : 80, hR: up ? 131 : 128, hY: up ? 75 : 79,
+        sL: up ? 73 : 71, sR: up ? 121 : 119, sY: up ? 87 : 90,
+        isContent: mood === 'content', isFier: mood === 'fier', isEncourage: mood === 'encourage', isDodo: mood === 'dodo', isReflechit: up,
+        bisFier: mood === 'fier', bisEncourage: mood === 'encourage', withCard: c,
+        legL: !(mood === 'fier' || c), legR: !(mood === 'fier' || mood === 'encourage' || up || c),
+      };
+      const id = ++nojiN; // ids uniques : plusieurs Noji peuvent cohabiter dans la page
+      const body = NOJI_TPL.replace(/<sc-if v="(\w+)">([\s\S]*?)<\/sc-if>/g, (_, k, b) => (v[k] ? b : ''))
+        .replace(/\{(\w+)\}/g, (_, k) => v[k]).replace(/noji(Body|TailClip)/g, (m) => m + id);
+      return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" class="shrink-0" style="overflow:visible" aria-hidden="true">${body}</svg>`;
+    }
+    /** Noji et sa bulle (une phrase courte), ou rien si Momiji est désactivé */
+    function nojiSayHTML(mood, text, size = 72) {
+      if (!nojiOn()) return '';
+      return `<div class="flex items-end gap-3 mb-4">${nojiSVG(mood, size)}<p class="nf-noji-bubble mb-3 px-4 py-2.5 rounded-[18px] rounded-bl-[6px] bg-light-card dark:bg-dark-card text-[15px] font-medium">${text}</p></div>`;
+    }
+    /** Réaction brève en bas d'écran pendant la révision, jamais devant la carte */
+    function nojiPop(mood, text) {
+      if (!nojiOn()) return;
+      document.getElementById('nf-noji-pop')?.remove();
+      const el = document.createElement('div');
+      el.id = 'nf-noji-pop';
+      el.setAttribute('role', 'status');
+      el.className = 'fixed left-3 bottom-[calc(.75rem+env(safe-area-inset-bottom))] z-[70] flex items-end gap-2 pointer-events-none nf-noji-pop';
+      el.innerHTML = `${nojiSVG(mood, 76)}<p class="mb-3 px-3.5 py-2 rounded-[16px] rounded-bl-[5px] bg-light-card dark:bg-dark-card shadow-lg text-sm font-semibold">${text}</p>`;
+      const banner = document.getElementById('desktop-download-banner'); // reste au-dessus de la bannière d'installation
+      if (banner && !banner.classList.contains('hidden')) el.style.bottom = (innerHeight - banner.getBoundingClientRect().top + 8) + 'px';
+      document.body.appendChild(el);
+      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 200); }, 2200);
+    }
+    function nojiToggleHTML() {
+      return `
+        <div class="w-full py-2 px-3 rounded-xl text-xs font-medium border border-light-border/80 dark:border-dark-border/80 flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2 min-w-0">${nojiSVG('content', 18)}<span class="font-semibold truncate">Momiji, la mascotte</span></span>
+          <button id="dd-noji-toggle" type="button" role="switch" aria-checked="${nojiOn()}" aria-label="Afficher ou masquer Momiji" class="nf-switch"></button>
+        </div>`;
+    }
 
     /* -------------------------------------------------------------------
        THÈMES FAÇON LIVRES : un thème pour le mode clair, un pour le sombre
@@ -4371,7 +4424,7 @@
               <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
             <button type="button" data-open-contact class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
-              <span>Contacter NojiFlow</span>
+              <span>Contacter Momiji FlashCard</span>
               <svg class="w-3.5 h-3.5 text-light-muted dark:text-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
             <button type="button" data-open-privacy class="w-full py-2.5 px-3 rounded-xl text-xs font-medium text-left hover:bg-light-subtle dark:hover:bg-dark-subtle transition-colors flex items-center justify-between gap-2">
@@ -4462,6 +4515,7 @@
             <div class="pt-1 border-t border-light-border/70 dark:border-dark-border/70 space-y-2">
               ${nfNotifSubmenuTriggerHTML()}
               ${nfSoundSubmenuTriggerHTML()}
+              ${nojiToggleHTML()}
               ${nfWidgetSubmenuTriggerHTML()}
               ${nfThemeSubmenuTriggerHTML()}
               ${nfLangSubmenuTriggerHTML()}
@@ -4555,6 +4609,7 @@
           <div class="space-y-2">
             ${nfNotifSubmenuTriggerHTML()}
             ${nfSoundSubmenuTriggerHTML()}
+              ${nojiToggleHTML()}
             ${nfWidgetSubmenuTriggerHTML()}
             ${nfThemeSubmenuTriggerHTML()}
             ${nfLangSubmenuTriggerHTML()}
@@ -4708,7 +4763,7 @@
           <div class="p-6">
             <div class="flex items-center justify-between gap-3 mb-5 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
               <h3 class="text-xl">
-                ${isLogin ? 'Connexion à NojiFlow' : isSignup ? 'Créer un compte' : 'Réinitialiser le mot de passe'}
+                ${isLogin ? 'Connexion à Momiji FlashCard' : isSignup ? 'Créer un compte' : 'Réinitialiser le mot de passe'}
               </h3>
               ${NF_MODAL_CLOSE_BTN}
             </div>
@@ -4998,7 +5053,7 @@
           } else {
             setSyncStatus('local');
           }
-          showToast('Vous utilisez NojiFlow en mode invité local.', 'info');
+          showToast('Vous utilisez Momiji FlashCard en mode invité local.', 'info');
         });
       }
 
@@ -6352,6 +6407,11 @@ Merci;Thank you"
       if (rating !== 'again') {
         session.successCount++;
       }
+      // Noji : une réaction tous les 5 bons d'affilée, un encouragement après 3 erreurs de suite
+      session.goodRun = rating === 'again' ? 0 : (session.goodRun || 0) + 1;
+      session.badRun = rating === 'again' ? (session.badRun || 0) + 1 : 0;
+      if (session.goodRun && session.goodRun % 5 === 0) nojiPop('fier', `${session.goodRun} bonnes réponses d’affilée !`);
+      else if (session.badRun === 3) nojiPop('encourage', 'Pas grave, on continue ensemble.');
       if (session.ratings[rating] !== undefined) {
         session.ratings[rating]++;
       }
@@ -6476,7 +6536,7 @@ Merci;Thank you"
       const name = escapeHtml(deck.name);
       const n = (deck.cards || []).length;
       const count = `${n} carte${n > 1 ? 's' : ''}`;
-      const cat = deck.shareId ? 'Partagé' : 'NojiFlow';
+      const cat = deck.shareId ? 'Partagé' : 'Momiji FlashCard';
       let inner;
       if (style === 'type') inner = `<small>${cat}</small><div class="t" data-no-i18n>${name}</div><div class="foot">${count}</div>`;
       else if (style === 'band') inner = `<small>${cat}</small><div class="b"><div class="t" data-no-i18n>${name}</div></div><div class="foot">${count}</div>`;
@@ -6551,6 +6611,7 @@ Merci;Thank you"
             </button>` : ''}
           </div>
 
+          ${current ? nojiSayHTML('content', `${globalDue} carte${globalDue > 1 ? 's' : ''} t’attend${globalDue > 1 ? 'ent' : ''}. On s’y met ?`) : decks.length ? nojiSayHTML('dodo', 'Tout est révisé. À demain !') : ''}
           ${heroHtml}
 
           <div class="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
@@ -7282,7 +7343,7 @@ Merci;Thank you"
           <div class="animate-fade-slide">
             ${topBarHtml}
             <div class="nf-end max-w-[720px] mx-auto mt-8 p-8 sm:p-12 text-center animate-fade-slide">
-              <p class="fin">— Fin du chapitre —</p>
+              ${nojiOn() ? `<div class="flex justify-center mb-3">${nojiSVG(session.reviewedCount > 0 ? 'fier' : 'dodo', 150)}</div>` : '<p class="fin">— Fin du chapitre —</p>'}
               <h2 class="text-3xl sm:text-[40px] leading-tight mt-2">
                 ${session.mode === 'free' ? 'Révision libre terminée' : 'Paquet terminé pour aujourd’hui'}
               </h2>
@@ -7712,7 +7773,7 @@ Merci;Thank you"
           {
             id: 'android',
             name: 'Android',
-            url: rel?.android || 'https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow.apk',
+            url: rel?.android || 'https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard.apk',
             primaryLabel: '.apk',
             direct: true,
           },
@@ -7723,14 +7784,14 @@ Merci;Thank you"
         openModal(`
           <div class="p-6">
             <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-[0.5px] border-light-border/70 dark:border-dark-border/70">
-              <h3 class="text-xl">Télécharger NojiFlow${rel?.tag ? ` <span class="text-sm font-medium text-light-muted dark:text-dark-muted">${escapeHtml(rel.tag)}</span>` : ''}</h3>
+              <h3 class="text-xl">Télécharger Momiji FlashCard${rel?.tag ? ` <span class="text-sm font-medium text-light-muted dark:text-dark-muted">${escapeHtml(rel.tag)}</span>` : ''}</h3>
               ${NF_MODAL_CLOSE_BTN}
             </div>
             <div class="space-y-2.5">
               ${platforms
                 .map((p) => {
                   const isCurrent = p.id === os;
-                  const archFile = p.archUrl ? decodeURIComponent(p.archUrl.split('/').pop() || 'NojiFlow-Linux.pacman') : 'NojiFlow-Linux-x64.pacman';
+                  const archFile = p.archUrl ? decodeURIComponent(p.archUrl.split('/').pop() || 'MomijiFlashCard-Linux.pacman') : 'MomijiFlashCard-Linux-x64.pacman';
                   const archCmd = p.archUrl ? `curl -fLO "${p.archUrl}" && sudo pacman -U "${archFile}"` : '';
                   return `
                   <div class="rounded-2xl p-3.5 border ${isCurrent ? 'border-light-accent dark:border-dark-accent bg-light-accent/5 dark:bg-dark-accent/10' : 'border-light-border dark:border-dark-border bg-light-bg/60 dark:bg-dark-bg/60'}">
@@ -7770,7 +7831,7 @@ Merci;Thank you"
         `);
         const copyArchBtn = document.querySelector('[data-copy-arch-cmd]');
         if (copyArchBtn && rel?.linuxPacman) {
-          const archFile = decodeURIComponent(rel.linuxPacman.split('/').pop() || 'NojiFlow-Linux.pacman');
+          const archFile = decodeURIComponent(rel.linuxPacman.split('/').pop() || 'MomijiFlashCard-Linux.pacman');
           const archCmd = `curl -fLO "${rel.linuxPacman}" && sudo pacman -U "${archFile}"`;
           copyArchBtn.addEventListener('click', async () => {
             let copied = false;
@@ -7824,7 +7885,7 @@ Merci;Thank you"
       const banner = document.getElementById('desktop-download-banner');
       if (banner && !dismissed) {
         const titleEl = document.getElementById('desktop-banner-title');
-        if (titleEl) titleEl.textContent = `Installer NojiFlow sur ${osName}`;
+        if (titleEl) titleEl.textContent = `Installer Momiji FlashCard sur ${osName}`;
         banner.classList.remove('hidden');
 
         document.getElementById('desktop-banner-cta')?.addEventListener('click', () => {
@@ -8220,7 +8281,7 @@ Merci;Thank you"
           await native.createChannel?.({
             id: CHANNEL_ID,
             name: 'Rappels de révision',
-            description: 'Rappels NojiFlow pour réviser vos flashcards',
+            description: 'Rappels Momiji FlashCard pour réviser vos flashcards',
             importance: 4,
             visibility: 1,
             sound: 'nojiflow_notif.mp3',
@@ -8589,7 +8650,7 @@ Merci;Thank you"
       async function sendTest() {
         const target = pickReminderAt(Date.now(), 0) || {
           deckId: appState.data?.decks?.[0]?.id || '',
-          title: 'Rappel NojiFlow',
+          title: 'Rappel Momiji FlashCard',
           body: 'Il est temps de faire une courte session de révision.',
         };
         const native = getNativePlugin();
@@ -8855,7 +8916,7 @@ Merci;Thank you"
             ['Bouton latéral Précédent (Souris 4)', 'Retour accueil / fermer / masquer la réponse'],
             ['Bouton latéral Suivant (Souris 5)', 'Retourner la carte, puis noter « Bien »'],
             ['Clic molette (clic milieu)', 'Sur un paquet : réviser · En révision : retourner / Bien'],
-            ['Clic droit (carte ou paquet)', 'Menu contextuel rapide NojiFlow'],
+            ['Clic droit (carte ou paquet)', 'Menu contextuel rapide Momiji FlashCard'],
           ]},
           { group: 'Clavier en révision', items: [
             ['Espace', 'Retourner la carte'],
@@ -9372,7 +9433,7 @@ Merci;Thank you"
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-light-border/70 dark:border-dark-border/70">
               <div class="min-w-0 flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-light-accent dark:bg-dark-accent shrink-0"></span>
-                <span class="text-xs font-bold truncate" ${deck ? 'data-no-i18n' : ''}>${escapeHtml(deck ? deck.name : 'NojiFlow Widget')}</span>
+                <span class="text-xs font-bold truncate" ${deck ? 'data-no-i18n' : ''}>${escapeHtml(deck ? deck.name : 'Momiji FlashCard Widget')}</span>
                 <span class="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${(appState.data?.stats?.activeDays || []).includes(getLocalDateKey()) ? 'bg-orange-500/15 text-orange-600 dark:text-amber-400' : 'bg-light-subtle dark:bg-dark-subtle text-light-muted dark:text-dark-muted'} shrink-0 tabular-nums" title="Jours de série">${Number(appState.data?.stats?.streak || 0)}j</span>
                 ${deck ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-light-accent/10 text-light-accent dark:bg-dark-accent/15 dark:text-dark-accent shrink-0">${counts.totalDue > 0 ? `${counts.totalDue} due` : 'Libre'}</span>` : ''}
               </div>

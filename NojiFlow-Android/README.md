@@ -1,4 +1,4 @@
-# NojiFlow pour Android
+# Momiji FlashCard pour Android
 
 > **Source unique.** L'app se modifie uniquement dans `index.html` à la racine du dépôt (avec `manifest.webmanifest`, `sw.js`, `icons/`, `assets/icon.png` et `capacitor.config.json`). Le dossier `www/`, `capacitor.config.json` et `assets/` de ce dossier sont des copies générées par `npm run sync-www` (lancé automatiquement par les autres commandes) et ne sont pas suivis par git : ne les modifiez pas.
 
@@ -15,7 +15,7 @@ L'app s'installe avec son icône, s'ouvre en plein écran et fonctionne hors lig
 ## Option B : fichier APK compilé gratuitement dans le cloud (sans ordinateur Android)
 
 1. Dans le dépôt GitHub, onglet **Actions** → « Compiler l'APK Android » → **Run workflow**. Comptez 5 à 10 minutes.
-2. Quand c'est terminé, ouvrez l'exécution et téléchargez l'artefact **NojiFlow-apk** (un zip contenant `app-debug.apk`).
+2. Quand c'est terminé, ouvrez l'exécution et téléchargez l'artefact **MomijiFlashCard-apk** (un zip contenant `app-debug.apk`).
 3. Copiez l'APK sur le téléphone et ouvrez-le. Android demande d'autoriser l'installation depuis cette source : acceptez.
 
 ## Option C : compiler sur votre ordinateur (Windows, Mac ou Linux)

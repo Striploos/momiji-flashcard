@@ -11,8 +11,8 @@ on:
     branches:
       - main
     paths-ignore:
-      - 'NojiFlow.ipa'
-      - 'NojiFlow.apk'
+      - 'MomijiFlashCard.ipa'
+      - 'MomijiFlashCard.apk'
       - 'README.md'
       - 'NOTES_ERREURS.md'
       - '**/*.md'
@@ -114,7 +114,7 @@ jobs:
           else
             gh release create "$TAG" release-assets/* \
               --repo "${{ github.repository }}" \
-              --title "NojiFlow $TAG" \
-              --notes "Installeurs NojiFlow pour Linux (.AppImage, .deb, Arch .pacman), macOS (.dmg universel), Windows (.exe), iOS (.ipa) et Android (.apk)." \
+              --title "Momiji FlashCard $TAG" \
+              --notes "Installeurs Momiji FlashCard pour Linux (.AppImage, .deb, Arch .pacman), macOS (.dmg universel), Windows (.exe), iOS (.ipa) et Android (.apk)." \
               --latest
           fi

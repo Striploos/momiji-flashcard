@@ -1,8 +1,8 @@
 {
-  "name": "nojiflow-desktop",
-  "productName": "NojiFlow",
+  "name": "momijiflashcard-desktop",
+  "productName": "Momiji FlashCard",
   "version": "1.4.0",
-  "description": "NojiFlow — Flashcards & Répétition Espacée (Linux, macOS, Windows)",
+  "description": "Momiji FlashCard — Flashcards & Répétition Espacée (Linux, macOS, Windows)",
   "homepage": "https://github.com/Striploos/nojiflow",
   "private": true,
   "main": "main.js",
@@ -21,7 +21,7 @@
   },
   "build": {
     "appId": "com.nojiflow.desktop",
-    "productName": "NojiFlow",
+    "productName": "Momiji FlashCard",
     "directories": {
       "output": "dist"
     },
@@ -41,7 +41,7 @@
       "icon": "assets/icon.png",
       "category": "Education",
       "maintainer": "Striploos <jeremy.cardoso@icloud.com>",
-      "artifactName": "NojiFlow-Linux-${arch}.${ext}"
+      "artifactName": "MomijiFlashCard-Linux-${arch}.${ext}"
     },
     "pacman": {
       "depends": [
@@ -63,7 +63,7 @@
       ],
       "icon": "assets/icon.png",
       "category": "public.app-category.education",
-      "artifactName": "NojiFlow-macOS-${arch}.${ext}"
+      "artifactName": "MomijiFlashCard-macOS-${arch}.${ext}"
     },
     "win": {
       "target": [
@@ -75,13 +75,13 @@
         }
       ],
       "icon": "assets/icon.png",
-      "artifactName": "NojiFlow-Windows-${arch}.${ext}"
+      "artifactName": "MomijiFlashCard-Windows-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "NojiFlow",
-      "uninstallDisplayName": "NojiFlow"
+      "shortcutName": "Momiji FlashCard",
+      "uninstallDisplayName": "Momiji FlashCard"
     }
   }
 }

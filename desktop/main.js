@@ -4,6 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
+// Le nom affiché a changé (Momiji FlashCard) : on garde l'ancien dossier pour ne pas perdre les paquets locaux.
+app.setPath('userData', path.join(app.getPath('appData'), 'NojiFlow'));
+
 const PREFERRED_PORT = 45731;
 const WWW_DIR = path.join(__dirname, 'www');
 const ICON_PATH = path.join(__dirname, 'assets', 'icon.png');
@@ -54,7 +57,7 @@ function focusMainWindow() {
 
 function renderOAuthCallbackHtml(success, message) {
   const title = success ? 'Connexion réussie' : 'Connexion interrompue';
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${title} — NojiFlow</title>
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${title} — Momiji FlashCard</title>
 <style>body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;background:#FAF8F5;color:#1D1916;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px}
 .card{max-width:400px;background:#fff;border:1px solid rgba(0,0,0,.09);border-radius:18px;padding:28px;text-align:center;box-shadow:0 16px 40px -16px rgba(0,0,0,.15)}
 h1{font-size:20px;margin:0 0 8px;color:#622013}p{font-size:14px;line-height:1.5;margin:0;color:#5c534c}</style></head>
@@ -130,8 +133,8 @@ function startLocalServer() {
             renderOAuthCallbackHtml(
               ok,
               ok
-                ? 'Vous pouvez fermer cet onglet et revenir dans NojiFlow.'
-                : 'Autorisation refusée ou expirée. Vous pouvez fermer cet onglet et réessayer dans NojiFlow.'
+                ? 'Vous pouvez fermer cet onglet et revenir dans Momiji FlashCard.'
+                : 'Autorisation refusée ou expirée. Vous pouvez fermer cet onglet et réessayer dans Momiji FlashCard.'
             )
           );
 
@@ -209,15 +212,15 @@ function buildAppMenu() {
           {
             label: app.name,
             submenu: [
-              { role: 'about', label: 'À propos de NojiFlow' },
+              { role: 'about', label: 'À propos de Momiji FlashCard' },
               { type: 'separator' },
               { role: 'services' },
               { type: 'separator' },
-              { role: 'hide', label: 'Masquer NojiFlow' },
+              { role: 'hide', label: 'Masquer Momiji FlashCard' },
               { role: 'hideOthers' },
               { role: 'unhide' },
               { type: 'separator' },
-              { role: 'quit', label: 'Quitter NojiFlow' },
+              { role: 'quit', label: 'Quitter Momiji FlashCard' },
             ],
           },
         ]
@@ -262,7 +265,7 @@ function createWindow() {
     height: 820,
     minWidth: 420,
     minHeight: 600,
-    title: 'NojiFlow',
+    title: 'Momiji FlashCard',
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     backgroundColor: '#FFFFFF',
     autoHideMenuBar: process.platform !== 'darwin',
@@ -394,7 +397,7 @@ ipcMain.on('nf-notify', (event, payload) => {
     const senderUrl = event?.senderFrame?.url || '';
     if (appUrl && !senderUrl.startsWith(appUrl)) return;
     if (!Notification.isSupported()) return;
-    const title = String(payload?.title || 'NojiFlow').slice(0, 120);
+    const title = String(payload?.title || 'Momiji FlashCard').slice(0, 120);
     const body = String(payload?.body || '').slice(0, 240);
     const deckId = payload?.deckId ? String(payload.deckId) : '';
     const n = new Notification({

@@ -6,8 +6,8 @@ on:
     branches:
       - main
     paths-ignore:
-      - 'NojiFlow.ipa'
-      - 'NojiFlow.apk'
+      - 'MomijiFlashCard.ipa'
+      - 'MomijiFlashCard.apk'
       - 'README.md'
       - 'NOTES_ERREURS.md'
       - '**/*.md'
@@ -76,44 +76,44 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
           cd ..
-          cp -f android/app/build/outputs/apk/debug/app-debug.apk NojiFlow.apk
+          cp -f android/app/build/outputs/apk/debug/app-debug.apk MomijiFlashCard.apk
 
       - name: Publier l'artefact APK
         uses: actions/upload-artifact@v5
         with:
-          name: NojiFlow-apk
-          path: NojiFlow.apk
+          name: MomijiFlashCard-apk
+          path: MomijiFlashCard.apk
 
-      - name: Mettre à jour NojiFlow.apk dans le dépôt et la Release
+      - name: Mettre à jour MomijiFlashCard.apk dans le dépôt et la Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # 1. Publier dans la dernière GitHub Release (ou v1.4.0 par défaut)
           TAG=$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName 2>/dev/null || echo "v1.4.0")
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" NojiFlow.apk --clobber --repo "${{ github.repository }}"
+            gh release upload "$TAG" MomijiFlashCard.apk --clobber --repo "${{ github.repository }}"
           else
-            gh release create "$TAG" NojiFlow.apk \
+            gh release create "$TAG" MomijiFlashCard.apk \
               --repo "${{ github.repository }}" \
-              --title "NojiFlow $TAG" \
-              --notes "Dernières versions compilées de NojiFlow (iOS, Android, Linux, macOS, Windows)." \
+              --title "Momiji FlashCard $TAG" \
+              --notes "Dernières versions compilées de Momiji FlashCard (iOS, Android, Linux, macOS, Windows)." \
               --latest
           fi
 
-          # 2. Mettre à jour NojiFlow.apk directement sur la branche main
-          cp -f NojiFlow.apk /tmp/NojiFlow-latest.apk
+          # 2. Mettre à jour MomijiFlashCard.apk directement sur la branche main
+          cp -f MomijiFlashCard.apk /tmp/MomijiFlashCard-latest.apk
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            cp -f /tmp/NojiFlow-latest.apk NojiFlow.apk
-            git add NojiFlow.apk
+            cp -f /tmp/MomijiFlashCard-latest.apk MomijiFlashCard.apk
+            git add MomijiFlashCard.apk
             if git diff --cached --quiet; then
-              echo "NojiFlow.apk déjà à jour."
+              echo "MomijiFlashCard.apk déjà à jour."
               break
             fi
-            git commit -m "chore(release): mettre à jour NojiFlow.apk [skip ci]"
+            git commit -m "chore(release): mettre à jour MomijiFlashCard.apk [skip ci]"
             git push origin HEAD:main && break
             echo "Conflit de push (tentative $attempt), nouvelle tentative..."
             sleep 3

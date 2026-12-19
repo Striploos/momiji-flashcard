@@ -1,4 +1,4 @@
-# NOTES_ERREURS.md — Journal des erreurs, décisions & état du projet NojiFlow
+# NOTES_ERREURS.md — Journal des erreurs, décisions & état du projet Momiji FlashCard
 
 Ce fichier conserve l'historique persistant des bugs résolus, des règles techniques vérifiées et de l'état d'avancement afin de ne jamais reproduire une erreur déjà corrigée.
 

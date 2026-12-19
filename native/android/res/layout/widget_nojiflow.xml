@@ -19,7 +19,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="NojiFlow"
+            android:text="Momiji FlashCard"
             android:textColor="@color/nf_widget_text"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -80,7 +80,7 @@
             android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:maxLines="3"
-            android:text="Ouvrez NojiFlow pour synchroniser vos cartes."
+            android:text="Ouvrez Momiji FlashCard pour synchroniser vos cartes."
             android:textColor="@color/nf_widget_text"
             android:textSize="14sp" />
     </LinearLayout>

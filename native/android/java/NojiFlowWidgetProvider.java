@@ -111,7 +111,7 @@ public class NojiFlowWidgetProvider extends AppWidgetProvider {
         String labelReveal = "Réponse";
         String labelQuestion = "Question";
         String labelNext = "Suivante";
-        String labelEmpty = "Ouvrez NojiFlow pour synchroniser vos cartes.";
+        String labelEmpty = "Ouvrez Momiji FlashCard pour synchroniser vos cartes.";
         String labelDueSuffix = "à réviser";
 
         JSONObject chosenDeck = null;
@@ -175,7 +175,7 @@ public class NojiFlowWidgetProvider extends AppWidgetProvider {
 
         if (chosenDeck != null) {
             launchDeckId = chosenDeck.optString("id", "");
-            String deckName = chosenDeck.optString("name", "NojiFlow");
+            String deckName = chosenDeck.optString("name", "Momiji FlashCard");
             int dueCount = chosenDeck.optInt("dueCount", 0);
             JSONArray cards = chosenDeck.optJSONArray("cards");
             int totalCards = cards != null ? cards.length() : 0;
@@ -197,9 +197,9 @@ public class NojiFlowWidgetProvider extends AppWidgetProvider {
                 views.setTextViewText(R.id.widget_card_text, labelEmpty);
             }
         } else {
-            views.setTextViewText(R.id.widget_deck_title, "NojiFlow");
+            views.setTextViewText(R.id.widget_deck_title, "Momiji FlashCard");
             views.setTextViewText(R.id.widget_badge, "random".equals(mode) ? labelRandom : labelStudy);
-            views.setTextViewText(R.id.widget_card_side, "NOJIFLOW");
+            views.setTextViewText(R.id.widget_card_side, "MOMIJI FLASHCARD");
             views.setTextViewText(R.id.widget_card_text, labelEmpty);
         }
 

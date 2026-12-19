@@ -1,4 +1,4 @@
-# Politique de sécurité — NojiFlow
+# Politique de sécurité — Momiji FlashCard
 
 ## Versions prises en charge
 
@@ -11,7 +11,7 @@ Seule la dernière version publiée sur la branche `main` (Web, iOS, iPadOS, And
 
 ## Signaler une vulnérabilité
 
-Si vous découvrez une faille de sécurité dans NojiFlow (application web, règles Firestore/Storage, application Electron ou extensions mobiles), **ne créez pas d'issue publique**.
+Si vous découvrez une faille de sécurité dans Momiji FlashCard (application web, règles Firestore/Storage, application Electron ou extensions mobiles), **ne créez pas d'issue publique**.
 
 Utilisez le signalement privé GitHub activé sur ce dépôt :
 

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/icon.png" alt="NojiFlow" width="112" />
+  <img src="assets/icon.png" alt="Momiji FlashCard" width="112" />
 </p>
 
-<h1 align="center">NojiFlow</h1>
+<h1 align="center">Momiji FlashCard</h1>
 
 <p align="center">
   Application de flashcards et de répétition espacée (SRS) disponible sur Web, iOS, iPadOS, Android, Linux, macOS et Windows.
@@ -31,15 +31,15 @@ Après un push sur `main`, comptez environ 5 minutes avant que les nouveaux fich
 | Plateforme | Format | Téléchargement direct | Emplacement |
 | --- | --- | --- | --- |
 | **Web / PWA** | Navigateur | [striploos.github.io/nojiflow](https://striploos.github.io/nojiflow/) | GitHub Pages |
-| **iPhone & iPad** | `.ipa` (avec WidgetKit) | [NojiFlow.ipa (Release)](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow.ipa) · [Fichier dans le dépôt](NojiFlow.ipa) | Dépôt Git + Release |
-| **Android** | `.apk` (avec AppWidget) | [NojiFlow.apk (Release)](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow.apk) · [Fichier dans le dépôt](NojiFlow.apk) | Dépôt Git + Release |
-| **Linux** | `.AppImage` | [NojiFlow-Linux-x86_64.AppImage](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-Linux-x86_64.AppImage) | Dernière Release |
-| **Linux (Arch / Manjaro)** | `.pacman` | [NojiFlow-Linux-x64.pacman](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-Linux-x64.pacman) (`sudo pacman -U`) | Dernière Release |
-| **Linux (Debian/Ubuntu)** | `.deb` | [NojiFlow-Linux-amd64.deb](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-Linux-amd64.deb) | Dernière Release |
-| **macOS** | `.dmg` (Apple Silicon & Intel) | [NojiFlow-macOS-universal.dmg](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-macOS-universal.dmg) | Dernière Release |
-| **Windows** | `.exe` (Installeur x64) | [NojiFlow-Windows-x64.exe](https://github.com/Striploos/nojiflow/releases/latest/download/NojiFlow-Windows-x64.exe) | Dernière Release |
+| **iPhone & iPad** | `.ipa` (avec WidgetKit) | [MomijiFlashCard.ipa (Release)](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard.ipa) · [Fichier dans le dépôt](MomijiFlashCard.ipa) | Dépôt Git + Release |
+| **Android** | `.apk` (avec AppWidget) | [MomijiFlashCard.apk (Release)](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard.apk) · [Fichier dans le dépôt](MomijiFlashCard.apk) | Dépôt Git + Release |
+| **Linux** | `.AppImage` | [MomijiFlashCard-Linux-x86_64.AppImage](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-Linux-x86_64.AppImage) | Dernière Release |
+| **Linux (Arch / Manjaro)** | `.pacman` | [MomijiFlashCard-Linux-x64.pacman](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-Linux-x64.pacman) (`sudo pacman -U`) | Dernière Release |
+| **Linux (Debian/Ubuntu)** | `.deb` | [MomijiFlashCard-Linux-amd64.deb](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-Linux-amd64.deb) | Dernière Release |
+| **macOS** | `.dmg` (Apple Silicon & Intel) | [MomijiFlashCard-macOS-universal.dmg](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-macOS-universal.dmg) | Dernière Release |
+| **Windows** | `.exe` (Installeur x64) | [MomijiFlashCard-Windows-x64.exe](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-Windows-x64.exe) | Dernière Release |
 
-> **Note sur les installeurs PC :** `NojiFlow.ipa` et `NojiFlow.apk` sont suivis directement à la racine du dépôt Git **et** dans la dernière Release. Les binaires PC Electron dépassant la limite GitHub de 100 Mo par objet Git (110 Mo pour l'AppImage, 190 Mo pour le DMG universel), ils sont publiés automatiquement et en permanence dans la section [GitHub Releases](https://github.com/Striploos/nojiflow/releases/latest).
+> **Note sur les installeurs PC :** `MomijiFlashCard.ipa` et `MomijiFlashCard.apk` sont suivis directement à la racine du dépôt Git **et** dans la dernière Release. Les binaires PC Electron dépassant la limite GitHub de 100 Mo par objet Git (110 Mo pour l'AppImage, 190 Mo pour le DMG universel), ils sont publiés automatiquement et en permanence dans la section [GitHub Releases](https://github.com/Striploos/nojiflow/releases/latest).
 
 ---
 
@@ -61,8 +61,8 @@ Après un push sur `main`, comptez environ 5 minutes avant que les nouveaux fich
 
 ## Installation des widgets
 
-- **iPhone / iPad** : ouvrez NojiFlow une fois pour synchroniser vos paquets, puis faites un appui long sur l'écran d'accueil, touchez **+**, choisissez **NojiFlow** et faites un appui long sur le widget (*Modifier le widget*) pour sélectionner *Paquet aléatoire* ou un paquet précis.
-- **Android** : appui long sur l'écran d'accueil, ouvrez **Widgets**, ajoutez **NojiFlow — Révision rapide** puis choisissez *Paquet aléatoire* ou l'un de vos paquets dans l'écran de configuration.
+- **iPhone / iPad** : ouvrez Momiji FlashCard une fois pour synchroniser vos paquets, puis faites un appui long sur l'écran d'accueil, touchez **+**, choisissez **Momiji FlashCard** et faites un appui long sur le widget (*Modifier le widget*) pour sélectionner *Paquet aléatoire* ou un paquet précis.
+- **Android** : appui long sur l'écran d'accueil, ouvrez **Widgets**, ajoutez **Momiji FlashCard — Révision rapide** puis choisissez *Paquet aléatoire* ou l'un de vos paquets dans l'écran de configuration.
 - **PC / Web** : ouvrez le menu du profil puis **Widgets** pour activer le mini-widget flottant.
 
 ---
@@ -89,8 +89,8 @@ Une seule source web (`index.html`, `i18n.js`, `sfx/`, `icons/`) alimente toutes
 │   └── MainActivity.java       # Bridge audio silencieux + widget Android
 ├── firestore.rules             # Règles de sécurité Firestore
 ├── storage.rules               # Règles de sécurité Firebase Storage
-├── NojiFlow.ipa                # Dernière compilation iOS / iPadOS
-├── NojiFlow.apk                # Dernière compilation Android
+├── MomijiFlashCard.ipa                # Dernière compilation iOS / iPadOS
+├── MomijiFlashCard.apk                # Dernière compilation Android
 └── .github/workflows/          # Pipelines CI/CD (iOS, Android, Desktop)
 ```
 
@@ -129,6 +129,6 @@ cd android && ./gradlew assembleDebug
 À chaque push sur `main` (hors fichiers `.md`, `.ipa` et `.apk`) ou déclenchement manuel :
 
 1. **GitHub Pages** déploie l'application Web.
-2. **`ios-ipa.yml`** compile l'IPA avec l'extension WidgetKit, met à jour `NojiFlow.ipa` dans le dépôt et dans la dernière Release.
-3. **`android-apk.yml`** compile l'APK avec le widget Android, met à jour `NojiFlow.apk` dans le dépôt et dans la dernière Release.
+2. **`ios-ipa.yml`** compile l'IPA avec l'extension WidgetKit, met à jour `MomijiFlashCard.ipa` dans le dépôt et dans la dernière Release.
+3. **`android-apk.yml`** compile l'APK avec le widget Android, met à jour `MomijiFlashCard.apk` dans le dépôt et dans la dernière Release.
 4. **`desktop-release.yml`** compile les installeurs Linux (`.AppImage`, `.deb`), macOS (`.dmg`) et Windows (`.exe`) et met à jour la dernière Release.

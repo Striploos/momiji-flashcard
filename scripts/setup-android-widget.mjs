@@ -41,7 +41,7 @@ if (!manifest.includes('NojiFlowWidgetProvider')) {
     `        <activity
             android:name=".NojiFlowWidgetConfigActivity"
             android:exported="true"
-            android:label="Configurer le widget NojiFlow">
+            android:label="Configurer le widget Momiji FlashCard">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
@@ -50,7 +50,7 @@ if (!manifest.includes('NojiFlowWidgetProvider')) {
         <receiver
             android:name=".NojiFlowWidgetProvider"
             android:exported="true"
-            android:label="NojiFlow — Révision rapide">
+            android:label="Momiji FlashCard — Révision rapide">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.nojiflow.app.WIDGET_FLIP" />
@@ -91,7 +91,7 @@ if (!manifest.includes('NojiFlowStreakWidgetProvider')) {
     `        <receiver
             android:name=".NojiFlowStreakWidgetProvider"
             android:exported="true"
-            android:label="NojiFlow — Série 🔥">
+            android:label="Momiji FlashCard — Série 🔥">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

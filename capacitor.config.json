@@ -1,6 +1,6 @@
 {
   "appId": "com.nojiflow.app",
-  "appName": "NojiFlow",
+  "appName": "Momiji FlashCard",
   "webDir": "www",
   "packageClassList": [
     "FirebaseAuthenticationPlugin",

@@ -5,8 +5,8 @@ on:
     branches:
       - main
     paths-ignore:
-      - 'NojiFlow.ipa'
-      - 'NojiFlow.apk'
+      - 'MomijiFlashCard.ipa'
+      - 'MomijiFlashCard.apk'
   pull_request:
     branches:
       - main

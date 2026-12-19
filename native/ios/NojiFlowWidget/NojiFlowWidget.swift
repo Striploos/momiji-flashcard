@@ -227,7 +227,7 @@ struct NojiDeckEntityQuery: EntityQuery, Sendable {
 }
 
 struct NojiFlowWidgetConfigIntent: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "Révision NojiFlow"
+    static var title: LocalizedStringResource = "Révision Momiji FlashCard"
     static var description = IntentDescription("Révisez un paquet aléatoire ou un paquet défini directement depuis votre écran d’accueil.")
 
     @Parameter(title: "Mode", default: .random)
@@ -354,7 +354,7 @@ struct NojiWidgetProvider: AppIntentTimelineProvider {
             dueCount: 6,
             totalCount: 24,
             question: "Appuyez pour réviser votre prochaine carte",
-            answer: "Ouvrez NojiFlow pour continuer votre session",
+            answer: "Ouvrez Momiji FlashCard pour continuer votre session",
             flipped: false,
             hasCards: true,
             labelRandom: "Paquet aléatoire",
@@ -440,10 +440,10 @@ struct NojiWidgetProvider: AppIntentTimelineProvider {
             stateKey: stateKey,
             isRandomMode: !isSpecific,
             deckId: "",
-            deckName: "NojiFlow",
+            deckName: "Momiji FlashCard",
             dueCount: 0,
             totalCount: 0,
-            question: "Ouvrez NojiFlow pour synchroniser vos paquets.",
+            question: "Ouvrez Momiji FlashCard pour synchroniser vos paquets.",
             answer: "Ajoutez des cartes pour réviser ici.",
             flipped: false,
             hasCards: false,
@@ -738,7 +738,7 @@ struct NojiFlowStudyWidget: Widget {
         ) { entry in
             NojiWidgetView(entry: entry)
         }
-        .configurationDisplayName("NojiFlow — Révision")
+        .configurationDisplayName("Momiji FlashCard — Révision")
         .description("Révisez directement un paquet aléatoire ou un paquet défini depuis votre écran d’accueil.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
     }
@@ -888,7 +888,7 @@ struct NojiStreakWidgetView: View {
                         .foregroundStyle(flameColor)
                 }
                 Spacer(minLength: 0)
-                Text("NojiFlow")
+                Text("Momiji FlashCard")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(mutedText)
             }
@@ -1007,7 +1007,7 @@ struct NojiFlowStreakWidget: Widget {
         StaticConfiguration(kind: kind, provider: NojiStreakProvider()) { entry in
             NojiStreakWidgetView(entry: entry)
         }
-        .configurationDisplayName("NojiFlow — Série 🔥")
+        .configurationDisplayName("Momiji FlashCard — Série 🔥")
         .description("Affichez votre série de révision et votre nombre de jours de flamme.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
