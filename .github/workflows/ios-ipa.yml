@@ -180,6 +180,7 @@ jobs:
             codesign --force --sign - --entitlements native/ios/NojiFlowWidget/NojiFlowWidget.entitlements "Payload/MomijiFlashCard.app/PlugIns/NojiFlowWidget.appex"
           fi
           codesign --force --sign - --entitlements native/ios/App.entitlements "Payload/MomijiFlashCard.app"
+          rm -f MomijiFlashCard.ipa # sinon zip complète l'ancienne IPA du dépôt
           zip -qr MomijiFlashCard.ipa Payload
 
       - name: Publier l'artefact IPA
