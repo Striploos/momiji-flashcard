@@ -16,6 +16,9 @@ rules_version = '2';
 //          - lastReviewDate: string (<=20 chars) | null
 //          - streak: number (0..100000)
 //          - activeDays: list (<=1000 entries) | null
+//          - bamboo: number (0..2)
+//          - frozenDays: list (<=60 entries)
+//          - scarf: bool
 //      - profile: map (optional)
 //          - name: string (0..100 chars)
 //          - emoji: string (0..16 chars)
@@ -155,11 +158,14 @@ service cloud.firestore {
 
     function isValidStats(stats) {
       return stats is map &&
-             stats.keys().hasOnly(['reviewedToday', 'lastReviewDate', 'streak', 'activeDays']) &&
+             stats.keys().hasOnly(['reviewedToday', 'lastReviewDate', 'streak', 'activeDays', 'bamboo', 'frozenDays', 'scarf']) &&
              (!('reviewedToday' in stats) || (stats.reviewedToday is number && stats.reviewedToday >= 0 && stats.reviewedToday <= 100000)) &&
              (!('lastReviewDate' in stats) || stats.lastReviewDate == null || (stats.lastReviewDate is string && stats.lastReviewDate.size() <= 20)) &&
              (!('streak' in stats) || (stats.streak is number && stats.streak >= 0 && stats.streak <= 100000)) &&
-             (!('activeDays' in stats) || stats.activeDays == null || (stats.activeDays is list && stats.activeDays.size() <= 1000));
+             (!('activeDays' in stats) || stats.activeDays == null || (stats.activeDays is list && stats.activeDays.size() <= 1000)) &&
+             (!('bamboo' in stats) || (stats.bamboo is number && stats.bamboo >= 0 && stats.bamboo <= 2)) &&
+             (!('frozenDays' in stats) || (stats.frozenDays is list && stats.frozenDays.size() <= 60)) &&
+             (!('scarf' in stats) || stats.scarf is bool);
     }
 
     function isValidProfileInfo(profile) {
