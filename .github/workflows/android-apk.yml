@@ -77,14 +77,23 @@ jobs:
           if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
             echo "::error::Secret ANDROID_DEBUG_KEYSTORE_BASE64 manquant"; exit 1
           fi
-          mkdir -p ~/.android
-          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          # Dossier explicite : sur les runners, XDG_CONFIG_HOME fait chercher la clé ailleurs que ~/.android
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_USER_HOME"
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 -d > "$ANDROID_USER_HOME/debug.keystore"
 
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
           cd ..
           cp -f android/app/build/outputs/apk/debug/app-debug.apk MomijiFlashCard.apk
+
+          # Ne jamais publier un APK signé avec une autre clé
+          WANT=$(keytool -exportcert -keystore "$ANDROID_USER_HOME/debug.keystore" -storepass android -alias androiddebugkey | sha1sum | cut -d' ' -f1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          if ! "$APKSIGNER" verify --print-certs MomijiFlashCard.apk | grep -q "SHA-1 digest: $WANT"; then
+            echo "::error::APK signé avec une clé inattendue"; exit 1
+          fi
 
       - name: Publier l'artefact APK
         uses: actions/upload-artifact@v5
