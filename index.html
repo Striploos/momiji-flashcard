@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="description" content="Momiji FlashCard : flashcards gratuites et répétition espacée (SRS) avec synchro cloud, import CSV, génération IA et apps Web, iOS, Android, Linux, macOS, Windows." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://striploos.github.io/nojiflow/" />
+  <link rel="canonical" href="https://striploos.github.io/momiji-flashcard/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="fr_FR" />
   <meta property="og:title" content="Momiji FlashCard — Flashcards & Répétition Espacée multi-appareils" />
@@ -35,7 +35,7 @@
     "inLanguage": "fr",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
     "description": "Application de flashcards et répétition espacée (SRS) avec synchronisation cloud temps réel, import CSV et génération IA.",
-    "url": "https://striploos.github.io/nojiflow/"
+    "url": "https://striploos.github.io/momiji-flashcard/"
   }
   </script>
 
@@ -2652,7 +2652,7 @@
     });
 
     /* ---- Paquets partagés (collaboration) ---- */
-    const PUBLIC_SHARE_BASE_URL = 'https://striploos.github.io/nojiflow/';
+    const PUBLIC_SHARE_BASE_URL = 'https://striploos.github.io/momiji-flashcard/';
     const blankSrs = () => ({ status: 'new', step: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0, due: 0 });
     const normCards = (arr) => arr.map((c) => ({ id: c.id, front: c.front, back: c.back, media: c.media || { front: [], back: [] }, createdAt: c.createdAt || 0 }));
     const sharedDocRef = (id) => doc(cloud.db, 'artifacts', appId, 'shared', id);
@@ -3045,7 +3045,7 @@
           </div>
           <div id="contact-feedback" class="hidden text-xs rounded-xl px-3 py-2"></div>
           <div class="flex items-center justify-between gap-2 pt-1">
-            <a href="https://github.com/Striploos/nojiflow/issues" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline">Signaler sur GitHub</a>
+            <a href="https://github.com/Striploos/momiji-flashcard/issues" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-dark-text underline-offset-4 hover:underline">Signaler sur GitHub</a>
             <div class="flex gap-2">
               <button type="button" data-close-modal class="${F_BTN}">Annuler</button>
               <button type="submit" class="${F_PRIMARY}">Envoyer</button>
@@ -7761,8 +7761,8 @@ Merci;Thank you"
     /* =====================================================================
        14. PROPOSITION DE TÉLÉCHARGEMENT APP DESKTOP (PC WEB UNIQUEMENT)
     ===================================================================== */
-    const DESKTOP_RELEASES_URL = 'https://github.com/Striploos/nojiflow/releases/latest';
-    const DESKTOP_RELEASES_API = 'https://api.github.com/repos/Striploos/nojiflow/releases/latest';
+    const DESKTOP_RELEASES_URL = 'https://github.com/Striploos/momiji-flashcard/releases/latest';
+    const DESKTOP_RELEASES_API = 'https://api.github.com/repos/Striploos/momiji-flashcard/releases/latest';
     let cachedDesktopRelease = null;
 
     function detectDesktopOS() {
@@ -7851,7 +7851,7 @@ Merci;Thank you"
           {
             id: 'android',
             name: 'Android',
-            url: rel?.android || 'https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard.apk',
+            url: rel?.android || 'https://github.com/Striploos/momiji-flashcard/releases/latest/download/MomijiFlashCard.apk',
             primaryLabel: '.apk',
             direct: true,
           },

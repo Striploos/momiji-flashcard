@@ -3,7 +3,7 @@
   "productName": "Momiji FlashCard",
   "version": "1.4.0",
   "description": "Momiji FlashCard — Flashcards & Répétition Espacée (Linux, macOS, Windows)",
-  "homepage": "https://github.com/Striploos/nojiflow",
+  "homepage": "https://github.com/Striploos/momiji-flashcard",
   "private": true,
   "main": "main.js",
   "author": "Striploos",

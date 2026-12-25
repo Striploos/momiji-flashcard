@@ -79,6 +79,7 @@ if (!manifest.includes('android:host="striploos.github.io"')) {
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="striploos.github.io" android:pathPrefix="/momiji-flashcard" />
                 <data android:scheme="https" android:host="striploos.github.io" android:pathPrefix="/nojiflow" />
             </intent-filter>
         </activity>`

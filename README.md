@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://striploos.github.io/nojiflow/">Ouvrir l'application Web</a> ·
-  <a href="https://github.com/Striploos/nojiflow/releases/latest">Dernière Release</a> ·
+  <a href="https://striploos.github.io/momiji-flashcard/">Ouvrir l'application Web</a> ·
+  <a href="https://github.com/Striploos/momiji-flashcard/releases/latest">Dernière Release</a> ·
   <a href="privacy.html">Confidentialité &amp; RGPD</a>
 </p>
 
@@ -23,23 +23,23 @@ Les dernières versions compilées sont mises à jour automatiquement à chaque 
 **Où télécharger la dernière version, à chaque fois :**
 
 - **Liens directs ci-dessous** : ils ne changent jamais et donnent toujours le dernier build (`…/releases/latest/download/<fichier>`). Ajoutez-les à vos favoris.
-- **Depuis le site** : sur [striploos.github.io/nojiflow](https://striploos.github.io/nojiflow/), le bouton *App Linux / Windows / macOS / Android* de l'en-tête détecte votre système et propose le bon fichier de la dernière release.
-- **Page des releases** : [github.com/Striploos/nojiflow/releases/latest](https://github.com/Striploos/nojiflow/releases/latest) liste tous les fichiers.
+- **Depuis le site** : sur [striploos.github.io/momiji-flashcard](https://striploos.github.io/momiji-flashcard/), le bouton *App Linux / Windows / macOS / Android* de l'en-tête détecte votre système et propose le bon fichier de la dernière release.
+- **Page des releases** : [github.com/Striploos/momiji-flashcard/releases/latest](https://github.com/Striploos/momiji-flashcard/releases/latest) liste tous les fichiers.
 
-Après un push sur `main`, comptez environ 5 minutes avant que les nouveaux fichiers soient en ligne (onglet [Actions](https://github.com/Striploos/nojiflow/actions)).
+Après un push sur `main`, comptez environ 5 minutes avant que les nouveaux fichiers soient en ligne (onglet [Actions](https://github.com/Striploos/momiji-flashcard/actions)).
 
 | Plateforme | Format | Téléchargement direct | Emplacement |
 | --- | --- | --- | --- |
-| **Web / PWA** | Navigateur | [striploos.github.io/nojiflow](https://striploos.github.io/nojiflow/) | GitHub Pages |
-| **iPhone & iPad** | `.ipa` (avec WidgetKit) | [MomijiFlashCard.ipa (Release)](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard.ipa) · [Fichier dans le dépôt](MomijiFlashCard.ipa) | Dépôt Git + Release |
-| **Android** | `.apk` (avec AppWidget) | [MomijiFlashCard.apk (Release)](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard.apk) · [Fichier dans le dépôt](MomijiFlashCard.apk) | Dépôt Git + Release |
-| **Linux** | `.AppImage` | [MomijiFlashCard-Linux-x86_64.AppImage](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-Linux-x86_64.AppImage) | Dernière Release |
-| **Linux (Arch / Manjaro)** | `.pacman` | [MomijiFlashCard-Linux-x64.pacman](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-Linux-x64.pacman) (`sudo pacman -U`) | Dernière Release |
-| **Linux (Debian/Ubuntu)** | `.deb` | [MomijiFlashCard-Linux-amd64.deb](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-Linux-amd64.deb) | Dernière Release |
-| **macOS** | `.dmg` (Apple Silicon & Intel) | [MomijiFlashCard-macOS-universal.dmg](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-macOS-universal.dmg) | Dernière Release |
-| **Windows** | `.exe` (Installeur x64) | [MomijiFlashCard-Windows-x64.exe](https://github.com/Striploos/nojiflow/releases/latest/download/MomijiFlashCard-Windows-x64.exe) | Dernière Release |
+| **Web / PWA** | Navigateur | [striploos.github.io/momiji-flashcard](https://striploos.github.io/momiji-flashcard/) | GitHub Pages |
+| **iPhone & iPad** | `.ipa` (avec WidgetKit) | [MomijiFlashCard.ipa (Release)](https://github.com/Striploos/momiji-flashcard/releases/latest/download/MomijiFlashCard.ipa) · [Fichier dans le dépôt](MomijiFlashCard.ipa) | Dépôt Git + Release |
+| **Android** | `.apk` (avec AppWidget) | [MomijiFlashCard.apk (Release)](https://github.com/Striploos/momiji-flashcard/releases/latest/download/MomijiFlashCard.apk) · [Fichier dans le dépôt](MomijiFlashCard.apk) | Dépôt Git + Release |
+| **Linux** | `.AppImage` | [MomijiFlashCard-Linux-x86_64.AppImage](https://github.com/Striploos/momiji-flashcard/releases/latest/download/MomijiFlashCard-Linux-x86_64.AppImage) | Dernière Release |
+| **Linux (Arch / Manjaro)** | `.pacman` | [MomijiFlashCard-Linux-x64.pacman](https://github.com/Striploos/momiji-flashcard/releases/latest/download/MomijiFlashCard-Linux-x64.pacman) (`sudo pacman -U`) | Dernière Release |
+| **Linux (Debian/Ubuntu)** | `.deb` | [MomijiFlashCard-Linux-amd64.deb](https://github.com/Striploos/momiji-flashcard/releases/latest/download/MomijiFlashCard-Linux-amd64.deb) | Dernière Release |
+| **macOS** | `.dmg` (Apple Silicon & Intel) | [MomijiFlashCard-macOS-universal.dmg](https://github.com/Striploos/momiji-flashcard/releases/latest/download/MomijiFlashCard-macOS-universal.dmg) | Dernière Release |
+| **Windows** | `.exe` (Installeur x64) | [MomijiFlashCard-Windows-x64.exe](https://github.com/Striploos/momiji-flashcard/releases/latest/download/MomijiFlashCard-Windows-x64.exe) | Dernière Release |
 
-> **Note sur les installeurs PC :** `MomijiFlashCard.ipa` et `MomijiFlashCard.apk` sont suivis directement à la racine du dépôt Git **et** dans la dernière Release. Les binaires PC Electron dépassant la limite GitHub de 100 Mo par objet Git (110 Mo pour l'AppImage, 190 Mo pour le DMG universel), ils sont publiés automatiquement et en permanence dans la section [GitHub Releases](https://github.com/Striploos/nojiflow/releases/latest).
+> **Note sur les installeurs PC :** `MomijiFlashCard.ipa` et `MomijiFlashCard.apk` sont suivis directement à la racine du dépôt Git **et** dans la dernière Release. Les binaires PC Electron dépassant la limite GitHub de 100 Mo par objet Git (110 Mo pour l'AppImage, 190 Mo pour le DMG universel), ils sont publiés automatiquement et en permanence dans la section [GitHub Releases](https://github.com/Striploos/momiji-flashcard/releases/latest).
 
 ---
 

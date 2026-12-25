@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://striploos.github.io/nojiflow/sitemap.xml
+Sitemap: https://striploos.github.io/momiji-flashcard/sitemap.xml
