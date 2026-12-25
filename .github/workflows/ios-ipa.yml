@@ -184,7 +184,7 @@ jobs:
           zip -qr MomijiFlashCard.ipa Payload
 
       - name: Publier l'artefact IPA
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: MomijiFlashCard-ipa
           path: MomijiFlashCard.ipa
